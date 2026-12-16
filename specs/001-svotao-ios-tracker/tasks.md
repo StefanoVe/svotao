@@ -54,19 +54,19 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete.
 
-- [ ] T010 [P] Implement the `Nutrients` value type and units in `KIT/Sources/NutritionCore/Nutrients.swift`:
+- [X] T010 [P] Implement the `Nutrients` value type and units in `KIT/Sources/NutritionCore/Nutrients.swift`:
   - all fields of data-model.md `Food.nutrients` (Nutrients);
   - kJ→kcal (÷ 4.184);
   - scaling a per-100 basis to a quantity (data-model.md `Food.basis`, `DiaryEntry.quantity`, `DiaryEntry.unit`);
   - addition for daily totals.
-- [ ] T011 [P] Implement food validation in `KIT/Sources/NutritionCore/NutrientValidation.swift`, following data-model.md `Food.nutrients` validation: per-100 ceilings, saturatedFat ≤ fat, sugars ≤ carbs, and the 15% energy-consistency check that produces a `consistencyWarning`.
-- [ ] T012 [P] Implement the target computation in `KIT/Sources/NutritionCore/Targets.swift` (research R9):
+- [X] T011 [P] Implement food validation in `KIT/Sources/NutritionCore/NutrientValidation.swift`, following data-model.md `Food.nutrients` validation: per-100 ceilings, saturatedFat ≤ fat, sugars ≤ carbs, and the 15% energy-consistency check that produces a `consistencyWarning`.
+- [X] T012 [P] Implement the target computation in `KIT/Sources/NutritionCore/Targets.swift` (research R9):
   - Mifflin-St Jeor from data-model.md `Profile.sex`, `Profile.birthDate`, `Profile.heightCm`, plus the current weight, which is the latest data-model.md `WeightLog.kg` (see the Profile note). Protein in g/kg uses the same weight;
   - the activity factor from `Profile.activityLevel`;
   - the goal delta from `Profile.goal` and `Profile.weeklyRateKg`;
   - output that respects `TargetSet.kcal` (floor unless `TargetSet.belowFloorConfirmed`) and `TargetSet.proteinG`/`carbsG`/`fatG` (macro kcal within ±5%).
-- [ ] T013 [P] Write unit tests for T010–T012 in `KIT/Tests/NutritionCoreTests/`: scaling, kJ derivation, validation, and BMR/TDEE against published reference values.
-- [ ] T014 Create the SwiftData models in `APP/Persistence/Models/`. Each field must follow its definition in data-model.md:
+- [X] T013 [P] Write unit tests for T010–T012 in `KIT/Tests/NutritionCoreTests/`: scaling, kJ derivation, validation, and BMR/TDEE against published reference values.
+- [X] T014 Create the SwiftData models in `APP/Persistence/Models/`. Each field must follow its definition in data-model.md:
   - **Profile**: data-model.md `Profile.sex`, `Profile.birthDate`, `Profile.heightCm`, `Profile.activityLevel`, `Profile.goal`, `Profile.weeklyRateKg`, `Profile.useActiveEnergy`, `Profile.healthKitEnabled`.
   - **TargetSet**: data-model.md `TargetSet.effectiveFrom` (unique), `TargetSet.kcal`, `TargetSet.proteinG`, `TargetSet.carbsG`, `TargetSet.fatG`, `TargetSet.waterMl`, `TargetSet.source`, `TargetSet.belowFloorConfirmed`.
   - **Food**: data-model.md `Food.name` (non-empty), `Food.brand`, `Food.barcode` (unique, 8–14 digits), `Food.basis`, `Food.nutrients`, `Food.servings`, `Food.source`, `Food.offLastFetched`, `Food.isFavorite`, `Food.isArchived`.
@@ -80,22 +80,22 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
   - **AssistantSettings**: `AssistantSettings.*`.
   - **ImportRecord**: data-model.md `ImportRecord.kind`, `ImportRecord.counts`, `ImportRecord.skipped`.
   - Every model also has `id`/`createdAt`/`updatedAt`.
-- [ ] T015 Create the shared `ModelContainer` in the App Group container in `APP/App/PersistenceController.swift` (research R2):
+- [X] T015 Create the shared `ModelContainer` in the App Group container in `APP/App/PersistenceController.swift` (research R2):
   - do not set `isExcludedFromBackup`;
   - provide an in-memory variant for tests and previews.
-- [ ] T016 Implement the repositories in `APP/Persistence/Repositories/`:
+- [X] T016 Implement the repositories in `APP/Persistence/Repositories/`:
   - `DiaryRepository` (entries by day, totals, which recompute `DiaryEntry.nutrientsSnapshot` on edit per data-model.md);
   - `FoodRepository` (lookup by `Food.barcode`; archive instead of delete when referenced, per data-model.md Relationships);
   - `TargetRepository` (current `TargetSet` by `TargetSet.effectiveFrom`). When a new weight is logged and the current TargetSet has data-model.md `TargetSet.source` = `computed`, it recomputes the targets with T012.
-- [ ] T017 Build the root navigation and the diary shell in `APP/Features/Diary/`:
+- [X] T017 Build the root navigation and the diary shell in `APP/Features/Diary/`:
   - `RootView.swift` with tabs Diario, Progressi, Aggiungi and Impostazioni;
   - `DiaryDayView.swift`, which groups entries by `DiaryEntry.mealSlot` and shows the totals against the current TargetSet, or placeholders when no profile exists;
   - an "add" entry point that offers manual entry.
-- [ ] T018 Implement manual food entry and the food form in `APP/Features/FoodSearch/FoodFormView.swift`:
+- [X] T018 Implement manual food entry and the food form in `APP/Features/FoodSearch/FoodFormView.swift`:
   - create or edit a Food with the validation from T011, and data-model.md `Food.name` must not be empty;
   - the warning is shown, and saving is still allowed (FR-008);
   - log it as a DiaryEntry with quantity, unit and meal slot (`DiaryEntry.origin` = `manual`).
-- [ ] T019 [P] Add a debug menu in `APP/Features/Settings/DebugMenuView.swift` (DEBUG builds only), with "Seed demo history (N days)" and "Erase store". Quickstart Q9 and Q10 use it.
+- [X] T019 [P] Add a debug menu in `APP/Features/Settings/DebugMenuView.swift` (DEBUG builds only), with "Seed demo history (N days)" and "Erase store". Quickstart Q9 and Q10 use it.
 - [ ] T020 [P] Write app-level persistence tests in `apps/svotao-ios/SvotaoTests/PersistenceTests.swift`: barcode uniqueness, the "food or recipe" exclusivity, archiving a referenced food, totals, and the time zone: an entry logged in Rome keeps its data-model.md `DiaryEntry.day` after the device changes time zone.
 
 **Checkpoint**: The app runs, a food can be created by hand and logged, and the day's totals are shown.
@@ -110,11 +110,11 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
 
 ### Tests for User Story 1
 
-- [ ] T021 [P] [US1] Build the label corpus in `KIT/Tests/Fixtures/labels/`:
+- [ ] T021 [P] [US1] (PARTIAL: 10 synthetic fixtures in place; the ≥ 50 real labels need photos from the device via the T026 DEBUG export) Build the label corpus in `KIT/Tests/Fixtures/labels/`:
   - at least 50 entries, each with `<id>.ocr.json` (OCR lines and boxes, dumped by T026's debug export) and `<id>.expected.json` (expected nutrients per column);
   - photos stay outside git if they are large, with a README explaining how to add more.
-- [ ] T022 [P] [US1] Write the corpus test `KIT/Tests/LabelParserTests/LabelParserCorpusTests.swift`. It computes the percentage of correct values, asserts ≥ 90% (SC-001), and prints the misses.
-- [ ] T023 [P] [US1] Write targeted parser unit tests in `KIT/Tests/LabelParserTests/LabelParserUnitTests.swift`:
+- [X] T022 [P] [US1] Write the corpus test `KIT/Tests/LabelParserTests/LabelParserCorpusTests.swift`. It computes the percentage of correct values, asserts ≥ 90% (SC-001), and prints the misses.
+- [X] T023 [P] [US1] Write targeted parser unit tests in `KIT/Tests/LabelParserTests/LabelParserUnitTests.swift`:
   - decimal comma; "<0,5 g"; "tracce";
   - kJ only; per-100 g plus per-serving columns; per 100 ml;
   - the English-only label;
@@ -122,8 +122,8 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
 
 ### Implementation for User Story 1
 
-- [ ] T024 [P] [US1] Write the nutrient synonym table, IT and EN (energia/energy, grassi/fat, di cui acidi grassi saturi/saturates, carboidrati/carbohydrate, di cui zuccheri/sugars, fibre/fibre, proteine/protein, sale/salt), in `KIT/Sources/LabelParser/NutrientSynonyms.swift`.
-- [ ] T025 [US1] Implement `LabelParser.parse(_ lines: [OCRLine]) -> ParsedLabel` in `KIT/Sources/LabelParser/LabelParser.swift` (research R3):
+- [X] T024 [P] [US1] Write the nutrient synonym table, IT and EN (energia/energy, grassi/fat, di cui acidi grassi saturi/saturates, carboidrati/carbohydrate, di cui zuccheri/sugars, fibre/fibre, proteine/protein, sale/salt), in `KIT/Sources/LabelParser/NutrientSynonyms.swift`.
+- [X] T025 [US1] Implement `LabelParser.parse(_ lines: [OCRLine]) -> ParsedLabel` in `KIT/Sources/LabelParser/LabelParser.swift` (research R3):
   - row matching;
   - column detection (per 100 g/ml, per serving, serving weight);
   - number normalisation;
@@ -188,20 +188,20 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
 
 ### Tests for User Story 3
 
-- [ ] T038 [P] [US3] Record the OFF fixtures in `KIT/Tests/Fixtures/off/`: found, not found, missing nutrients, kJ only, and a search page. Take them from **staging** `world.openfoodfacts.net` (basic auth off/off) and check the field names (research R5 "verify", quickstart Q3). Update `contracts/off-client.md` if the keys differ.
-- [ ] T039 [P] [US3] Write the decoding and mapping tests in `KIT/Tests/FoodLookupTests/OFFDecodingTests.swift`:
+- [X] T038 [P] [US3] Record the OFF fixtures in `KIT/Tests/Fixtures/off/`: found, not found, missing nutrients, kJ only, and a search page. Take them from **staging** `world.openfoodfacts.net` (basic auth off/off) and check the field names (research R5 "verify", quickstart Q3). Update `contracts/off-client.md` if the keys differ.
+- [X] T039 [P] [US3] Write the decoding and mapping tests in `KIT/Tests/FoodLookupTests/OFFDecodingTests.swift`:
   - the nutrient mapping table;
   - `product_name_it` preferred over `product_name`;
   - `missingFields`;
   - a missing `product` object → nil.
-- [ ] T040 [P] [US3] Write the tests for the token bucket and the barcode check digit in `KIT/Tests/FoodLookupTests/RateLimiterTests.swift`: 15/min for products, 10/min for searches, `rateLimited(retryAfter:)` without a request.
-- [ ] T041 [P] [US3] Write an opt-in live test in `KIT/Tests/FoodLookupTests/OFFLiveTests.swift` (runs only when `OFF_LIVE_TESTS=1`): 3 known barcodes and 1 unknown against staging.
+- [X] T040 [P] [US3] Write the tests for the token bucket and the barcode check digit in `KIT/Tests/FoodLookupTests/RateLimiterTests.swift`: 15/min for products, 10/min for searches, `rateLimited(retryAfter:)` without a request.
+- [X] T041 [P] [US3] Write an opt-in live test in `KIT/Tests/FoodLookupTests/OFFLiveTests.swift` (runs only when `OFF_LIVE_TESTS=1`): 3 known barcodes and 1 unknown against staging.
 
 ### Implementation for User Story 3
 
-- [ ] T042 [P] [US3] Write the DTOs and the mapping to `RemoteProduct`/`RemoteSearchPage` in `KIT/Sources/FoodLookup/OFFModels.swift` (contracts/off-client.md, with nutrient values per data-model.md `Food.nutrients`).
-- [ ] T043 [P] [US3] Implement `TokenBucket` and `BarcodeValidator` (EAN/UPC check digit; data-model.md `Food.barcode`) in `KIT/Sources/FoodLookup/RateLimiting.swift`.
-- [ ] T044 [US3] Implement `OFFClient: FoodLookupClient` in `KIT/Sources/FoodLookup/OFFClient.swift`:
+- [X] T042 [P] [US3] Write the DTOs and the mapping to `RemoteProduct`/`RemoteSearchPage` in `KIT/Sources/FoodLookup/OFFModels.swift` (contracts/off-client.md, with nutrient values per data-model.md `Food.nutrients`).
+- [X] T043 [P] [US3] Implement `TokenBucket` and `BarcodeValidator` (EAN/UPC check digit; data-model.md `Food.barcode`) in `KIT/Sources/FoodLookup/RateLimiting.swift`.
+- [X] T044 [US3] Implement `OFFClient: FoodLookupClient` in `KIT/Sources/FoodLookup/OFFClient.swift`:
   - v3 product endpoint and search-a-licious search, using the `fields` lists in the contract;
   - `User-Agent: Svotao/<version> (<OFF_CONTACT>)`;
   - the environment switch with basic auth for staging;
@@ -236,18 +236,18 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
 
 ### Tests for User Story 4
 
-- [ ] T050 [P] [US4] Write the HabitEngine tests in `KIT/Tests/HabitsTests/HabitEngineTests.swift`: the seeded scenario of US4-1 (5 of 7 weekdays → top suggestion), the recency decay, and the weekday/weekend split.
-- [ ] T051 [P] [US4] Write the reminder-time and adaptive-target tests in `KIT/Tests/HabitsTests/ReminderAndTargetTests.swift`:
+- [X] T050 [P] [US4] Write the HabitEngine tests in `KIT/Tests/HabitsTests/HabitEngineTests.swift`: the seeded scenario of US4-1 (5 of 7 weekdays → top suggestion), the recency decay, and the weekday/weekend split.
+- [X] T051 [P] [US4] Write the reminder-time and adaptive-target tests in `KIT/Tests/HabitsTests/ReminderAndTargetTests.swift`:
   - median + 30 min;
   - one reminder per slot per day (US4-2);
   - the 21-day regression proposal, clamped to ±300 kcal and to the 1200 floor (US4-4).
-- [ ] T052 [P] [US4] Write the recipe-serving tests in `KIT/Tests/NutritionCoreTests/RecipeTests.swift` (4 ingredients, 3 servings, logging 1 → one third; US4-3).
+- [X] T052 [P] [US4] Write the recipe-serving tests in `KIT/Tests/NutritionCoreTests/RecipeTests.swift` (4 ingredients, 3 servings, logging 1 → one third; US4-3).
 
 ### Implementation for User Story 4
 
-- [ ] T053 [P] [US4] Implement `HabitEngine` in `KIT/Sources/Habits/HabitEngine.swift` (research R8). Its output follows data-model.md `HabitPattern.key`, `HabitPattern.mealSlot`, `HabitPattern.weekdayType`, `HabitPattern.medianMinuteOfDay`, `HabitPattern.score`, `HabitPattern.lastSeen`, with a 28-day window and a 7-day half-life.
-- [ ] T054 [P] [US4] Implement the reminder-time model and `AdaptiveTargetAdvisor` in `KIT/Sources/Habits/ReminderModel.swift` and `KIT/Sources/Habits/AdaptiveTargetAdvisor.swift`. The proposal respects data-model.md `TargetSet.kcal`, and `TargetSet.source` = `adaptiveProposal`.
-- [ ] T055 [P] [US4] Implement recipe nutrition per serving in `KIT/Sources/NutritionCore/RecipeMath.swift`, following data-model.md `Recipe.ingredients`, `Recipe.servings`, `Recipe.cookedWeightG`.
+- [X] T053 [P] [US4] Implement `HabitEngine` in `KIT/Sources/Habits/HabitEngine.swift` (research R8). Its output follows data-model.md `HabitPattern.key`, `HabitPattern.mealSlot`, `HabitPattern.weekdayType`, `HabitPattern.medianMinuteOfDay`, `HabitPattern.score`, `HabitPattern.lastSeen`, with a 28-day window and a 7-day half-life.
+- [X] T054 [P] [US4] Implement the reminder-time model and `AdaptiveTargetAdvisor` in `KIT/Sources/Habits/ReminderModel.swift` and `KIT/Sources/Habits/AdaptiveTargetAdvisor.swift`. The proposal respects data-model.md `TargetSet.kcal`, and `TargetSet.source` = `adaptiveProposal`.
+- [X] T055 [P] [US4] Implement recipe nutrition per serving in `KIT/Sources/NutritionCore/RecipeMath.swift`, following data-model.md `Recipe.ingredients`, `Recipe.servings`, `Recipe.cookedWeightG`.
 - [ ] T056 [US4] Build the suggestions UI in `APP/Features/Suggestions/SuggestionsSection.swift`:
   - the top 5 for the current slot, at the top of the diary;
   - one tap logs with `DiaryEntry.origin` = `suggestion` (data-model.md);
@@ -314,19 +314,19 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
 
 ### Tests for User Story 6
 
-- [ ] T071 [P] [US6] Write the round-trip test in `KIT/Tests/PortabilityTests/ExportRoundTripTests.swift`:
+- [X] T071 [P] [US6] Write the round-trip test in `KIT/Tests/PortabilityTests/ExportRoundTripTests.swift`:
   - 90 seeded days → export → import into an empty store → deep equality;
   - a second import skips everything as `alreadyPresent`;
   - a truncated file changes nothing (contracts/export-format.md).
 
 ### Implementation for User Story 6
 
-- [ ] T072 [P] [US6] Write the backup document codec in `KIT/Sources/Portability/SvotaoBackup.swift`:
+- [X] T072 [P] [US6] Write the backup document codec in `KIT/Sources/Portability/SvotaoBackup.swift`:
   - the schema from contracts/export-format.md;
   - field names follow data-model.md;
   - `schemaVersion` with migration hooks;
   - excluded: HabitPattern, ImportRecord, and WeightLog with `WeightLog.source` = `healthKit`.
-- [ ] T073 [P] [US6] Write the `Importer` protocol and the merge engine in `KIT/Sources/Portability/Importer.swift` and `KIT/Sources/Portability/MergePlan.swift`:
+- [X] T073 [P] [US6] Write the `Importer` protocol and the merge engine in `KIT/Sources/Portability/Importer.swift` and `KIT/Sources/Portability/MergePlan.swift`:
   - validate everything before writing;
   - merge by id, with no overwrite;
   - the `barcodeConflict` re-link on data-model.md `Food.barcode`;

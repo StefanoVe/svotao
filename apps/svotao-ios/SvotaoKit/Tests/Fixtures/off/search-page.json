@@ -1,0 +1,123 @@
+{
+  "hits": [
+    {
+      "code": "0867463000400",
+      "brands": [
+        "xx:mamma-gulotta-s"
+      ],
+      "quantity": "26 oz/737 g",
+      "serving_quantity": 125.0,
+      "serving_size": "1/2 cup (125 g)",
+      "nutriments": {
+        "energy-kcal_100g": 48.0,
+        "energy-kj_100g": 201.0,
+        "fat_100g": 1.6,
+        "saturated-fat_100g": 0.0,
+        "carbohydrates_100g": 8.0,
+        "sugars_100g": 6.4,
+        "proteins_100g": 1.6,
+        "fiber_100g": 0.8,
+        "salt_100g": 0.38,
+        "sodium_100g": 0.152
+      },
+      "product_name": "Pasta Sauce, Pasta",
+      "_score": 7.147174
+    },
+    {
+      "code": "0010248765197",
+      "brands": [
+        "xx:Yemina"
+      ],
+      "nutriments": {
+        "energy-kcal_100g": 173.3,
+        "energy-kj_100g": 756.7,
+        "fat_100g": 0.5,
+        "carbohydrates_100g": 36.7,
+        "sugars_100g": 0.3,
+        "proteins_100g": 5.5,
+        "fiber_100g": 2.6,
+        "salt_100g": 0.005,
+        "sodium_100g": 0.002
+      },
+      "product_name": "Pasta",
+      "_score": 7.067115
+    },
+    {
+      "code": "0021511497271",
+      "brands": [
+        "xx:garofalo"
+      ],
+      "quantity": "500 g",
+      "serving_quantity": 56.0,
+      "serving_size": "56 g",
+      "nutriments": {
+        "energy-kcal_100g": 357.142857142857,
+        "fat_100g": 1.78571428571429,
+        "saturated-fat_100g": 0.357142857142857,
+        "carbohydrates_100g": 75.0,
+        "sugars_100g": 3.57142857142857,
+        "proteins_100g": 10.7142857142857,
+        "fiber_100g": 3.57142857142857,
+        "salt_100g": 0.0,
+        "sodium_100g": 0.0
+      },
+      "product_name": "Pasta",
+      "_score": 7.067115
+    },
+    {
+      "code": "0024134000000",
+      "brands": [
+        "xx:de-cecco"
+      ],
+      "serving_quantity": 63.0,
+      "serving_size": "1 noodle nest (63 g)",
+      "nutriments": {
+        "energy-kcal_100g": 396.825396825397,
+        "energy-kj_100g": 1658.73015873016,
+        "fat_100g": 4.76190476190476,
+        "carbohydrates_100g": 69.8412698412698,
+        "sugars_100g": 1.58730158730159,
+        "proteins_100g": 15.8730158730159,
+        "fiber_100g": 3.17460317460317,
+        "salt_100g": 0.158730158730159,
+        "sodium_100g": 0.0634920634920635
+      },
+      "product_name": "Pasta",
+      "_score": 7.067115
+    },
+    {
+      "code": "0029200907827",
+      "brands": [
+        "xx:Mueller's"
+      ],
+      "quantity": "56 g",
+      "serving_quantity": 56.699,
+      "serving_size": "56.699g",
+      "nutriments": {
+        "energy-kcal_100g": 633.0,
+        "fat_100g": 3.16,
+        "saturated-fat_100g": 0.0,
+        "carbohydrates_100g": 129.0,
+        "sugars_100g": 6.3,
+        "proteins_100g": 22.0,
+        "fiber_100g": 6.35,
+        "salt_100g": 0.0,
+        "sodium_100g": 0.0
+      },
+      "product_name": "Pasta",
+      "_score": 7.067115
+    }
+  ],
+  "aggregations": null,
+  "facets": {},
+  "charts": {},
+  "page": 1,
+  "page_size": 5,
+  "page_count": 2000,
+  "debug": null,
+  "took": 9,
+  "timed_out": false,
+  "count": 10000,
+  "is_count_exact": false,
+  "warnings": null
+}

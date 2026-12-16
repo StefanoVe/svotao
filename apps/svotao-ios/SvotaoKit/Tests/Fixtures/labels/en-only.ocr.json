@@ -1,0 +1,272 @@
+[
+  {
+    "text": "Nutrition facts",
+    "box": {
+      "x": 0.05,
+      "y": 0.04,
+      "width": 0.4,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "per 100 g",
+    "box": {
+      "x": 0.6,
+      "y": 0.04,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "per serving (40 g)",
+    "box": {
+      "x": 0.8,
+      "y": 0.04,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "Energy",
+    "box": {
+      "x": 0.05,
+      "y": 0.12,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "2100 kJ / 502 kcal",
+    "box": {
+      "x": 0.55,
+      "y": 0.12,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "840 kJ / 201 kcal",
+    "box": {
+      "x": 0.78,
+      "y": 0.12,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "Fat",
+    "box": {
+      "x": 0.05,
+      "y": 0.18,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "22 g",
+    "box": {
+      "x": 0.6,
+      "y": 0.18,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "8.8 g",
+    "box": {
+      "x": 0.8,
+      "y": 0.18,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "of which saturates",
+    "box": {
+      "x": 0.05,
+      "y": 0.24,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "9.5 g",
+    "box": {
+      "x": 0.6,
+      "y": 0.24,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "3.8 g",
+    "box": {
+      "x": 0.8,
+      "y": 0.24,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "Carbohydrate",
+    "box": {
+      "x": 0.05,
+      "y": 0.3,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "60 g",
+    "box": {
+      "x": 0.6,
+      "y": 0.3,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "24 g",
+    "box": {
+      "x": 0.8,
+      "y": 0.3,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "of which sugars",
+    "box": {
+      "x": 0.05,
+      "y": 0.36,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "35 g",
+    "box": {
+      "x": 0.6,
+      "y": 0.36,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "14 g",
+    "box": {
+      "x": 0.8,
+      "y": 0.36,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "Fibre",
+    "box": {
+      "x": 0.05,
+      "y": 0.42,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "4.5 g",
+    "box": {
+      "x": 0.6,
+      "y": 0.42,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "1.8 g",
+    "box": {
+      "x": 0.8,
+      "y": 0.42,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "Protein",
+    "box": {
+      "x": 0.05,
+      "y": 0.48,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "7.0 g",
+    "box": {
+      "x": 0.6,
+      "y": 0.48,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "2.8 g",
+    "box": {
+      "x": 0.8,
+      "y": 0.48,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "Salt",
+    "box": {
+      "x": 0.05,
+      "y": 0.54,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "0.25 g",
+    "box": {
+      "x": 0.6,
+      "y": 0.54,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "0.10 g",
+    "box": {
+      "x": 0.8,
+      "y": 0.54,
+      "width": 0.18,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  }
+]

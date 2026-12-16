@@ -1,0 +1,16 @@
+{
+  "basis": "per100g",
+  "per100": {
+    "kcal": 370,
+    "fat": 12.5,
+    "carbs": 45,
+    "protein": 8
+  },
+  "perServing": {
+    "kcal": 111,
+    "fat": 3.8,
+    "carbs": 13.5,
+    "protein": 2.4
+  },
+  "servingGrams": 30
+}

@@ -1,0 +1,112 @@
+{
+  "format": "svotao-backup",
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-16T10:00:00Z",
+  "appVersion": "1.0",
+  "profile": {
+    "id": "0A1B2C3D-0000-4000-8000-000000000001",
+    "createdAt": "2026-12-01T08:00:00Z",
+    "updatedAt": "2026-12-01T08:00:00Z",
+    "sex": "female",
+    "birthDate": "1990-05-04T00:00:00Z",
+    "heightCm": 168,
+    "activityLevel": "moderate",
+    "goal": "lose",
+    "weeklyRateKg": 0.5,
+    "useActiveEnergy": false,
+    "healthKitEnabled": false
+  },
+  "targetSets": [
+    {
+      "id": "0A1B2C3D-0000-4000-8000-000000000002",
+      "createdAt": "2026-12-01T08:00:00Z",
+      "updatedAt": "2026-12-01T08:00:00Z",
+      "effectiveFrom": "2026-12-01",
+      "kcal": 1800,
+      "proteinG": 120,
+      "carbsG": 180,
+      "fatG": 60,
+      "waterMl": 2000,
+      "source": "computed",
+      "belowFloorConfirmed": false
+    }
+  ],
+  "foods": [
+    {
+      "id": "0A1B2C3D-0000-4000-8000-000000000003",
+      "createdAt": "2026-12-02T09:00:00Z",
+      "updatedAt": "2026-12-02T09:00:00Z",
+      "name": "Yogurt greco",
+      "brand": null,
+      "barcode": "8000000000017",
+      "basis": "per100g",
+      "nutrients": { "kcal": 97, "fat": 5, "carbs": 3.9, "protein": 9 },
+      "servings": [ { "label": "vasetto", "grams": 125 } ],
+      "source": "manual",
+      "offLastFetched": null,
+      "isFavorite": true,
+      "isArchived": false,
+      "consistencyWarning": false
+    }
+  ],
+  "recipes": [],
+  "diaryEntries": [
+    {
+      "id": "0A1B2C3D-0000-4000-8000-000000000004",
+      "createdAt": "2026-12-15T07:30:00Z",
+      "updatedAt": "2026-12-15T07:30:00Z",
+      "day": "2026-12-15",
+      "loggedAt": "2026-12-15T07:30:00Z",
+      "mealSlot": "breakfast",
+      "foodId": "0A1B2C3D-0000-4000-8000-000000000003",
+      "recipeId": null,
+      "quantity": 1,
+      "unit": "serving",
+      "servingLabel": "vasetto",
+      "nutrientsSnapshot": { "kcal": 121.25, "fat": 6.25, "carbs": 4.875, "protein": 11.25 },
+      "origin": "search",
+      "isEstimate": false,
+      "healthKitSyncVersion": 0
+    }
+  ],
+  "waterLogs": [
+    {
+      "id": "0A1B2C3D-0000-4000-8000-000000000005",
+      "createdAt": "2026-12-15T08:00:00Z",
+      "updatedAt": "2026-12-15T08:00:00Z",
+      "day": "2026-12-15",
+      "loggedAt": "2026-12-15T08:00:00Z",
+      "ml": 500,
+      "origin": "manual"
+    }
+  ],
+  "weightLogs": [
+    {
+      "id": "0A1B2C3D-0000-4000-8000-000000000006",
+      "createdAt": "2026-12-15T06:45:00Z",
+      "updatedAt": "2026-12-15T06:45:00Z",
+      "day": "2026-12-15",
+      "measuredAt": "2026-12-15T06:45:00Z",
+      "kg": 72.4,
+      "source": "svotao",
+      "healthKitUUID": null
+    }
+  ],
+  "recurringMeals": [],
+  "reminderSettings": {
+    "id": "0A1B2C3D-0000-4000-8000-000000000007",
+    "createdAt": "2026-12-01T08:00:00Z",
+    "updatedAt": "2026-12-01T08:00:00Z",
+    "mealRemindersEnabled": true,
+    "waterRemindersEnabled": false,
+    "weighInReminder": null,
+    "quietHours": { "startMinute": 1320, "endMinute": 420 }
+  },
+  "assistantSettings": {
+    "id": "0A1B2C3D-0000-4000-8000-000000000008",
+    "createdAt": "2026-12-01T08:00:00Z",
+    "updatedAt": "2026-12-01T08:00:00Z",
+    "freeTextEnabled": false,
+    "diaryQuestionsEnabled": false
+  }
+}

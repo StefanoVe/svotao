@@ -47,6 +47,12 @@ Sources: the OFF API docs and API cheatsheet (openfoodfacts.github.io/openfoodfa
   - **Verify**: the not-found shape. Only the found shape (`status`, `status_verbose`) is documented. The client treats "no `product` object", or a status other than found, as not-found.
   - **Verify**: the nutriment keys other than `energy-kcal_100g`, `carbohydrates_100g` and `sugars_100g`, which are the only ones confirmed. The others expected are `proteins_100g`, `fat_100g`, `saturated-fat_100g`, `fiber_100g`, `salt_100g`, `energy-kj_100g`, `serving_quantity` and `serving_size`.
   - Both are checked against staging in quickstart Q3.
+- **Observed on 2026-12-16** (T038, recorded fixtures):
+  - v3.6 product responses carry an empty flat `nutriments`. The values are in `nutrition.aggregated_set.nutrients.<key>.value`, so the client requests `nutrition`.
+  - Not found = HTTP 404 with `result.id: "product_not_found"` and no `product`.
+  - Staging timed out from this network, so the fixtures come from production (read-only).
+  - search-a-licious rejects the `countries_tags` filter (HTTP 400), so search sends the free text with `langs=it,en` only.
+  - See [contracts/off-client.md](./contracts/off-client.md).
 - **Text search decision**: **search-a-licious**, `GET https://search.openfoodfacts.org/search`.
   - Parameters: `q` (Lucene syntax; free words are full-text; filtered with `countries_tags:"en:italy"`), `langs=it,en`, `page_size=20`, `page`, `fields=...`.
   - The response has `hits[]`, `count`, `page`, `page_count`.

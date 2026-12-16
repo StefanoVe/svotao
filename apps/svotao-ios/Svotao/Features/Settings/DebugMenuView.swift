@@ -1,0 +1,70 @@
+#if DEBUG
+import NutritionCore
+import SwiftData
+import SwiftUI
+
+/// DEBUG-only tools used by the quickstart scenarios Q9 and Q10 (T019).
+struct DebugMenuView: View {
+    @Environment(\.modelContext) private var context
+    @State private var days = 14
+    @State private var message: String?
+
+    var body: some View {
+        Form {
+            Section("Dati demo") {
+                Stepper("Giorni: \(days)", value: $days, in: 1...120)
+                Button("Genera storico demo") { seed() }
+            }
+            Section {
+                Button("Cancella archivio", role: .destructive) { erase() }
+            }
+            if let message { Text(message).font(.footnote) }
+        }
+        .navigationTitle("Debug")
+    }
+
+    /// Seeds a repeating pattern: same breakfast on weekdays ~07:45, lunch ~13:30, dinner ~20:00,
+    /// plus water and a slowly decreasing weight. Used for suggestions and reminders.
+    private func seed() {
+        let cal = Calendar.current
+        let breakfast = Food(name: "Yogurt greco", basis: .per100g,
+                             nutrients: Nutrients(kcal: 97, fat: 5, carbs: 3.6, protein: 9),
+                             servings: [Serving(label: "vasetto", grams: 170)], source: .manual)
+        let lunch = Food(name: "Pasta al pomodoro", nutrients: Nutrients(kcal: 160, fat: 3, carbs: 29, protein: 5),
+                         source: .manual)
+        let dinner = Food(name: "Petto di pollo", nutrients: Nutrients(kcal: 110, fat: 1.2, carbs: 0, protein: 23),
+                          source: .manual)
+        [breakfast, lunch, dinner].forEach(context.insert)
+        let today = Day.today()
+        for offset in 1...days {
+            let day = Day.adding(-offset, to: today)
+            let weekday = cal.component(.weekday, from: day)
+            func at(_ h: Int, _ m: Int) -> Date { cal.date(bySettingHour: h, minute: m, second: 0, of: day) ?? day }
+            func add(_ food: Food, _ qty: Double, _ unit: QuantityUnit, _ slot: MealSlot, _ time: Date, label: String? = nil) {
+                guard let snap = DiaryRepository.snapshot(food: food, recipe: nil, quantity: qty, unit: unit, servingLabel: label) else { return }
+                let e = DiaryEntry(day: day, mealSlot: slot, food: food, quantity: qty, unit: unit,
+                                   servingLabel: label, nutrientsSnapshot: snap, origin: .manual)
+                e.loggedAt = time
+                context.insert(e)
+            }
+            if (2...6).contains(weekday) { add(breakfast, 1, .serving, .breakfast, at(7, 45), label: "vasetto") }
+            add(lunch, 120, .g, .lunch, at(13, 30))
+            add(dinner, 150, .g, .dinner, at(20, 0))
+            context.insert(WaterLog(day: day, ml: 1500, origin: .manual))
+            if offset % 4 == 0 {
+                context.insert(WeightLog(day: day, measuredAt: at(7, 0), kg: 78 + Double(offset) * 0.05, source: .svotao))
+            }
+        }
+        try? context.save()
+        message = "Generati \(days) giorni."
+    }
+
+    private func erase() {
+        for model in SvotaoSchema.models {
+            try? context.delete(model: model)
+        }
+        try? context.save()
+        message = "Archivio cancellato."
+    }
+}
+#endif

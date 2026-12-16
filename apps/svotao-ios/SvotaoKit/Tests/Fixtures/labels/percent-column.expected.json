@@ -1,0 +1,13 @@
+{
+  "basis": "per100g",
+  "per100": {
+    "kcal": 370,
+    "fat": 12.5,
+    "saturatedFat": 4.1,
+    "carbs": 45,
+    "sugars": 20,
+    "fiber": 3.0,
+    "protein": 8.0,
+    "salt": 0.9
+  }
+}

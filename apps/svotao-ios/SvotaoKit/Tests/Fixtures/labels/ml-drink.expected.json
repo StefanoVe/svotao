@@ -1,0 +1,12 @@
+{
+  "basis": "per100ml",
+  "per100": {
+    "kcal": 43,
+    "fat": 0,
+    "saturatedFat": 0,
+    "carbs": 10,
+    "sugars": 9.8,
+    "protein": 0.1,
+    "salt": 0.01
+  }
+}

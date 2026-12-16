@@ -1,0 +1,9 @@
+{
+  "basis": "per100g",
+  "per100": {
+    "kcal": 900,
+    "fat": 10,
+    "carbs": 10,
+    "protein": 5
+  }
+}
