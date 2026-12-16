@@ -1,0 +1,64 @@
+import SwiftUI
+
+/// Settings root. RootView wraps it in a NavigationStack.
+struct SettingsView: View {
+    var body: some View {
+        List {
+            Section {
+                NavigationLink {
+                    TargetsView()
+                } label: {
+                    Label("Obiettivi", systemImage: "target")
+                }
+                NavigationLink {
+                    RemindersSettingsView()
+                } label: {
+                    Label("Promemoria", systemImage: "bell")
+                }
+            }
+
+            Section {
+                NavigationLink {
+                    HealthSettingsView()
+                } label: {
+                    Label("Salute", systemImage: "heart")
+                }
+            }
+
+            Section {
+                NavigationLink {
+                    DataPortabilityView()
+                } label: {
+                    Label("Backup e importazione", systemImage: "square.and.arrow.up.on.square")
+                }
+                NavigationLink {
+                    EraseAllView()
+                } label: {
+                    Label("Cancella tutti i dati", systemImage: "trash")
+                        .foregroundStyle(.red)
+                }
+            } header: {
+                Text("I tuoi dati")
+            }
+
+            Section {
+                NavigationLink {
+                    AboutView()
+                } label: {
+                    Label("Informazioni", systemImage: "info.circle")
+                }
+            }
+
+            #if DEBUG
+            Section("Sviluppo") {
+                NavigationLink {
+                    DebugMenuView()
+                } label: {
+                    Label("Debug", systemImage: "hammer")
+                }
+            }
+            #endif
+        }
+        .navigationTitle("Impostazioni")
+    }
+}
