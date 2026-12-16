@@ -1,3 +1,4 @@
+import AVFoundation
 import FoodLookup
 import NutritionCore
 import SwiftData
@@ -16,6 +17,8 @@ struct BarcodeScanView: View {
     @Environment(\.appDependencies) private var dependencies
     @State private var scannedCode: String?
     @State private var route: ScanRoute?
+    @State private var cameraChecked = false
+    @State private var scannerReady = false
     @State private var scannerUnavailable = false
 
     /// Where the scan leads. Popping a pushed view clears the route and re-arms the scanner.
@@ -42,7 +45,10 @@ struct BarcodeScanView: View {
             if let scannedCode {
                 ProgressView("Cerco il prodotto \(scannedCode)…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if scannerUnavailable || !BarcodeScannerRepresentable.isAvailable {
+            } else if !cameraChecked {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if scannerUnavailable || !scannerReady {
                 ContentUnavailableView {
                     Label("Scanner non disponibile", systemImage: "barcode.viewfinder")
                 } description: {
@@ -57,6 +63,14 @@ struct BarcodeScanView: View {
         }
         .navigationTitle("Codice a barre")
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            // isAvailable is false until camera access is decided, so ask first; otherwise a new user never sees the prompt.
+            if AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined {
+                _ = await AVCaptureDevice.requestAccess(for: .video)
+            }
+            scannerReady = BarcodeScannerRepresentable.isAvailable
+            cameraChecked = true
+        }
         .navigationDestination(item: routeBinding) { route in
             switch route {
             case .library(let food):
@@ -148,15 +162,17 @@ private struct ScanFallbackView: View {
                 Text("Puoi leggere l'etichetta del prodotto per registrarlo.")
             }
             Section {
+                Button {
+                    UIPasteboard.general.string = info.barcode
+                    copied = true
+                } label: {
+                    Label(copied ? "Codice copiato" : "Copia il codice", systemImage: "doc.on.doc")
+                }
                 NavigationLink {
                     LabelScanFlow(day: day, slot: slot, onDone: onDone)
                 } label: {
                     Label("Scansiona l'etichetta", systemImage: "text.viewfinder")
                 }
-                .simultaneousGesture(TapGesture().onEnded {
-                    UIPasteboard.general.string = info.barcode
-                    copied = true
-                })
             } footer: {
                 if copied {
                     Text("Codice copiato negli appunti: incollalo nella scansione dell'etichetta se serve.")

@@ -136,11 +136,11 @@ struct RemoteProductView: View {
 
     private func register() {
         if let existing {
-            guard !existingDiffers(existing) else {
-                logTarget = existing
+            if existingDiffers(existing) {
+                errors = [String(localized: "Scegli quale versione tenere prima di registrare.")]
                 return
             }
-            errors = [String(localized: "Scegli quale versione tenere prima di registrare.")]
+            logTarget = existing
             return
         }
         errors = draft.blockingErrors()

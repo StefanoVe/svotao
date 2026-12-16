@@ -126,7 +126,10 @@ struct FoodSearchView: View {
             remoteBusy = true
             remoteError = nil
             defer { remoteBusy = false }
-            switch await dependencies.search(text: text, page: page) {
+            let outcome = await dependencies.search(text: text, page: page)
+            // The user changed the query while the request was running: these results no longer apply.
+            guard text == trimmedQuery else { return }
+            switch outcome {
             case .page(let result):
                 let known = remote.map(\.barcode)
                 let fresh = result.items.filter { product in
