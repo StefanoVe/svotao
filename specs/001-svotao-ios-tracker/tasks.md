@@ -130,20 +130,20 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
   - kJ→kcal;
   - a per-field confidence and the set of missing fields;
   - the consistency flag, using NutrientValidation from T011.
-- [ ] T026 [US1] Implement the OCR adapter in `APP/Features/LabelScan/LabelOCR.swift`:
+- [X] T026 [US1] Implement the OCR adapter in `APP/Features/LabelScan/LabelOCR.swift`:
   - Vision document recognition, with fallback to text recognition; `it-IT` and `en-US`; output `[OCRLine]`;
   - in DEBUG, an action that exports the OCR JSON for the corpus (T021);
   - check the iOS 27 API names (research R3 "verify").
-- [ ] T027 [US1] Build the capture UI in `APP/Features/LabelScan/LabelScanView.swift`: the VisionKit live scanner (text mode), a still-capture button, a photo-library import, a "riprova" flow for blurry results, and an `ImageSource` abstraction that UI tests replace with an image bundled in the test target (used by T030).
-- [ ] T028 [US1] Build the review form in `APP/Features/LabelScan/LabelReviewView.swift`:
+- [X] T027 [US1] Build the capture UI in `APP/Features/LabelScan/LabelScanView.swift`: the VisionKit live scanner (text mode), a still-capture button, a photo-library import, a "riprova" flow for blurry results, and an `ImageSource` abstraction that UI tests replace with an image bundled in the test target (used by T030).
+- [X] T028 [US1] Build the review form in `APP/Features/LabelScan/LabelReviewView.swift`:
   - the parsed values, with unread or inconsistent fields highlighted, all editable (FR-008);
   - product name and optional barcode (data-model.md `Food.barcode`);
   - the basis (`Food.basis`) and the servings (`Food.servings`).
-- [ ] T029 [US1] Save and log in `APP/Features/LabelScan/LabelScanFlow.swift`:
+- [X] T029 [US1] Save and log in `APP/Features/LabelScan/LabelScanFlow.swift`:
   - create a Food (data-model.md `Food.source` = `labelScan`) in the personal library (FR-009);
   - choose quantity, unit and meal;
   - create a DiaryEntry with `DiaryEntry.origin` = `labelScan`, scaled correctly (US1-2).
-- [ ] T030 [US1] Add a UI test `apps/svotao-ios/SvotaoUITests/LabelScanFlowTests.swift`. It goes through the flow using a bundled test image instead of the camera.
+- [X] T030 [US1] Add a UI test `apps/svotao-ios/SvotaoUITests/LabelScanFlowTests.swift`. It goes through the flow using a bundled test image instead of the camera.
 
 **Checkpoint**: US1 works offline. This is the MVP together with the Phase 2 diary shell.
 
