@@ -162,7 +162,7 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
 - [X] T032 [P] [US2] Build the target editor in `APP/Features/Settings/TargetsView.swift`:
   - override kcal and macros, creating a TargetSet with `TargetSet.source` = `manual`;
   - going below 1200 kcal needs an explicit confirmation that sets `TargetSet.belowFloorConfirmed`.
-- [ ] T033 [US2] Add entry operations in `APP/Features/Diary/EntryActions.swift`:
+- [X] T033 [US2] Add entry operations in `APP/Features/Diary/EntryActions.swift`:
   - edit quantity and slot;
   - move to another day or slot;
   - copy to another day;

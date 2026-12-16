@@ -132,6 +132,15 @@ struct EntryEditView: View {
                     Section("Valori") { NutrientSummary(nutrients: preview) }
                 }
                 Section {
+                    // Copies the original entry to the day and meal chosen above (T033).
+                    Button("Copia nel giorno e pasto scelti") {
+                        do {
+                            try DiaryRepository(context: context).copy([entry], to: day, slot: slot)
+                            dismiss()
+                        } catch { self.error = error.localizedDescription }
+                    }
+                }
+                Section {
                     Button("Elimina voce", role: .destructive) {
                         try? DiaryRepository(context: context).delete(entry)
                         dismiss()
