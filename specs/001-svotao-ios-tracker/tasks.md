@@ -349,23 +349,23 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
 
 **Purpose**: Exchange weight, active energy and meal nutrition with the Health app (research R7). It depends only on Phase 2 and can run in parallel with Phases 6–8.
 
-- [ ] T078 [P] Implement the authorization and status in `APP/Features/Health/HealthAuthorization.swift`:
+- [X] T078 [P] Implement the authorization and status in `APP/Features/Health/HealthAuthorization.swift`:
   - request read for bodyMass and activeEnergyBurned, and share for bodyMass and the dietary energy, protein, carbs and fat types;
   - store data-model.md `Profile.healthKitEnabled`;
   - when the user denies, everything else keeps working (FR-035).
-- [ ] T079 Implement the weight import in `APP/Features/Health/HealthWeightSync.swift`:
+- [X] T079 Implement the weight import in `APP/Features/Health/HealthWeightSync.swift`:
   - read bodyMass, excluding Svotao's own samples;
   - map to data-model.md `WeightLog.source` = `healthKit` with `WeightLog.healthKitUUID`;
   - hide it on days that have a Svotao weight (FR-032);
   - use an observer query to refresh.
-- [ ] T080 Implement active energy in `APP/Features/Health/ActiveEnergyProvider.swift`: day sums, added to the budget in `DayHeaderView.swift` only when data-model.md `Profile.useActiveEnergy` is true (FR-033, default off). Add a toggle in Settings.
-- [ ] T081 Implement the meal export in `APP/Features/Health/HealthMealWriter.swift`:
+- [X] T080 Implement active energy in `APP/Features/Health/ActiveEnergyProvider.swift`: day sums, added to the budget in `DayHeaderView.swift` only when data-model.md `Profile.useActiveEnergy` is true (FR-033, default off). Add a toggle in Settings.
+- [X] T081 Implement the meal export in `APP/Features/Health/HealthMealWriter.swift`:
   - one `.food` correlation per DiaryEntry;
   - `HKMetadataKeySyncIdentifier` = entry id and `HKMetadataKeySyncVersion` = data-model.md `DiaryEntry.healthKitSyncVersion`, incremented on each edit;
   - deleted when the entry is deleted;
   - hooks in DiaryRepository, the intents and the importers (FR-034).
-- [ ] T082 [P] Write Svotao weights to Health in `APP/Features/Health/HealthWeightSync.swift`, with a sync identifier.
-- [ ] T083 [P] Write the mapping tests in `apps/svotao-ios/SvotaoTests/HealthMappingTests.swift`: the correlation built from a DiaryEntry, the sync version increasing on edit, and the deduplication of weights.
+- [X] T082 [P] Write Svotao weights to Health in `APP/Features/Health/HealthWeightSync.swift`, with a sync identifier.
+- [X] T083 [P] Write the mapping tests in `apps/svotao-ios/SvotaoTests/HealthMappingTests.swift`: the correlation built from a DiaryEntry, the sync version increasing on edit, and the deduplication of weights.
 
 **Checkpoint**: Quickstart Q13 and Q14 pass on the device.
 
