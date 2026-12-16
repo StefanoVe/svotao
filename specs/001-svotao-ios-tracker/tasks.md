@@ -258,21 +258,21 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
   - "da confermare" cards in the diary that use `RecurringMeal.lastConfirmedDay` so a card is never shown twice;
   - confirming logs with `DiaryEntry.origin` = `recurring`; nothing is logged automatically.
 - [X] T059 [US4] Build the recipes UI in `APP/Features/Recipes/`: create and edit (data-model.md `Recipe.name` required, ingredients from the library, servings, optional cooked weight), and log by serving or grams (FR-014).
-- [ ] T060 [US4] Build the reminders in `APP/Features/Reminders/ReminderScheduler.swift`:
+- [X] T060 [US4] Build the reminders in `APP/Features/Reminders/ReminderScheduler.swift`:
   - local notifications for the next 7 days using data-model.md `ReminderSettings.*`;
   - a `BGAppRefreshTask` that reschedules them;
   - cancel the reminder of a slot when that meal is logged;
   - water and weigh-in reminders;
   - the settings UI in `APP/Features/Settings/RemindersSettingsView.swift`.
-- [ ] T061 [US4] Add the adaptive target card in `APP/Features/Progress/TargetProposalCard.swift`. It shows the proposal from T054 and creates a new TargetSet only after the user accepts (FR-018).
-- [ ] T062 [P] [US4] Implement the App Intents in `APP/Intents/`:
+- [X] T061 [US4] Add the adaptive target card in `APP/Features/Progress/TargetProposalCard.swift`. It shows the proposal from T054 and creates a new TargetSet only after the user accepts (FR-018).
+- [X] T062 [P] [US4] Implement the App Intents in `APP/Intents/`:
   - `LogWaterIntent`, `LogFoodIntent`, `RepeatMealIntent`, `TodaySummaryIntent`, `OpenScannerIntent`;
   - `FoodEntity` with a library-only query;
   - the `MealSlot` AppEnum;
   - entries get `DiaryEntry.origin` = `intent`;
   - follow contracts/app-intents.md.
-- [ ] T063 [US4] Add the `AppShortcutsProvider` with the it and en phrases in `APP/Intents/SvotaoShortcuts.swift` (contracts/app-intents.md).
-- [ ] T064 [US4] Build the widgets in `apps/svotao-ios/SvotaoWidgets/`:
+- [X] T063 [US4] Add the `AppShortcutsProvider` with the it and en phrases in `APP/Intents/SvotaoShortcuts.swift` (contracts/app-intents.md).
+- [X] T064 [US4] Build the widgets in `apps/svotao-ios/SvotaoWidgets/`:
   - Today (small, medium, lock-screen);
   - Quick log (water +250 ml, the top 2 suggestions), using the intents from T062;
   - both read the App Group store;

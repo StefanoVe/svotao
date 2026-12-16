@@ -1,3 +1,4 @@
+import NutritionCore
 import SwiftData
 import SwiftUI
 
@@ -7,6 +8,8 @@ struct RootView: View {
     @State private var selection: Tab = .diary
     @State private var showingAdd = false
     @State private var selectedDay = Day.today()
+    @State private var pendingScan: ScanMode?
+    @Environment(\.scenePhase) private var scenePhase
 
     enum Tab: Hashable { case diary, progress, add, settings }
 
@@ -34,8 +37,27 @@ struct RootView: View {
         .sheet(isPresented: $showingAdd) {
             AddEntrySheet(day: selectedDay)
         }
+        // OpenScannerIntent stores the requested scanner; open it when the app becomes active.
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active, let mode = PendingScanStore.consume() { pendingScan = mode }
+        }
+        .sheet(item: $pendingScan) { mode in
+            NavigationStack {
+                let slot = MealSlot.defaultSlot(
+                    minuteOfDay: Calendar.current.component(.hour, from: .now) * 60
+                        + Calendar.current.component(.minute, from: .now))
+                switch mode {
+                case .label: LabelScanFlow(day: Day.today(), slot: slot, onDone: { pendingScan = nil })
+                case .barcode: BarcodeScanView(day: Day.today(), slot: slot, onDone: { pendingScan = nil })
+                }
+            }
+        }
         .fullScreenCover(isPresented: .constant(profiles.isEmpty)) {
             OnboardingFlow()
         }
     }
+}
+
+extension ScanMode: Identifiable {
+    var id: String { rawValue }
 }

@@ -17,6 +17,7 @@ struct SvotaoApp: App {
     @MainActor private func startFeatures() {
         HealthBootstrap.start(container: container)
         SuggestionsBootstrap.start(container: container)
+        RemindersBootstrap.start(container: container)
         // After a backup import the habit cache is rebuilt (DataPortabilityView posts this).
         let container = container
         NotificationCenter.default.addObserver(

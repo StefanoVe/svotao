@@ -108,8 +108,7 @@ struct ProgressScreen: View {
                 }
             }
 
-            // Placeholder: TargetProposalCard is inserted in this section later (adaptive proposal, owned by another agent).
-            Section {}
+            Section { TargetProposalCard() }
         }
         .navigationTitle("Progressi")
         .toolbar {

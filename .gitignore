@@ -47,3 +47,5 @@ Thumbs.db
 
 
 deploy.tar
+# Claude Code agent worktrees
+.claude/worktrees/
