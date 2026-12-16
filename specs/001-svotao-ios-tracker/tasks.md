@@ -248,16 +248,16 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
 - [X] T053 [P] [US4] Implement `HabitEngine` in `KIT/Sources/Habits/HabitEngine.swift` (research R8). Its output follows data-model.md `HabitPattern.key`, `HabitPattern.mealSlot`, `HabitPattern.weekdayType`, `HabitPattern.medianMinuteOfDay`, `HabitPattern.score`, `HabitPattern.lastSeen`, with a 28-day window and a 7-day half-life.
 - [X] T054 [P] [US4] Implement the reminder-time model and `AdaptiveTargetAdvisor` in `KIT/Sources/Habits/ReminderModel.swift` and `KIT/Sources/Habits/AdaptiveTargetAdvisor.swift`. The proposal respects data-model.md `TargetSet.kcal`, and `TargetSet.source` = `adaptiveProposal`.
 - [X] T055 [P] [US4] Implement recipe nutrition per serving in `KIT/Sources/NutritionCore/RecipeMath.swift`, following data-model.md `Recipe.ingredients`, `Recipe.servings`, `Recipe.cookedWeightG`.
-- [ ] T056 [US4] Build the suggestions UI in `APP/Features/Suggestions/SuggestionsSection.swift`:
+- [X] T056 [US4] Build the suggestions UI in `APP/Features/Suggestions/SuggestionsSection.swift`:
   - the top 5 for the current slot, at the top of the diary;
   - one tap logs with `DiaryEntry.origin` = `suggestion` (data-model.md);
   - HabitPattern is rebuilt when the app opens and after each entry.
-- [ ] T057 [US4] Add copy of a meal or a day in `APP/Features/Diary/CopyMealView.swift`: copy from yesterday or any day, to a slot and day (`DiaryEntry.origin` = `copy`; FR-016).
-- [ ] T058 [US4] Build recurring meals in `APP/Features/Recurring/`:
+- [X] T057 [US4] Add copy of a meal or a day in `APP/Features/Diary/CopyMealView.swift`: copy from yesterday or any day, to a slot and day (`DiaryEntry.origin` = `copy`; FR-016).
+- [X] T058 [US4] Build recurring meals in `APP/Features/Recurring/`:
   - an editor for data-model.md `RecurringMeal.weekdays`, `RecurringMeal.items`, `RecurringMeal.isActive`;
   - "da confermare" cards in the diary that use `RecurringMeal.lastConfirmedDay` so a card is never shown twice;
   - confirming logs with `DiaryEntry.origin` = `recurring`; nothing is logged automatically.
-- [ ] T059 [US4] Build the recipes UI in `APP/Features/Recipes/`: create and edit (data-model.md `Recipe.name` required, ingredients from the library, servings, optional cooked weight), and log by serving or grams (FR-014).
+- [X] T059 [US4] Build the recipes UI in `APP/Features/Recipes/`: create and edit (data-model.md `Recipe.name` required, ingredients from the library, servings, optional cooked weight), and log by serving or grams (FR-014).
 - [ ] T060 [US4] Build the reminders in `APP/Features/Reminders/ReminderScheduler.swift`:
   - local notifications for the next 7 days using data-model.md `ReminderSettings.*`;
   - a `BGAppRefreshTask` that reschedules them;
