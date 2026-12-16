@@ -13,6 +13,8 @@ struct DataPortabilityView: View {
     @State private var pendingSummary: ImportSummary?
     @State private var summary: ImportSummary?
     @State private var errorText: String?
+    /// A backup opened from Files or AirDrop ("Apri con Svotao"); its preview opens on appear.
+    var openedURL: URL? = nil
 
     private static let habitsNeedRebuild = Notification.Name("SvotaoHabitsNeedRebuild")
     private static let importTypes: [UTType] = [
@@ -43,6 +45,7 @@ struct DataPortabilityView: View {
             }
         }
         .navigationTitle("Backup e dati")
+        .task(id: openedURL) { if let openedURL { loadPreview(from: openedURL) } }
         .fileImporter(
             isPresented: $showingImporter, allowedContentTypes: Self.importTypes,
             allowsMultipleSelection: false

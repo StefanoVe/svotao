@@ -6,6 +6,14 @@ struct SvotaoApp: App {
     let container: ModelContainer
 
     init() {
+        #if DEBUG
+        // UI tests: a fresh in-memory store with a profile, so onboarding does not cover the screen.
+        if ProcessInfo.processInfo.arguments.contains("-uiTesting") {
+            container = PersistenceController.makeInMemory()
+            Self.seedUITestProfile(in: container)
+            return
+        }
+        #endif
         do {
             container = try PersistenceController.makeShared()
         } catch {
@@ -15,6 +23,16 @@ struct SvotaoApp: App {
         // Must run before launch finishes: BGTaskScheduler registration fails if done later.
         startFeatures()
     }
+
+    #if DEBUG
+    @MainActor private static func seedUITestProfile(in container: ModelContainer) {
+        let context = container.mainContext
+        context.insert(Profile(
+            sex: "female", birthDate: Calendar.current.date(byAdding: .year, value: -30, to: .now)!,
+            heightCm: 170, activityLevel: "moderate", goal: "maintain", weeklyRateKg: 0))
+        try? TargetRepository(context: context).logWeight(kg: 65)
+    }
+    #endif
 
     @MainActor private func startFeatures() {
         HealthBootstrap.start(container: container)

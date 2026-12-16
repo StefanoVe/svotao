@@ -9,6 +9,7 @@ struct RootView: View {
     @State private var showingAdd = false
     @State private var selectedDay = Day.today()
     @State private var pendingScan: ScanMode?
+    @State private var openedBackup: OpenedBackup?
     @Environment(\.scenePhase) private var scenePhase
 
     enum Tab: Hashable { case diary, progress, add, settings }
@@ -52,6 +53,13 @@ struct RootView: View {
                 }
             }
         }
+        // A .svotao file opened from Files or AirDrop goes to the import preview (export-format.md).
+        .onOpenURL { url in
+            if url.isFileURL { openedBackup = OpenedBackup(url: url) }
+        }
+        .sheet(item: $openedBackup) { backup in
+            NavigationStack { DataPortabilityView(openedURL: backup.url) }
+        }
         .fullScreenCover(isPresented: .constant(profiles.isEmpty)) {
             OnboardingFlow()
         }
@@ -60,4 +68,9 @@ struct RootView: View {
 
 extension ScanMode: Identifiable {
     var id: String { rawValue }
+}
+
+struct OpenedBackup: Identifiable {
+    let url: URL
+    var id: URL { url }
 }

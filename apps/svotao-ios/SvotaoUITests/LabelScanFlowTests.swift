@@ -11,7 +11,7 @@ final class LabelScanFlowTests: XCTestCase {
 
     func testScanLabelSavesAndLogsFood() throws {
         let app = XCUIApplication()
-        app.launchArguments += ["-uiTestLabelImage", "label-sample"]
+        app.launchArguments += ["-uiTesting", "-uiTestLabelImage", "label-sample"]
         app.launch()
 
         // Aggiungi → Scansiona etichetta (the bundled image is read without a tap).

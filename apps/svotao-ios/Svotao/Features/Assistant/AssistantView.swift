@@ -135,6 +135,14 @@ struct AssistantView: View {
             Section {
                 Button("Registra tutto") { logAll() }
                     .disabled(matchedCount == 0)
+            } footer: {
+                let unmatched = proposals.count - matchedCount
+                if unmatched > 0 {
+                    Text(unmatched == 1
+                        ? "1 alimento non trovato nella libreria non verrà registrato: usa «Cerca» o «Crea»."
+                        : "\(unmatched) alimenti non trovati nella libreria non verranno registrati: usa «Cerca» o «Crea».")
+                        .foregroundStyle(.orange)
+                }
             }
         }
     }
