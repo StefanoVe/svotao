@@ -40,20 +40,27 @@ struct MealDraftResolver {
         return try self.proposal(for: proposal.parsed, name: proposal.name, defaultSlot: proposal.slot)
     }
 
-    /// Logs every matched proposal with origin `.freeText`. Returns how many were logged.
+    /// Logs every matched proposal with origin `.freeText`, all or nothing: every row is checked
+    /// first, so a bad quantity cannot leave some rows saved and others not. Returns the count logged.
     /// Unmatched proposals are skipped and stay in the list.
     @discardableResult
     func logAll(_ proposals: [MealProposal], day: Date) throws -> Int {
+        let matched = proposals.filter { $0.food != nil }
+        for p in matched {
+            guard let food = p.food, p.quantity > 0,
+                  DiaryRepository.snapshot(
+                    food: food, recipe: nil, quantity: p.quantity, unit: p.unit,
+                    servingLabel: p.servingLabel) != nil
+            else { throw RepositoryError.invalidQuantity }
+        }
         let repo = DiaryRepository(context: context)
-        var logged = 0
-        for p in proposals {
+        for p in matched {
             guard let food = p.food else { continue }
             try repo.log(
                 food: food, quantity: p.quantity, unit: p.unit, servingLabel: p.servingLabel,
                 slot: p.slot, day: day, origin: .freeText, isEstimate: p.isEstimate)
-            logged += 1
         }
-        return logged
+        return matched.count
     }
 
     // MARK: - Matching
@@ -73,7 +80,7 @@ struct MealDraftResolver {
         if let stated {
             return MealProposal(
                 name: name, parsed: item, food: food, quantity: stated.amount,
-                unit: food.basis == .per100ml ? .ml : stated.unit, servingLabel: nil,
+                unit: basisUnit, servingLabel: nil,
                 slot: slot, isEstimate: false)
         }
         // Portion, piece or no unit: one serving of the food (or 100 g), marked as an estimate.

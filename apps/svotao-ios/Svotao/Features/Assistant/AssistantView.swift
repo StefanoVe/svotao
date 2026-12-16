@@ -33,7 +33,6 @@ struct AssistantView: View {
     @State private var proposals: [MealProposal] = []
     @State private var question = ""
     @State private var answer: String?
-    @State private var qaSession: LanguageModelSession?
     @State private var busy = false
     @State private var message: String?
     @State private var subFlow: SubFlow?
@@ -206,16 +205,14 @@ struct AssistantView: View {
         }
     }
 
-    /// One session for the whole Q&A, with the diary tools over the shared store.
+    /// A new session per question: questions are independent, and a reused session would grow its
+    /// transcript with every tool output until it overflows the context window.
     private func makeQASession() throws -> LanguageModelSession {
-        if let qaSession { return qaSession }
         let container = try PersistenceController.makeShared()
-        let session = LanguageModelSession(
+        return LanguageModelSession(
             model: SystemLanguageModel.default,
             tools: DiaryTools.all(container: container),
             instructions: Instructions(Self.qaInstructions))
-        qaSession = session
-        return session
     }
 
     private func request(_ kind: SubFlow.Kind, for proposal: MealProposal) {
@@ -284,7 +281,5 @@ private struct ProposalRow: View {
             Button("Rimuovi", role: .destructive, action: onRemove)
                 .font(.footnote)
         }
-        .onChange(of: proposal.quantity) { _, _ in proposal.isEstimate = false }
-        .onChange(of: proposal.unit) { _, _ in proposal.isEstimate = false }
     }
 }
