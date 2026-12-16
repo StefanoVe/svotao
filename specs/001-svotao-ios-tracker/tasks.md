@@ -24,27 +24,27 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
 
 **Purpose**: Remove the old client and create the iOS project skeleton (plan.md "Project Structure", research R11).
 
-- [ ] T001 Commit the already-staged deletion of `apps/svotao-client/`. Then check that `npx nx show projects` no longer lists it, and that `NX_DAEMON=false NX_ISOLATE_PLUGINS=false NX_NO_CLOUD=true npx nx run-many -t build -p svotao-p2p-share-client svotao-share-api` still passes.
-- [ ] T002 Install XcodeGen (`brew install xcodegen`) and create the folder layout in plan.md under `apps/svotao-ios/`. Add `apps/svotao-ios/.gitignore` that ignores `Svotao.xcodeproj/`, `.build/`, `DerivedData/` and `*.xcuserstate`.
-- [ ] T003 Create the Swift package `apps/svotao-ios/SvotaoKit/Package.swift`:
+- [X] T001 Commit the already-staged deletion of `apps/svotao-client/`. Then check that `npx nx show projects` no longer lists it, and that `NX_DAEMON=false NX_ISOLATE_PLUGINS=false NX_NO_CLOUD=true npx nx run-many -t build -p svotao-p2p-share-client svotao-share-api` still passes.
+- [X] T002 Install XcodeGen (`brew install xcodegen`) and create the folder layout in plan.md under `apps/svotao-ios/`. Add `apps/svotao-ios/.gitignore` that ignores `Svotao.xcodeproj/`, `.build/`, `DerivedData/` and `*.xcuserstate`.
+- [X] T003 Create the Swift package `apps/svotao-ios/SvotaoKit/Package.swift`:
   - swift-tools 6.x, platforms iOS 27 and macOS (current);
   - library targets `NutritionCore`, `LabelParser`, `FoodLookup`, `Habits`, `Portability`, with dependencies LabelParser→NutritionCore, FoodLookup→NutritionCore, Habits→NutritionCore, Portability→NutritionCore;
   - matching Swift Testing test targets, with test resources in `Tests/Fixtures`.
-- [ ] T004 Create `apps/svotao-ios/project.yml` (XcodeGen):
+- [X] T004 Create `apps/svotao-ios/project.yml` (XcodeGen):
   - targets: `Svotao` app (iOS 27, iPhone only, bundle id from the `BUNDLE_PREFIX` setting), `SvotaoWidgets` extension, `SvotaoTests`, `SvotaoUITests`;
   - the local package `SvotaoKit`;
   - development language `it`, with `en` as a second localisation;
   - build settings `OFF_CONTACT` and `OFF_ENV` (`staging` in Debug, `production` in Release). `OFF_CONTACT` starts with a provisional, non-personal value (the repo or project URL); T089 confirms the final value.
-- [ ] T005 [P] Add entitlements for the App Group `group.$(BUNDLE_PREFIX).svotao` and for HealthKit in `apps/svotao-ios/Svotao/Svotao.entitlements` and `apps/svotao-ios/SvotaoWidgets/SvotaoWidgets.entitlements`. Add the Info.plist usage strings (camera, photo library, Health share and update, notifications), in it and en, to `apps/svotao-ios/Svotao/Info.plist`.
-- [ ] T006 [P] Create the Nx project `apps/svotao-ios/project.json` with `nx:run-commands` targets:
+- [X] T005 [P] Add entitlements for the App Group `group.$(BUNDLE_PREFIX).svotao` and for HealthKit in `apps/svotao-ios/Svotao/Svotao.entitlements` and `apps/svotao-ios/SvotaoWidgets/SvotaoWidgets.entitlements`. Add the Info.plist usage strings (camera, photo library, Health share and update, notifications), in it and en, to `apps/svotao-ios/Svotao/Info.plist`.
+- [X] T006 [P] Create the Nx project `apps/svotao-ios/project.json` with `nx:run-commands` targets:
   - `generate`: `xcodegen generate`;
   - `test-kit`: `swift test --package-path SvotaoKit`;
   - `build`: `xcodebuild build`, iPhone Air simulator;
   - `test`: `xcodebuild test`, iPhone Air simulator.
   The project is not included in `bun run release`.
-- [ ] T007 [P] Create the app entry point `apps/svotao-ios/Svotao/App/SvotaoApp.swift` and the widget bundle stub `apps/svotao-ios/SvotaoWidgets/SvotaoWidgetsBundle.swift`. Then run `npx nx run svotao-ios:generate` and `npx nx run svotao-ios:build` until the empty app builds.
-- [ ] T008 [P] Add the String Catalog `apps/svotao-ios/Svotao/Resources/Localizable.xcstrings`, with `it` (source) and `en` (research R12).
-- [ ] T009 [P] Update only `CLAUDE.md` (Overview, Projects and Commands) to describe `apps/svotao-ios` and its Nx targets. Leave `docs/` unchanged: it is history.
+- [X] T007 [P] Create the app entry point `apps/svotao-ios/Svotao/App/SvotaoApp.swift` and the widget bundle stub `apps/svotao-ios/SvotaoWidgets/SvotaoWidgetsBundle.swift`. Then run `npx nx run svotao-ios:generate` and `npx nx run svotao-ios:build` until the empty app builds.
+- [X] T008 [P] Add the String Catalog `apps/svotao-ios/Svotao/Resources/Localizable.xcstrings`, with `it` (source) and `en` (research R12).
+- [X] T009 [P] Update only `CLAUDE.md` (Overview, Projects and Commands) to describe `apps/svotao-ios` and its Nx targets. Leave `docs/` unchanged: it is history.
 
 ---
 

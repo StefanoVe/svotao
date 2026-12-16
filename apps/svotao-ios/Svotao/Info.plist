@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>it</string>
+	<key>CFBundleDisplayName</key><string>Svotao</string>
+	<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CFBundleLocalizations</key><array><string>it</string><string>en</string></array>
+	<key>UILaunchScreen</key><dict/>
+	<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
+	<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
+	<key>OFFContact</key><string>$(OFF_CONTACT)</string>
+	<key>OFFEnvironment</key><string>$(OFF_ENV)</string>
+	<key>AppGroupIdentifier</key><string>group.$(BUNDLE_PREFIX).svotao</string>
+	<key>NSCameraUsageDescription</key><string>Svotao usa la fotocamera per leggere le tabelle nutrizionali e i codici a barre.</string>
+	<key>NSPhotoLibraryUsageDescription</key><string>Svotao legge le foto delle etichette nutrizionali che scegli.</string>
+	<key>NSHealthShareUsageDescription</key><string>Svotao legge peso e calorie attive dall'app Salute.</string>
+	<key>NSHealthUpdateUsageDescription</key><string>Svotao scrive in Salute le calorie e i macronutrienti dei pasti e il peso che registri.</string>
+	<key>BGTaskSchedulerPermittedIdentifiers</key><array><string>$(BUNDLE_PREFIX).svotao.reminders</string></array>
+	<key>UIBackgroundModes</key><array><string>fetch</string></array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key><string>com.svotao.backup</string>
+			<key>UTTypeDescription</key><string>Svotao backup</string>
+			<key>UTTypeConformsTo</key><array><string>public.json</string></array>
+			<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>svotao</string></array></dict>
+		</dict>
+	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key><string>Svotao backup</string>
+			<key>LSHandlerRank</key><string>Owner</string>
+			<key>LSItemContentTypes</key><array><string>com.svotao.backup</string></array>
+		</dict>
+	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key><false/>
+</dict>
+</plist>

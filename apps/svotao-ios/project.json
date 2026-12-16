@@ -1,0 +1,33 @@
+{
+  "name": "svotao-ios",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/svotao-ios",
+  "tags": ["ios"],
+  "targets": {
+    "generate": {
+      "executor": "nx:run-commands",
+      "options": { "cwd": "apps/svotao-ios", "command": "xcodegen generate" }
+    },
+    "test-kit": {
+      "executor": "nx:run-commands",
+      "options": { "cwd": "apps/svotao-ios", "command": "swift test --package-path SvotaoKit" }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["generate"],
+      "options": {
+        "cwd": "apps/svotao-ios",
+        "command": "xcodebuild build -project Svotao.xcodeproj -scheme Svotao -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -quiet"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["generate"],
+      "options": {
+        "cwd": "apps/svotao-ios",
+        "command": "xcodebuild test -project Svotao.xcodeproj -scheme Svotao -destination 'platform=iOS Simulator,name=iPhone Air' CODE_SIGNING_ALLOWED=NO"
+      }
+    }
+  }
+}

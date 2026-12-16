@@ -1,0 +1,6 @@
+Svotao.xcodeproj/
+.build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.swiftpm/
