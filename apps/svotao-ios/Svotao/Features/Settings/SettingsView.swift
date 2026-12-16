@@ -32,7 +32,7 @@ struct SettingsView: View {
                     Label("Backup e importazione", systemImage: "square.and.arrow.up.on.square")
                 }
                 NavigationLink {
-                    EraseAllView()
+                    EraseAllView(eraseHealthData: { try? await HealthService.shared.deleteAllSvotaoSamples() })
                 } label: {
                     Label("Cancella tutti i dati", systemImage: "trash")
                         .foregroundStyle(.red)

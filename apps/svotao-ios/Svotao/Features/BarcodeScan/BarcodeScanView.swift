@@ -145,7 +145,7 @@ struct ScanFallback: Equatable {
 }
 
 /// Explains why the product was not found and offers the label scan. The barcode is copied to the
-/// pasteboard on tap. Merge TODO: pass the barcode to LabelScanFlow as `prefilledBarcode:` once that exists.
+/// pasteboard on tap. The label scan gets the barcode prefilled, so the new food is linked to it (FR-012).
 private struct ScanFallbackView: View {
     let info: ScanFallback
     let day: Date
@@ -169,7 +169,7 @@ private struct ScanFallbackView: View {
                     Label(copied ? "Codice copiato" : "Copia il codice", systemImage: "doc.on.doc")
                 }
                 NavigationLink {
-                    LabelScanFlow(day: day, slot: slot, onDone: onDone)
+                    LabelScanFlow(day: day, slot: slot, onDone: onDone, prefilledBarcode: info.barcode)
                 } label: {
                     Label("Scansiona l'etichetta", systemImage: "text.viewfinder")
                 }

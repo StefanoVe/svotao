@@ -14,9 +14,14 @@ struct SvotaoApp: App {
         }
     }
 
+    @MainActor private func startFeatures() {
+        HealthBootstrap.start(container: container)
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
+                .task { startFeatures() }
         }
         .modelContainer(container)
     }

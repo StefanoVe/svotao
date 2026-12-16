@@ -22,7 +22,11 @@ struct DiaryDayView: View {
     var body: some View {
         List {
             Section {
-                DayHeaderView(day: day, eaten: Nutrients.total(entries.map(\.nutrientsSnapshot)), target: target)
+                ActiveEnergyLoader(day: day) { kcal in
+                    DayHeaderView(
+                        day: day, eaten: Nutrients.total(entries.map(\.nutrientsSnapshot)),
+                        target: target, activeEnergyKcal: kcal)
+                }
                 WaterCard(day: day, targetMl: target?.waterMl ?? 2000)
             }
             SuggestionsSection(day: day)
