@@ -46,6 +46,7 @@ struct DiaryDayView: View {
                     Button { addingSlot = slot } label: {
                         Label("Aggiungi", systemImage: "plus")
                     }
+                    CopyMealButton(day: day, slot: slot)
                 } header: {
                     HStack {
                         Text(slot.localizedName)

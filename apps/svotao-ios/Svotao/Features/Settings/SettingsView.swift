@@ -15,6 +15,11 @@ struct SettingsView: View {
                 } label: {
                     Label("Promemoria", systemImage: "bell")
                 }
+                NavigationLink {
+                    RecurringMealList()
+                } label: {
+                    Label("Pasti ricorrenti", systemImage: "repeat")
+                }
             }
 
             Section {
