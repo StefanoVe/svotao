@@ -331,13 +331,13 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
   - merge by id, with no overwrite;
   - the `barcodeConflict` re-link on data-model.md `Food.barcode`;
   - produce counts and skipped reasons following data-model.md `ImportRecord.counts` and `ImportRecord.skipped`.
-- [ ] T074 [US6] Build the app-side export and import in `APP/Features/Settings/DataPortabilityView.swift`:
+- [X] T074 [US6] Build the app-side export and import in `APP/Features/Settings/DataPortabilityView.swift`:
   - declare the `com.svotao.backup` UTType in `Info.plist`;
   - export with `fileExporter` or ShareLink;
   - import with `fileImporter`, open-in, then a preview, then a commit in one transaction;
   - show the ImportRecord summary;
   - rebuild HabitEngine after the import.
-- [ ] T075 [US6] Add "Cancella tutti i dati" in `APP/Features/Settings/EraseAllView.swift`: a double confirmation; it deletes the store and pending notifications, and resets the settings (FR-029, US6-2). If Health is enabled, the confirmation also asks "Rimuovere anche i dati scritti in Salute?"; only if the user agrees, delete Svotao's meal correlations and weights by their sync identifiers (T081, T082). Data from other apps is never touched.
+- [X] T075 [US6] Add "Cancella tutti i dati" in `APP/Features/Settings/EraseAllView.swift`: a double confirmation; it deletes the store and pending notifications, and resets the settings (FR-029, US6-2). If Health is enabled, the confirmation also asks "Rimuovere anche i dati scritti in Salute?"; only if the user agrees, delete Svotao's meal correlations and weights by their sync identifiers (T081, T082). Data from other apps is never touched.
 - [ ] T076 [US6] Validate the device backup (FR-029a, research R2 "verify"): run quickstart Q7 on the device, write down the result in `specs/001-svotao-ios-tracker/research.md` R2, and if the App Group store turns out not to be backed up, move the store and update T015.
 - [ ] T077 [US6] **BLOCKED until the user's YAZIO GDPR export arrives.** Add an anonymised sample to `KIT/Tests/Fixtures/yazio/`, document the mapping in `specs/001-svotao-ios-tracker/contracts/yazio-import.md`, and implement `YazioGDPRImporter` in `KIT/Sources/Portability/YazioGDPRImporter.swift`. It creates Foods with data-model.md `Food.source` = `yazioImport` and entries with `DiaryEntry.origin` = `import`, and it never overwrites (FR-031, US6-3).
 
