@@ -155,11 +155,11 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
 
 **Independent Test**: Create a profile, log by hand for 7 days, add 3 weights, and check the totals, the remaining values and the trend charts (US2 scenarios).
 
-- [ ] T031 [P] [US2] Build onboarding in `APP/Features/Onboarding/OnboardingFlow.swift`:
+- [X] T031 [P] [US2] Build onboarding in `APP/Features/Onboarding/OnboardingFlow.swift`:
   - steps for data-model.md `Profile.sex`, `Profile.birthDate`, `Profile.heightCm`, `Profile.activityLevel`, `Profile.goal`, `Profile.weeklyRateKg`, with their validated ranges;
   - a current-weight step that creates the first WeightLog, following data-model.md `WeightLog.kg` (with `WeightLog.source` = `svotao`);
   - a final screen that shows the TargetSet computed with T012 and a short explanation (US2-1).
-- [ ] T032 [P] [US2] Build the target editor in `APP/Features/Settings/TargetsView.swift`:
+- [X] T032 [P] [US2] Build the target editor in `APP/Features/Settings/TargetsView.swift`:
   - override kcal and macros, creating a TargetSet with `TargetSet.source` = `manual`;
   - going below 1200 kcal needs an explicit confirmation that sets `TargetSet.belowFloorConfirmed`.
 - [ ] T033 [US2] Add entry operations in `APP/Features/Diary/EntryActions.swift`:
@@ -169,12 +169,12 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
   - delete with immediate totals (US2-2);
   - a day picker for past days in `DiaryDayView.swift`;
   - every entry belongs to the chosen data-model.md `DiaryEntry.day` (default: the local day at the moment of logging); a time zone change does not move entries already saved.
-- [ ] T034 [P] [US2] Add water logging in `APP/Features/Diary/WaterCard.swift`: quick +250 ml, a custom amount (data-model.md `WaterLog.ml`), and progress against `TargetSet.waterMl`.
-- [ ] T035 [P] [US2] Add weight logging in `APP/Features/Progress/WeightEntryView.swift`, following data-model.md `WeightLog.kg` (range) and one Svotao weight per day.
-- [ ] T036 [US2] Build the progress screen in `APP/Features/Progress/ProgressView.swift`:
+- [X] T034 [P] [US2] Add water logging in `APP/Features/Diary/WaterCard.swift`: quick +250 ml, a custom amount (data-model.md `WaterLog.ml`), and progress against `TargetSet.waterMl`.
+- [X] T035 [P] [US2] Add weight logging in `APP/Features/Progress/WeightEntryView.swift`, following data-model.md `WeightLog.kg` (range) and one Svotao weight per day.
+- [X] T036 [US2] Build the progress screen in `APP/Features/Progress/ProgressView.swift`:
   - Swift Charts for the weight trend and the daily kcal over 7, 30 and 90 days;
   - average daily intake for the period (US2-3).
-- [ ] T037 [P] [US2] Add the macro rings and the "remaining" header in `APP/Features/Diary/DayHeaderView.swift` (FR-004).
+- [X] T037 [P] [US2] Add the macro rings and the "remaining" header in `APP/Features/Diary/DayHeaderView.swift` (FR-004).
 
 **Checkpoint**: US1 and US2 together are a usable tracker.
 
