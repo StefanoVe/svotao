@@ -207,22 +207,22 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
   - the environment switch with basic auth for staging;
   - a 5 s timeout; 429/503 mapping; the `cgi/search.pl` fallback.
   - No cookies and no identifiers (FR-027).
-- [ ] T045 [US3] Add the connectivity check and the dependency injection in `APP/App/Dependencies.swift`: `NWPathMonitor` → `offline` before a request; OFFClient configured from the `OFF_ENV` and `OFF_CONTACT` Info.plist values.
-- [ ] T046 [US3] Build the barcode scanner in `APP/Features/BarcodeScan/BarcodeScanView.swift`, using the VisionKit scanner with EAN-13/8, UPC-A/E and ITF-14:
+- [X] T045 [US3] Add the connectivity check and the dependency injection in `APP/App/Dependencies.swift`: `NWPathMonitor` → `offline` before a request; OFFClient configured from the `OFF_ENV` and `OFF_CONTACT` Info.plist values.
+- [X] T046 [US3] Build the barcode scanner in `APP/Features/BarcodeScan/BarcodeScanView.swift`, using the VisionKit scanner with EAN-13/8, UPC-A/E and ITF-14:
   - look up in FoodRepository first (personal version wins);
   - then OFF;
   - not found or offline → offer the label scan with the barcode prefilled (FR-012, US3-2, US3-4).
-- [ ] T047 [US3] Build the product detail and logging in `APP/Features/FoodSearch/RemoteProductView.swift`:
+- [X] T047 [US3] Build the product detail and logging in `APP/Features/FoodSearch/RemoteProductView.swift`:
   - prompts to complete the missing fields;
   - on log or save, create a Food with data-model.md `Food.source` = `openFoodFacts` and `Food.offLastFetched` (FR-010a);
   - if the personal version differs, show a comparison view (spec edge case);
   - show the attribution "Dati prodotto: Open Food Facts, ODbL".
-- [ ] T048 [US3] Build the search screen in `APP/Features/FoodSearch/FoodSearchView.swift`:
+- [X] T048 [US3] Build the search screen in `APP/Features/FoodSearch/FoodSearchView.swift`:
   - live local results as the user types (favourites, recents, own foods; FR-013);
   - an explicit "Cerca online" submit;
   - paging of the online results, with duplicates of library barcodes removed;
   - a rate-limit message "riprova tra N secondi" (quickstart Q5).
-- [ ] T049 [P] [US3] Add the About and attribution screen in `APP/Features/Settings/AboutView.swift` (ODbL notice, research R5).
+- [X] T049 [P] [US3] Add the About and attribution screen in `APP/Features/Settings/AboutView.swift` (ODbL notice, research R5).
 
 **Checkpoint**: Barcode and search work, and logged products stay available offline.
 

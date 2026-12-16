@@ -1,0 +1,138 @@
+import FoodLookup
+import Foundation
+import Network
+import Observation
+import SwiftUI
+
+/// Result of a barcode lookup, as the UI needs it (T045).
+enum LookupOutcome: Equatable, Sendable {
+    case found(RemoteProduct)
+    case notFound
+    case offline
+    case failed(LookupError)
+}
+
+/// Result of an online text search, as the UI needs it (T045).
+enum SearchOutcome: Equatable, Sendable {
+    case page(RemoteSearchPage)
+    case offline
+    case failed(LookupError)
+}
+
+/// Path monitor that exposes whether the device has a usable network route.
+@MainActor
+@Observable
+final class ConnectivityMonitor {
+    private(set) var isOnline = true
+    private let monitor = NWPathMonitor()
+
+    init() {
+        monitor.pathUpdateHandler = { [weak self] path in
+            let online = path.status == .satisfied
+            Task { @MainActor in self?.isOnline = online }
+        }
+        monitor.start(queue: DispatchQueue(label: "app.svotao.connectivity"))
+    }
+}
+
+/// Dependency container: the Open Food Facts client, the connectivity monitor and the app version.
+/// Views reach it through `\.appDependencies`, whose default is `shared`.
+@MainActor
+final class AppDependencies {
+    static let shared = AppDependencies()
+
+    let connectivity: ConnectivityMonitor
+    let appVersion: String
+    let environment: OFFConfiguration.Environment
+    let contact: String
+    let foodLookup: any FoodLookupClient
+
+    var isOnline: Bool { connectivity.isOnline }
+
+    init(bundle: Bundle = .main) {
+        connectivity = ConnectivityMonitor()
+        appVersion = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+        environment = Self.environment(from: bundle.object(forInfoDictionaryKey: "OFFEnvironment") as? String)
+        contact = Self.contact(from: bundle.object(forInfoDictionaryKey: "OFFContact") as? String)
+        foodLookup = OFFClient(configuration: OFFConfiguration(
+            environment: environment, appVersion: appVersion, contact: contact))
+    }
+
+    /// Looks up one barcode on Open Food Facts. Offline devices get `.offline` without a request.
+    func lookup(barcode: String) async -> LookupOutcome {
+        guard isOnline else { return .offline }
+        do {
+            guard let product = try await foodLookup.product(barcode: barcode) else { return .notFound }
+            return .found(product)
+        } catch {
+            if error == .offline { return .offline }
+            return .failed(error)
+        }
+    }
+
+    /// Runs one page of an online text search. Called only on explicit submit, never per keystroke.
+    func search(text: String, page: Int) async -> SearchOutcome {
+        guard isOnline else { return .offline }
+        do {
+            return .page(try await foodLookup.search(text: text, page: page))
+        } catch {
+            if error == .offline { return .offline }
+            return .failed(error)
+        }
+    }
+
+    /// `OFFEnvironment` from Info.plist. Anything unexpected falls back to production in release builds.
+    private static func environment(from raw: String?) -> OFFConfiguration.Environment {
+        switch raw?.trimmingCharacters(in: .whitespaces).lowercased() {
+        case "production": .production
+        case "staging": .staging
+        default:
+            #if DEBUG
+            .staging
+            #else
+            .production
+            #endif
+        }
+    }
+
+    /// `OFFContact` from Info.plist, used in the User-Agent. Kept ASCII because it is an HTTP header.
+    private static func contact(from raw: String?) -> String {
+        guard let raw, !raw.isEmpty, !raw.hasPrefix("$("), raw.allSatisfy(\.isASCII) else { return "no-contact" }
+        return raw
+    }
+}
+
+extension LookupError {
+    /// Italian message shown to the user for a failed lookup or search.
+    var userMessage: String {
+        switch self {
+        case .offline:
+            return String(localized: "Sei offline. Riprova quando sei connesso.")
+        case .timeout:
+            return String(localized: "Open Food Facts non ha risposto in tempo. Riprova tra poco.")
+        case .rateLimited(let retryAfter):
+            let seconds = max(1, Int(retryAfter.components.seconds))
+            return String(localized: "Troppe ricerche in poco tempo. Riprova tra \(seconds) secondi.")
+        case .server(let code):
+            return String(localized: "Open Food Facts non è disponibile (errore \(code)). Riprova più tardi.")
+        case .decoding:
+            return String(localized: "Risposta non valida da Open Food Facts. Riprova più tardi.")
+        case .invalidBarcode:
+            return String(localized: "Codice a barre non valido.")
+        }
+    }
+}
+
+private struct AppDependenciesKey: EnvironmentKey {
+    /// SwiftUI reads environment defaults while evaluating views, which always happens on the main actor.
+    static var defaultValue: AppDependencies {
+        MainActor.assumeIsolated { AppDependencies.shared }
+    }
+}
+
+extension EnvironmentValues {
+    var appDependencies: AppDependencies {
+        get { self[AppDependenciesKey.self] }
+        set { self[AppDependenciesKey.self] = newValue }
+    }
+}
