@@ -12,6 +12,8 @@ struct SvotaoApp: App {
             // The store could not be opened: fail loudly rather than lose data silently.
             fatalError("Svotao store could not be opened: \(error)")
         }
+        // Must run before launch finishes: BGTaskScheduler registration fails if done later.
+        startFeatures()
     }
 
     @MainActor private func startFeatures() {
@@ -30,7 +32,6 @@ struct SvotaoApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                .task { startFeatures() }
         }
         .modelContainer(container)
     }

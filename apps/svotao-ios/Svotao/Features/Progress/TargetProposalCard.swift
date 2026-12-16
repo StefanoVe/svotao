@@ -12,7 +12,7 @@ struct TargetProposalCard: View {
     @State private var error: String?
     @State private var hidden = false
 
-    static let ignoreKey = "targetProposal.ignoredUntil"
+    static let ignoreKey = "svotao.targetProposal.ignoredUntil"
     static let ignoreDays = 7
 
     var body: some View {
