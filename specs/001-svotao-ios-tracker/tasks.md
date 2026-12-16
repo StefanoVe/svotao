@@ -288,19 +288,19 @@ description: "Task list for Svotao, a local-first calorie tracker for iPhone"
 
 **Independent Test**: In airplane mode, 10 free-text meals produce editable proposals. With Apple Intelligence off, the AI options are disabled and every other way to log works (quickstart Q11, Q12).
 
-- [ ] T065 [P] [US5] Add the availability gate in `APP/Features/Assistant/AssistantAvailability.swift`: `SystemLanguageModel.default.availability` mapped to UI states, with an explanation for each "unavailable" reason (FR-022). Check the iOS 27 API (research R6 "verify").
-- [ ] T066 [P] [US5] Write the `@Generable MealDraft` and the free-text parser session in `APP/Features/Assistant/MealDraftParser.swift`. The model returns only name, quantity, unit and slot; there is no nutrient field in the schema. Write the instructions in Italian.
-- [ ] T067 [US5] Build the matching and proposals in `APP/Features/Assistant/MealDraftResolver.swift`:
+- [X] T065 [P] [US5] Add the availability gate in `APP/Features/Assistant/AssistantAvailability.swift`: `SystemLanguageModel.default.availability` mapped to UI states, with an explanation for each "unavailable" reason (FR-022). Check the iOS 27 API (research R6 "verify").
+- [X] T066 [P] [US5] Write the `@Generable MealDraft` and the free-text parser session in `APP/Features/Assistant/MealDraftParser.swift`. The model returns only name, quantity, unit and slot; there is no nutrient field in the schema. Write the instructions in Italian.
+- [X] T067 [US5] Build the matching and proposals in `APP/Features/Assistant/MealDraftResolver.swift`:
   - match each item against FoodRepository;
   - unmatched items offer an explicit "Cerca su Open Food Facts" (it uses the OFF client, so it depends on US3 when available, and otherwise falls back to manual entry);
   - vague quantities use the matched food's first serving, with data-model.md `DiaryEntry.isEstimate` = true.
-- [ ] T068 [US5] Build the assistant UI in `APP/Features/Assistant/AssistantView.swift`:
+- [X] T068 [US5] Build the assistant UI in `APP/Features/Assistant/AssistantView.swift`:
   - text input;
   - an editable list of proposals;
   - nothing is saved until the user confirms (FR-021);
   - confirmed entries get `DiaryEntry.origin` = `freeText`.
-- [ ] T069 [US5] Add the diary question tools in `APP/Features/Assistant/DiaryTools.swift` (`DiaryTotalsTool`, `WeightTrendTool`, `TopFoodsTool`, which run local queries) and a Q&A mode in `AssistantView.swift`. All numbers in the answers come from the tools.
-- [ ] T070 [P] [US5] Add an evaluation set in `apps/svotao-ios/SvotaoTests/AssistantEvalTests.swift` (device only, skipped in the simulator when the model is unavailable): 20 Italian meal sentences, with the expected item names and quantities, and a tolerance-based pass rate.
+- [X] T069 [US5] Add the diary question tools in `APP/Features/Assistant/DiaryTools.swift` (`DiaryTotalsTool`, `WeightTrendTool`, `TopFoodsTool`, which run local queries) and a Q&A mode in `AssistantView.swift`. All numbers in the answers come from the tools.
+- [X] T070 [P] [US5] Add an evaluation set in `apps/svotao-ios/SvotaoTests/AssistantEvalTests.swift` (device only, skipped in the simulator when the model is unavailable): 20 Italian meal sentences, with the expected item names and quantities, and a tolerance-based pass rate.
 
 **Checkpoint**: Free-text logging works offline on the iPhone Air. Without the model, the app works without it.
 
