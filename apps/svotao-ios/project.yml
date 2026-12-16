@@ -55,6 +55,11 @@ targets:
     platform: iOS
     sources:
       - path: SvotaoWidgets
+      - path: Svotao/Persistence
+      - path: Svotao/App/PersistenceController.swift
+      - path: Svotao/Intents
+        excludes:
+          - SvotaoShortcuts.swift   # AppShortcutsProvider belongs to the app only
     dependencies:
       - package: SvotaoKit
         product: NutritionCore
