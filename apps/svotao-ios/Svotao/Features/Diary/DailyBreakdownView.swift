@@ -19,6 +19,8 @@ struct DailyBreakdownView: View {
     @Query(sort: \TargetSet.effectiveFrom, order: .reverse) private var targets: [TargetSet]
     @ScaledMetric(relativeTo: .largeTitle) private var gaugeDiameter: CGFloat = 160
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @AppStorage(AppDependencies.waterTrackerEnabledKey, store: UserDefaults(suiteName: PersistenceController.appGroupIdentifier))
+    private var waterEnabled = true
 
     init(day: Date, activeEnergyKcal: Double) {
         self.day = day
@@ -105,12 +107,14 @@ struct DailyBreakdownView: View {
             }
 
             // The water row is labelled like the other rows (L6). Its VoiceOver sentence stays on the value.
-            Section {
-                LabeledContent {
-                    waterValue(waterRow)
-                } label: {
-                    Text(String(localized: "diary.water.title", defaultValue: "Acqua"))
-                        .accessibilityHidden(true)
+            if waterEnabled {
+                Section {
+                    LabeledContent {
+                        waterValue(waterRow)
+                    } label: {
+                        Text(String(localized: "diary.water.title", defaultValue: "Acqua"))
+                            .accessibilityHidden(true)
+                    }
                 }
             }
 

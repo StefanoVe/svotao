@@ -82,7 +82,7 @@ struct GaugeIcon: View {
         }
         .frame(width: 96, height: 96)
         GaugeRing(progress: 0.6, color: Color("RingProtein"), lineWidth: 8) {
-            GaugeIcon(systemName: "fish.fill", foreground: Color("RingProtein"), background: Color(.tertiarySystemFill), size: 24)
+            GaugeIcon(systemName: "dumbbell.fill", foreground: Color("RingProtein"), background: Color(.tertiarySystemFill), size: 24)
         }
         .frame(width: 60, height: 60)
     }

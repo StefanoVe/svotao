@@ -14,11 +14,14 @@ struct TargetsView: View {
     @State private var canRestore = false
     @State private var feedback: InlineFeedback?
     @State private var confirmBelowFloor = false
+    @AppStorage(AppDependencies.waterTrackerEnabledKey, store: UserDefaults(suiteName: PersistenceController.appGroupIdentifier))
+    private var waterEnabled = true
 
     private var repo: TargetRepository { TargetRepository(context: context) }
 
+    /// The hidden water target is not validated; it is still saved with the stored value.
     private var valuesAreValid: Bool {
-        kcal >= 0 && proteinG >= 0 && carbsG >= 0 && fatG >= 0 && waterMl > 0
+        kcal >= 0 && proteinG >= 0 && carbsG >= 0 && fatG >= 0 && (!waterEnabled || waterMl > 0)
     }
 
     private var macrosConsistent: Bool {
@@ -35,7 +38,9 @@ struct TargetsView: View {
                 intField("Proteine", value: $proteinG, unit: "g", minimum: 0)
                 intField("Carboidrati", value: $carbsG, unit: "g", minimum: 0)
                 intField("Grassi", value: $fatG, unit: "g", minimum: 0)
-                intField("Acqua", value: $waterMl, unit: "ml", minimum: 1)
+                if waterEnabled {
+                    intField("Acqua", value: $waterMl, unit: "ml", minimum: 1)
+                }
             } header: {
                 Text("Obiettivi giornalieri")
             } footer: {

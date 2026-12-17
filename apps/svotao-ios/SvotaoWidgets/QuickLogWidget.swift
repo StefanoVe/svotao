@@ -17,6 +17,9 @@ struct QuickLogWidget: Widget {
 
 struct QuickLogWidgetView: View {
     let entry: SvotaoEntry
+    /// Same key as `AppDependencies.waterTrackerEnabledKey` (the app-only file is not in this target).
+    @AppStorage("tracker.waterEnabled", store: UserDefaults(suiteName: PersistenceController.appGroupIdentifier))
+    private var waterEnabled = true
 
     var body: some View {
         if let snapshot = entry.snapshot {
@@ -24,12 +27,14 @@ struct QuickLogWidgetView: View {
                 Text("Registrazione rapida")
                     .font(.headline)
                 HStack(spacing: 8) {
-                    Button(intent: LogWaterIntent(amountMl: 250)) {
-                        Label("+250 ml", systemImage: "drop.fill")
-                            .frame(maxWidth: .infinity)
+                    if waterEnabled {
+                        Button(intent: LogWaterIntent(amountMl: 250)) {
+                            Label("+250 ml", systemImage: "drop.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.blue)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(.blue)
 
                     ForEach(snapshot.suggestions.prefix(2)) { suggestion in
                         Button(intent: LogFoodIntent(food: FoodEntity(id: suggestion.id, name: suggestion.name))) {
@@ -40,9 +45,11 @@ struct QuickLogWidgetView: View {
                         .buttonStyle(.bordered)
                     }
                 }
-                Text("Acqua \(snapshot.waterMl) / \(snapshot.waterTargetMl) ml")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                if waterEnabled {
+                    Text("Acqua \(snapshot.waterMl) / \(snapshot.waterTargetMl) ml")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
         } else {
             Text("Apri Svotao")

@@ -51,6 +51,9 @@ final class AppDependencies {
     private let defaults: UserDefaults
 
     static let yazioSearchEnabledKey = "search.yazioEnabled"
+    /// Device setting for the water tracker (App Group defaults). When off, water is hidden in the UI and
+    /// water reminders are not scheduled. Stored water data is untouched. The widget uses the same literal key.
+    static let waterTrackerEnabledKey = "tracker.waterEnabled"
 
     var isOnline: Bool { connectivity.isOnline }
 

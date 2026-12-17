@@ -8,11 +8,13 @@ struct RemindersSettingsView: View {
     @Environment(\.modelContext) private var context
     @Query private var settingsRows: [ReminderSettings]
     @State private var authorization: UNAuthorizationStatus = .notDetermined
+    @AppStorage(AppDependencies.waterTrackerEnabledKey, store: UserDefaults(suiteName: PersistenceController.appGroupIdentifier))
+    private var waterEnabled = true
 
     var body: some View {
         Group {
             if let settings = settingsRows.first {
-                RemindersForm(settings: settings, authorization: $authorization, onChange: reschedule)
+                RemindersForm(settings: settings, waterEnabled: waterEnabled, authorization: $authorization, onChange: reschedule)
             } else {
                 ProgressView()
             }
@@ -33,6 +35,7 @@ struct RemindersSettingsView: View {
 
 private struct RemindersForm: View {
     @Bindable var settings: ReminderSettings
+    let waterEnabled: Bool
     @Binding var authorization: UNAuthorizationStatus
     var onChange: () -> Void
 
@@ -61,8 +64,10 @@ private struct RemindersForm: View {
             Section {
                 Toggle("Promemoria pasti", isOn: $settings.mealRemindersEnabled)
                     .onChange(of: settings.mealRemindersEnabled) { _, on in enableIfNeeded(on) }
-                Toggle("Promemoria acqua", isOn: $settings.waterRemindersEnabled)
-                    .onChange(of: settings.waterRemindersEnabled) { _, on in enableIfNeeded(on) }
+                if waterEnabled {
+                    Toggle("Promemoria acqua", isOn: $settings.waterRemindersEnabled)
+                        .onChange(of: settings.waterRemindersEnabled) { _, on in enableIfNeeded(on) }
+                }
             } header: {
                 HStack {
                     Text("Pasti e acqua")

@@ -13,15 +13,15 @@ struct MacroTilesView: View {
         let protein = MacroTile(
             progress: summary.protein, identifier: "diary.macro.protein",
             name: String(localized: "diary.nutrient.protein", defaultValue: "Proteine"),
-            color: Color("RingProtein"), symbol: "fish.fill")
+            color: Color("RingProtein"), symbol: "dumbbell.fill")
         let carbs = MacroTile(
             progress: summary.carbs, identifier: "diary.macro.carbs",
             name: String(localized: "diary.nutrient.carbs", defaultValue: "Carboidrati"),
-            color: Color("RingCarbs"), symbol: "carrot.fill")
+            color: Color("RingCarbs"), symbol: "bolt.fill")
         let fat = MacroTile(
             progress: summary.fat, identifier: "diary.macro.fat",
             name: String(localized: "diary.nutrient.fat", defaultValue: "Grassi"),
-            color: Color("RingFat"), symbol: "drop.fill")
+            color: Color("RingFat"), symbol: "oval.fill")
 
         if dynamicTypeSize >= .accessibility1 {
             VStack(spacing: 8) {

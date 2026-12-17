@@ -29,6 +29,8 @@ struct DiaryDayContent: View {
     @Query private var entries: [DiaryEntry]
     @Query private var waterLogs: [WaterLog]
     @Query(sort: \TargetSet.effectiveFrom, order: .reverse) private var targets: [TargetSet]
+    @AppStorage(AppDependencies.waterTrackerEnabledKey, store: UserDefaults(suiteName: PersistenceController.appGroupIdentifier))
+    private var waterEnabled = true
     @State private var editing: DiaryEntry?
     /// Meal slots whose entry rows are shown. It starts empty, so every card is collapsed on first display (FR-018).
     @State private var expanded: Set<MealSlot> = []
@@ -106,8 +108,10 @@ struct DiaryDayContent: View {
                     #endif
                 MacroTilesView(summary: summary)
             }
-            Section {
-                WaterCardView(day: day, targetMl: summary.waterTargetMl)
+            if waterEnabled {
+                Section {
+                    WaterCardView(day: day, targetMl: summary.waterTargetMl)
+                }
             }
             SuggestionsSection(day: day)
             RecurringCardsSection(day: day)

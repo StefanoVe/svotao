@@ -20,6 +20,12 @@ final class ReminderScheduler {
     static let historyDays = 28
     static let defaultWaterTargetMl = 2000
 
+    /// The water tracker setting (App Group defaults, defaults to on). Off means no water reminders.
+    private var waterTrackerEnabled: Bool {
+        UserDefaults(suiteName: PersistenceController.appGroupIdentifier)?
+            .object(forKey: AppDependencies.waterTrackerEnabledKey) as? Bool ?? true
+    }
+
     private let context: ModelContext
     private let calendar: Calendar
 
@@ -80,7 +86,7 @@ final class ReminderScheduler {
         if settings.mealRemindersEnabled {
             requests += mealRequests(now: now, settings: settings)
         }
-        if settings.waterRemindersEnabled {
+        if settings.waterRemindersEnabled && waterTrackerEnabled {
             requests += waterRequests(now: now, settings: settings)
         }
         if let weekday = settings.weighInWeekday, let minute = settings.weighInMinute,

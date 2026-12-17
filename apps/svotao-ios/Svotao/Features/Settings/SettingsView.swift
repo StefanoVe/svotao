@@ -4,6 +4,8 @@ import SwiftUI
 struct SettingsView: View {
     @AppStorage("search.yazioEnabled", store: UserDefaults(suiteName: PersistenceController.appGroupIdentifier))
     private var yazioEnabled = true
+    @AppStorage(AppDependencies.waterTrackerEnabledKey, store: UserDefaults(suiteName: PersistenceController.appGroupIdentifier))
+    private var waterEnabled = true
 
     var body: some View {
         List {
@@ -31,6 +33,12 @@ struct SettingsView: View {
                 } label: {
                     Label("Salute", systemImage: "heart")
                 }
+            }
+
+            Section {
+                Toggle("Tracker dell'acqua", isOn: $waterEnabled)
+            } footer: {
+                Text("Nasconde acqua dal diario, dagli obiettivi, dai promemoria e dal widget.")
             }
 
             Section {

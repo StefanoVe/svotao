@@ -422,13 +422,13 @@ private struct LogValuesView: View {
             hero
             let protein = LogMacroTile(
                 grams: nutrients.protein, name: String(localized: "diary.nutrient.protein", defaultValue: "Proteine"),
-                color: Color("RingProtein"), symbol: "fish.fill", share: shares.protein, ringSize: tileRingSize)
+                color: Color("RingProtein"), symbol: "dumbbell.fill", share: shares.protein, ringSize: tileRingSize)
             let carbs = LogMacroTile(
                 grams: nutrients.carbs, name: String(localized: "diary.nutrient.carbs", defaultValue: "Carboidrati"),
-                color: Color("RingCarbs"), symbol: "carrot.fill", share: shares.carbs, ringSize: tileRingSize)
+                color: Color("RingCarbs"), symbol: "bolt.fill", share: shares.carbs, ringSize: tileRingSize)
             let fat = LogMacroTile(
                 grams: nutrients.fat, name: String(localized: "diary.nutrient.fat", defaultValue: "Grassi"),
-                color: Color("RingFat"), symbol: "drop.fill", share: shares.fat, ringSize: tileRingSize)
+                color: Color("RingFat"), symbol: "oval.fill", share: shares.fat, ringSize: tileRingSize)
 
             if dynamicTypeSize >= .accessibility1 {
                 VStack(spacing: 8) {
