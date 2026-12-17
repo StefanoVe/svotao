@@ -55,6 +55,19 @@ npx nx run svotao-ios:test                 # needs the iOS 27 simulator runtime 
 - `test` uses `name=iPhone Air`. It needs an iOS 27 simulator runtime. If two iPhone Air simulators exist, pass the id.
 - Live API tests are off by default. Set `OFF_LIVE_TESTS=1` and/or `YAZIO_LIVE_TESTS=1` to enable them for `test-kit`.
 
+### Svotao iOS: publishing the build (LiveContainer / SideStore)
+
+The IPA is built **locally on the Mac** (hosted macOS runners don't pick up jobs and don't have the iOS 27 SDK; a Linux VPS can't build iOS). GitHub only publishes the source.
+
+Before pushing any change to `apps/svotao-ios` that should reach the installed app:
+1. Run `npx nx run svotao-ios:test-kit` (and `svotao-ios:build` if app code changed). Do not publish a red build.
+2. Bump `MARKETING_VERSION` in `apps/svotao-ios/project.yml` when it is a new version. The release tag is `svotao-v<MARKETING_VERSION>`.
+3. Commit and push the branch, so the release matches the pushed code.
+4. Run `scripts/ios-release.sh`. It runs xcodegen, builds the unsigned Release IPA, and creates the release or, if the tag exists, replaces the asset and re-dispatches the workflow.
+5. `.github/workflows/svotao-ios-source.yml` (ubuntu) then regenerates `apps.json` and deploys GitHub Pages. Check it with `gh run list --workflow svotao-ios-source.yml`.
+
+Source URL for LiveContainer: `https://stefanove.github.io/svotao/apps.json`. Needs `gh` logged in, XcodeGen, and Pages set to "GitHub Actions" in the repo settings. The IPA is unsigned on purpose: LiveContainer signs it. Never commit `apps/svotao-ios/build-ipa/`.
+
 Set `DEVELOPMENT_TEAM` in `apps/svotao-ios/project.yml` to run on a device. `OFF_CONTACT` is the Open Food Facts User-Agent contact; it must never contain user data.
 
 ## Architecture
