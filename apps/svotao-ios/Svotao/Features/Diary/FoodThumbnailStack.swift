@@ -3,10 +3,10 @@ import SwiftUI
 
 /// The overlapping food discs of a meal card (T038; research R9; FR-014, FR-016, FR-017).
 ///
-/// There are no pictures: every disc is the fallback. It shows the food's initial, or `fork.knife`
-/// when the name has no letter, on a palette colour at 22% opacity. The palette is the six system
-/// colours below. It never uses the nutrient ring hues, yellow (`Warning`), red (destructive) or
-/// blue (accent). Colour is decoration only; the letter is `.primary`.
+/// There are no pictures: every disc shows the food's category icon (`FoodCategoryIcon`, or the
+/// fallback icon when the food has no category) on a palette colour at 22% opacity. The palette is the
+/// six system colours below. It never uses the nutrient ring hues, yellow (`Warning`), red (destructive)
+/// or blue (accent). Colour is decoration only; the icon is `.primary`.
 ///
 /// The stack is hidden from VoiceOver, because the card header already says how many foods there are.
 /// It makes no network request and draws nothing when `thumbnails` is empty.
@@ -33,7 +33,7 @@ struct FoodThumbnailStack: View {
         } else {
             HStack(spacing: -overlap) {
                 ForEach(Array(thumbnails.enumerated()), id: \.offset) { _, item in
-                    disc(for: item.monogram)
+                    disc(for: item)
                 }
                 if overflowCount > 0 {
                     overflowDisc
@@ -45,19 +45,16 @@ struct FoodThumbnailStack: View {
         }
     }
 
-    private func disc(for monogram: Monogram) -> some View {
-        let colour = Self.palette[monogram.paletteIndex % Self.palette.count]
+    private func disc(for item: ThumbnailItem) -> some View {
+        let colour = Self.palette[item.monogram.paletteIndex % Self.palette.count]
         return ZStack {
             Circle().fill(colour.opacity(0.22))
-            if let initial = monogram.initial {
-                Text(initial)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.primary)
-            } else {
-                Image(systemName: "fork.knife")
-                    .font(.footnote)
-                    .foregroundStyle(Color.secondary)
-            }
+            Image("foodicon-\(item.categoryKey ?? FoodCategoryIcon.fallback)")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: diameter * 0.55, height: diameter * 0.55)
+                .foregroundStyle(Color.primary)
         }
         .frame(width: diameter, height: diameter)
         .overlay(Circle().strokeBorder(ringColour, lineWidth: 2))
@@ -106,12 +103,14 @@ struct FoodThumbnailStack: View {
 /// initialiser). Stable identities, so the palette colours do not change between runs.
 private func previewThumbnails(count: Int) -> [ThumbnailItem] {
     let names = ["Yogurt greco", "Riso basmati", "Pollo", "Mela", "Pane integrale", "Uova", "Salmone", "Avocado"]
+    let categories = ["food-apple", "food-steak", "food-variant", "bread-slice", "beer", "fish", "egg", "fruit-pineapple"]
     let items = (0..<count).map { index in
         MealItemInput(
             identity: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", index + 1))!,
             name: names[index % names.count],
             kcal: 100,
-            loggedAt: Date(timeIntervalSince1970: TimeInterval(index) * 60))
+            loggedAt: Date(timeIntervalSince1970: TimeInterval(index) * 60),
+            categoryKey: categories[index % categories.count])
     }
     return MealCardSummary.make(slot: .lunch, items: items, locale: Locale(identifier: "it_IT")).thumbnails
 }

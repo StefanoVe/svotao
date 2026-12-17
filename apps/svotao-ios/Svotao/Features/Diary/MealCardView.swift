@@ -14,6 +14,8 @@ import SwiftUI
 /// The view holds no state. The caller owns `isExpanded` and the sheets, and animates the toggle.
 struct MealCardView: View {
     let summary: MealCardSummary
+    /// The day's eaten kcal across all meal slots; the gauge shows this meal's share of it.
+    let dayKcal: Int
     let isExpanded: Bool
     /// Called only when the meal has entries.
     let onToggle: () -> Void
@@ -43,7 +45,6 @@ struct MealCardView: View {
             } else {
                 HStack(spacing: 4) {
                     toggleButton
-                    copyMenu
                     addButton
                 }
             }
@@ -67,6 +68,7 @@ struct MealCardView: View {
                 if dynamicTypeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 10) {
+                            gauge
                             nameBlock
                             Spacer(minLength: 0)
                             chevron
@@ -77,6 +79,7 @@ struct MealCardView: View {
                     }
                 } else {
                     HStack(spacing: 10) {
+                        gauge
                         nameBlock
                         Spacer(minLength: 0)
                         FoodThumbnailStack(
@@ -99,13 +102,32 @@ struct MealCardView: View {
         .accessibilityIdentifier("diary.meal.\(slotID)")
     }
 
+    /// This meal's share of the day's kcal, drawn as a ring around the slot icon.
+    private var gauge: some View {
+        GaugeRing(
+            progress: dayKcal > 0 ? Double(summary.kcal) / Double(dayKcal) : 0,
+            color: summary.slot.tint,
+            lineWidth: 5
+        ) {
+            GaugeIcon(
+                systemName: summary.slot.iconName,
+                foreground: summary.slot.tint,
+                background: Color(.tertiarySystemFill),
+                size: 20)
+        }
+        .frame(width: 44, height: 44)
+    }
+
     private var nameBlock: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(slotName)
                 .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .foregroundStyle(Color.primary)
             Text("\(summary.kcal, format: .number) kcal")
                 .font(.subheadline)
+                .lineLimit(1)
                 .monospacedDigit()
                 .foregroundStyle(Color.secondary)
         }
@@ -190,6 +212,7 @@ private struct MealCardPreviewList: View {
             Section {
                 MealCardView(
                     summary: summary,
+                    dayKcal: 2000,
                     isExpanded: isExpanded,
                     onToggle: { isExpanded.toggle() },
                     onAdd: {},
@@ -214,7 +237,8 @@ private func previewItems(entries: Int, foods: Int) -> [MealItemInput] {
             identity: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", food + 1))!,
             name: names[food % names.count],
             kcal: 80 + Double(food) * 10,
-            loggedAt: Date(timeIntervalSince1970: TimeInterval(index) * 60))
+            loggedAt: Date(timeIntervalSince1970: TimeInterval(index) * 60),
+            categoryKey: FoodCategoryIcon.fallback)
     }
 }
 

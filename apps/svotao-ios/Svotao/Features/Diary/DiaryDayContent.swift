@@ -64,6 +64,17 @@ struct DiaryDayContent: View {
             calendar: calendar)
     }
 
+    /// The day's eaten kcal: the sum of every meal card's kcal, so each meal's gauge shows its share.
+    private var dayMealKcal: Int {
+        MealSlot.allCases.reduce(0) { total, slot in
+            total + MealCardSummary.make(
+                slot: slot,
+                items: entries.filter { $0.mealSlot == slot }.map(\.mealItemInput),
+                locale: locale
+            ).kcal
+        }
+    }
+
     /// "Oggi", "Ieri" or a short date (contracts/diary-ui.md › Header).
     private var titleText: String {
         switch WeekStrip.titleKind(for: day, today: today, calendar: calendar) {
@@ -88,7 +99,7 @@ struct DiaryDayContent: View {
             }
             // L2: the goal card and the macro tiles form one block (kcal and macros), so they share a section.
             Section {
-                GoalCardView(summary: summary, activeEnergyKcal: activeEnergyKcal)
+                GoalCardView(summary: summary, activeEnergyKcal: activeEnergyKcal, slotKcal: Dictionary(uniqueKeysWithValues: MealSlot.allCases.map { slot in (slot, MealCardSummary.make(slot: slot, items: entries.filter { $0.mealSlot == slot }.map(\.mealItemInput), locale: locale).kcal) }))
                     #if DEBUG
                     // DEBUG-only Q6 timing hook (see `DiaryDayView.Perf`). Inert without `-diaryPerf`.
                     .onAppear { DiaryDayView.Perf.contentAppeared() }
@@ -109,6 +120,7 @@ struct DiaryDayContent: View {
                             slot: slot,
                             items: slotEntries.map(\.mealItemInput),
                             locale: locale),
+                        dayKcal: dayMealKcal,
                         isExpanded: isExpanded,
                         onToggle: { toggle(slot) },
                         onAdd: { addingSlot = slot },
@@ -166,7 +178,8 @@ extension DiaryEntry {
             identity: food?.id ?? recipe?.id ?? id,
             name: displayName,
             kcal: nutrientsSnapshot.kcal,
-            loggedAt: loggedAt)
+            loggedAt: loggedAt,
+            categoryKey: food?.categoryKey)
     }
 }
 

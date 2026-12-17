@@ -110,3 +110,27 @@ private func items(count: Int, kcal: Double = 100) -> [MealItemInput] {
     #expect(card.thumbnails.first?.identity == id)
     #expect(card.thumbnails.first?.monogram.initial == "Y")
 }
+
+/// The category key is carried into each thumbnail, and is nil when the food has none.
+@Test func thumbnailCarriesCategoryKey() {
+    let apple = UUID(), unknown = UUID()
+    let card = MealCardSummary.make(slot: .lunch, items: [
+        MealItemInput(identity: apple, name: "Mela", kcal: 50, loggedAt: base, categoryKey: "food-apple"),
+        MealItemInput(identity: unknown, name: "Boh", kcal: 50, loggedAt: base.addingTimeInterval(60)),
+    ])
+    #expect(card.thumbnails.map(\.categoryKey) == ["food-apple", nil])
+}
+
+/// The category key survives the distinct-food filter and the 3-thumbnail cap.
+@Test func categoryKeyFollowsFirstLoggedDistinctFood() {
+    let a = UUID(), b = UUID(), c = UUID(), d = UUID()
+    let card = MealCardSummary.make(slot: .dinner, items: [
+        MealItemInput(identity: a, name: "A", kcal: 10, loggedAt: base, categoryKey: "food-steak"),
+        MealItemInput(identity: a, name: "A", kcal: 10, loggedAt: base.addingTimeInterval(60), categoryKey: "food-steak"),
+        MealItemInput(identity: b, name: "B", kcal: 10, loggedAt: base.addingTimeInterval(120), categoryKey: "beer"),
+        MealItemInput(identity: c, name: "C", kcal: 10, loggedAt: base.addingTimeInterval(180), categoryKey: "food-apple"),
+        MealItemInput(identity: d, name: "D", kcal: 10, loggedAt: base.addingTimeInterval(240), categoryKey: "food-bread"),
+    ])
+    #expect(card.thumbnails.map(\.categoryKey) == ["food-steak", "beer", "food-apple"])
+    #expect(card.overflowCount == 1)
+}

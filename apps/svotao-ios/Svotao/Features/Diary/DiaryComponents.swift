@@ -30,9 +30,9 @@ struct DayHeaderView: View {
                 }
             }
             if let target {
-                MacroBar(name: String(localized: "Proteine"), value: eaten.protein, goal: Double(target.proteinG))
-                MacroBar(name: String(localized: "Carboidrati"), value: eaten.carbs, goal: Double(target.carbsG))
-                MacroBar(name: String(localized: "Grassi"), value: eaten.fat, goal: Double(target.fatG))
+                MacroBar(name: String(localized: "Proteine"), value: eaten.protein, goal: Double(target.proteinG), color: Color("RingProtein"))
+                MacroBar(name: String(localized: "Carboidrati"), value: eaten.carbs, goal: Double(target.carbsG), color: Color("RingCarbs"))
+                MacroBar(name: String(localized: "Grassi"), value: eaten.fat, goal: Double(target.fatG), color: Color("RingFat"))
             } else {
                 Text("Completa il profilo per vedere gli obiettivi.")
                     .font(.footnote)
@@ -47,6 +47,7 @@ struct MacroBar: View {
     let name: String
     let value: Double
     let goal: Double
+    var color: Color = .accentColor
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -55,7 +56,7 @@ struct MacroBar: View {
                 Spacer()
                 Text("\(Int(value.rounded())) / \(Int(goal)) g").font(.caption).monospacedDigit()
             }
-            ProgressView(value: min(value, goal), total: max(goal, 1))
+            GlassProgressBar(value: min(value, goal) / max(goal, 1), color: color)
         }
     }
 }
@@ -80,7 +81,7 @@ struct WaterCard: View {
             Image(systemName: "drop.fill").foregroundStyle(.blue)
             VStack(alignment: .leading) {
                 Text("Acqua")
-                ProgressView(value: Double(min(totalMl, targetMl)), total: Double(max(targetMl, 1)))
+                GlassProgressBar(value: Double(min(totalMl, targetMl)) / Double(max(targetMl, 1)))
                 Text("\(totalMl) / \(targetMl) ml").font(.caption).monospacedDigit()
             }
             Spacer()
@@ -182,11 +183,14 @@ struct QuantityField: View {
     let servings: [Serving]
     let basis: Basis
     var isRecipe = false
+    /// Font for the quantity number only. Nil keeps the default font.
+    var numberFont: Font? = nil
 
     var body: some View {
         HStack {
             TextField("Quantità", value: $quantity, format: .number)
                 .keyboardType(.decimalPad)
+                .font(numberFont)
             Picker("Unità", selection: $unit) {
                 Text(basis == .per100ml ? "ml" : "g").tag(basis == .per100ml ? QuantityUnit.ml : .g)
                 if !servings.isEmpty || isRecipe { Text("porzioni").tag(QuantityUnit.serving) }

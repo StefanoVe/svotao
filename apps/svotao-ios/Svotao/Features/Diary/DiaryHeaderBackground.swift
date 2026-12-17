@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The diary's background: the grouped system background, with a light accent tint that fades out
 /// from the top edge (T024, R6, FR-001). The tint is left out when Reduce Transparency is on or
-/// Increase Contrast is on (FR-029). The view ignores the top safe area so the tint sits behind the
-/// navigation bar.
+/// Increase Contrast is on (FR-029). The view ignores all safe areas so the background also fills behind
+/// the navigation bar and the tab bar (no white band at the bottom).
 struct DiaryHeaderBackground: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -30,7 +30,7 @@ struct DiaryHeaderBackground: View {
                     .frame(height: Self.tintHeight)
             }
         }
-        .ignoresSafeArea(edges: .top)
+        .ignoresSafeArea()
     }
 }
 

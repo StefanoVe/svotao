@@ -93,13 +93,15 @@ struct WaterCardView: View {
             .accessibilityIdentifier("diary.water.custom")
     }
 
-    /// "+250 ml" is the visible text; VoiceOver reads "Aggiungi 250 ml". One line at every size.
+    /// Visible as "+" and a full glass icon (adds 250 ml); VoiceOver reads "Aggiungi 250 ml".
     private var quickAddButton: some View {
         Button { add(250) } label: {
-            Text(verbatim: "+250 ml")
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .frame(minHeight: 44)
+            HStack(spacing: 4) {
+                Image(systemName: "plus")
+                Image(systemName: "waterbottle.fill")
+            }
+            .fixedSize()
+            .frame(minHeight: 44)
         }
         .buttonStyle(.bordered)
         .accessibilityLabel(String(localized: "Aggiungi 250 ml"))
@@ -120,7 +122,7 @@ struct WaterCardView: View {
                     .font(.caption)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
-                ProgressView(value: fill, total: 1)
+                GlassProgressBar(value: fill)
                     .animation(reduceMotion ? nil : .smooth, value: fill)
             }
         }

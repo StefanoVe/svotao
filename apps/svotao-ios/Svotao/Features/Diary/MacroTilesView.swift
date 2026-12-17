@@ -13,15 +13,15 @@ struct MacroTilesView: View {
         let protein = MacroTile(
             progress: summary.protein, identifier: "diary.macro.protein",
             name: String(localized: "diary.nutrient.protein", defaultValue: "Proteine"),
-            color: Color("RingProtein"))
+            color: Color("RingProtein"), symbol: "fish.fill")
         let carbs = MacroTile(
             progress: summary.carbs, identifier: "diary.macro.carbs",
             name: String(localized: "diary.nutrient.carbs", defaultValue: "Carboidrati"),
-            color: Color("RingCarbs"))
+            color: Color("RingCarbs"), symbol: "carrot.fill")
         let fat = MacroTile(
             progress: summary.fat, identifier: "diary.macro.fat",
             name: String(localized: "diary.nutrient.fat", defaultValue: "Grassi"),
-            color: Color("RingFat"))
+            color: Color("RingFat"), symbol: "drop.fill")
 
         if dynamicTypeSize >= .accessibility1 {
             VStack(spacing: 8) {
@@ -45,16 +45,13 @@ private struct MacroTile: View {
     let identifier: String
     let name: String
     let color: Color
+    let symbol: String
 
-    @ScaledMetric(relativeTo: .body) private var ringSize: CGFloat = 32
+    @ScaledMetric(relativeTo: .body) private var ringSize: CGFloat = 60
+    @ScaledMetric(relativeTo: .caption) private var nameRowHeight: CGFloat = 20
 
-    /// The number shown: grams left, grams over, or grams eaten when there is no target.
-    private var amount: Int {
-        switch progress.state {
-        case .left(let value), .over(let value): value
-        case .noTarget(let eaten): eaten
-        }
-    }
+    /// The number shown: the grams logged for the day, whatever the state.
+    private var amount: Int { Int(progress.eaten.rounded()) }
 
     private var isOver: Bool {
         if case .over = progress.state { return true }
@@ -62,22 +59,31 @@ private struct MacroTile: View {
     }
 
     var body: some View {
-        VStack(spacing: 4) {
-            ProgressRing(progress: progress.ringProgress, color: color, lineWidth: 4)
-                .frame(width: ringSize, height: ringSize)
-
+        VStack(spacing: 6) {
             Text("\(amount, format: .number) g")
-                .font(.headline)
+                .font(.title3.bold())
                 .monospacedDigit()
 
-            wordView
+            HStack(spacing: 3) {
+                Text(name)
+                    .font(.caption)
+                wordView
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            // Same row height with or without the warning icon, so the rings line up across tiles.
+            .frame(minHeight: nameRowHeight)
 
-            Text(name)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            GaugeRing(progress: progress.ringProgress, color: color, lineWidth: 8) {
+                GaugeIcon(systemName: symbol, foreground: color, background: Color(.tertiarySystemFill), size: ringSize * 0.38)
+            }
+            .frame(width: ringSize, height: ringSize)
+            .padding(.top, 4)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 4)
+        .padding(.vertical, 12)
+        .padding(.horizontal, 6)
+        .background(Color(.tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
@@ -88,18 +94,14 @@ private struct MacroTile: View {
     private var wordView: some View {
         switch progress.state {
         case .left:
-            Text("rimasti")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            // Within the target: only the name is shown, with no word.
+            EmptyView()
         case .over:
-            HStack(spacing: 4) {
-                Image(systemName: "exclamationmark.circle.fill")
-                    .foregroundStyle(Color("Warning"))
-                    .accessibilityHidden(true)
-                Text("oltre")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            // Over the target: the warning icon only, the number is the grams logged.
+            Image(systemName: "exclamationmark.circle.fill")
+                .font(.caption)
+                .foregroundStyle(Color("Warning"))
+                .accessibilityHidden(true)
         case .noTarget:
             // No target: only the grams eaten are shown, with no word.
             EmptyView()
@@ -109,10 +111,10 @@ private struct MacroTile: View {
     /// VoiceOver sentence (contracts/diary-ui.md › Macro tiles). Integers use `%lld`, the name `%@`.
     private var accessibilityText: String {
         switch progress.state {
-        case .left(let value):
-            String(localized: "\(name), \(value) grammi rimasti")
+        case .left:
+            String(localized: "\(name), \(amount) grammi registrati")
         case .over(let value):
-            String(localized: "\(name), \(value) grammi oltre l'obiettivo")
+            String(localized: "\(name), \(amount) grammi registrati, \(value) oltre l'obiettivo")
         case .noTarget(let eaten):
             String(localized: "\(name), \(eaten) grammi")
         }

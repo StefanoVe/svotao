@@ -76,18 +76,9 @@ struct LogFoodScreen: View {
     }
 
     var body: some View {
-        Form {
+        List {
             Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.headline)
-                    if let brand, !brand.isEmpty {
-                        Text(brand).foregroundStyle(.secondary)
-                    }
-                    Text(sourceLine)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .accessibilityElement(children: .combine)
+                header
             }
 
             if case .remote(let product) = subject, !product.conflicts.isEmpty {
@@ -121,7 +112,13 @@ struct LogFoodScreen: View {
 
             Section {
                 QuantityField(quantity: $quantity, unit: $unit, servingLabel: $servingLabel,
-                              servings: servings, basis: basis, isRecipe: isRecipe)
+                              servings: servings, basis: basis, isRecipe: isRecipe,
+                              numberFont: .title3.weight(.semibold))
+            } header: {
+                Text("Quantità")
+            }
+
+            Section {
                 Picker("Pasto", selection: $mealSlot) {
                     ForEach(MealSlot.allCases) { Text($0.localizedName).tag($0) }
                 }
@@ -129,7 +126,7 @@ struct LogFoodScreen: View {
 
             if let preview {
                 Section("Valori") {
-                    NutrientSummary(nutrients: preview)
+                    LogValuesView(nutrients: preview)
                 }
             }
 
@@ -161,16 +158,29 @@ struct LogFoodScreen: View {
                 }
             }
         }
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(.compact)
+        .scrollContentBackground(.hidden)
+        .background { DiaryHeaderBackground() }
+        .safeAreaInset(edge: .bottom) {
+            Button(action: register) {
+                Label("Registra", systemImage: "checkmark.circle.fill")
+                    .font(.headline)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity, minHeight: 28)
+            }
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .disabled(!canLog)
+            .accessibilityIdentifier("logFood.register")
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+        }
         .task { await checkForNewerValues() }
         .navigationTitle("Registra")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Registra", action: register)
-                    .buttonStyle(.borderedProminent)
-                    .disabled(!canLog)
-            }
-        }
         .onChange(of: unit) { _, newUnit in
             // Recipes switch between servings (1) and grams (one serving's weight), as before the single logging screen.
             guard case .recipe(let recipe) = subject else { return }
@@ -180,6 +190,34 @@ struct LogFoodScreen: View {
     }
 
     // MARK: - Header
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 12) {
+            FoodCategoryIconView(name: categoryIconName)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(.headline)
+                if let brand, !brand.isEmpty {
+                    Text(brand)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Text(sourceLine)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var categoryIconName: String {
+        switch subject {
+        case .food(let food): food.categoryKey ?? FoodCategoryIcon.fallback
+        case .remote(let product): product.categoryKey ?? FoodCategoryIcon.fallback
+        case .recipe: FoodCategoryIcon.fallback
+        }
+    }
 
     private var title: String {
         switch subject {
@@ -351,5 +389,118 @@ struct LogFoodScreen: View {
         try DiaryRepository(context: context).log(
             food: food, quantity: quantity, unit: unit, servingLabel: servingLabel,
             slot: mealSlot, day: day, origin: origin)
+    }
+}
+
+// MARK: - Valori
+
+/// The item's energy as a kcal hero with a flame badge, and the three macros as tiles (same look as the diary's
+/// macro tiles). The hero has no ring: in the diary a ring is progress toward a target, and an item has no target
+/// here. Each macro ring shows that macro's share of the item's energy. Its VoiceOver text is one sentence.
+private struct LogValuesView: View {
+    let nutrients: Nutrients
+
+    @ScaledMetric(relativeTo: .body) private var heroRingSize: CGFloat = 88
+    @ScaledMetric(relativeTo: .body) private var tileRingSize: CGFloat = 60
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var kcal: Int { Int(nutrients.kcal.rounded()) }
+
+    /// Share of the item's energy from each macro (protein and carbs 4 kcal/g, fat 9 kcal/g). Zero when there is no energy.
+    private var shares: (protein: Double, carbs: Double, fat: Double) {
+        let protein = nutrients.protein * 4
+        let carbs = nutrients.carbs * 4
+        let fat = nutrients.fat * 9
+        let total = protein + carbs + fat
+        guard total > 0 else { return (0, 0, 0) }
+        return (protein / total, carbs / total, fat / total)
+    }
+
+    var body: some View {
+        let shares = shares
+        VStack(alignment: .leading, spacing: 12) {
+            hero
+            let protein = LogMacroTile(
+                grams: nutrients.protein, name: String(localized: "diary.nutrient.protein", defaultValue: "Proteine"),
+                color: Color("RingProtein"), symbol: "fish.fill", share: shares.protein, ringSize: tileRingSize)
+            let carbs = LogMacroTile(
+                grams: nutrients.carbs, name: String(localized: "diary.nutrient.carbs", defaultValue: "Carboidrati"),
+                color: Color("RingCarbs"), symbol: "carrot.fill", share: shares.carbs, ringSize: tileRingSize)
+            let fat = LogMacroTile(
+                grams: nutrients.fat, name: String(localized: "diary.nutrient.fat", defaultValue: "Grassi"),
+                color: Color("RingFat"), symbol: "drop.fill", share: shares.fat, ringSize: tileRingSize)
+
+            if dynamicTypeSize >= .accessibility1 {
+                VStack(spacing: 8) {
+                    protein
+                    carbs
+                    fat
+                }
+            } else {
+                HStack(alignment: .top, spacing: 8) {
+                    protein.frame(maxWidth: .infinity)
+                    carbs.frame(maxWidth: .infinity)
+                    fat.frame(maxWidth: .infinity)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityIdentifier("logFood.values")
+    }
+
+    private var hero: some View {
+        HStack(alignment: .center, spacing: 16) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(kcal, format: .number)
+                    .font(.largeTitle.bold())
+                    .monospacedDigit()
+                Text("kcal")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            GaugeIcon(systemName: "flame.fill", foreground: Color(.systemBackground), background: .primary, size: min(heroRingSize, 120) * 0.6)
+        }
+    }
+
+    /// VoiceOver sentence: "Energia X kcal, proteine Y g, carboidrati Z g, grassi W g".
+    private var accessibilityText: String {
+        let protein = nutrients.protein.formatted(.number.precision(.fractionLength(0...1)))
+        let carbs = nutrients.carbs.formatted(.number.precision(.fractionLength(0...1)))
+        let fat = nutrients.fat.formatted(.number.precision(.fractionLength(0...1)))
+        return String(localized: "Energia \(kcal) kcal, proteine \(protein) g, carboidrati \(carbs) g, grassi \(fat) g")
+    }
+}
+
+/// One macro of the item: grams, name, and a ring showing its share of the item's energy.
+private struct LogMacroTile: View {
+    let grams: Double
+    let name: String
+    let color: Color
+    let symbol: String
+    let share: Double
+    let ringSize: CGFloat
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text("\(grams.formatted(.number.precision(.fractionLength(0...1)))) g")
+                .font(.title3.bold())
+                .monospacedDigit()
+            Text(name)
+                .font(.caption)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            GaugeRing(progress: share, color: color, lineWidth: 8) {
+                GaugeIcon(systemName: symbol, foreground: color, background: Color(.tertiarySystemFill), size: ringSize * 0.38)
+            }
+            .frame(width: ringSize, height: ringSize)
+            .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .padding(.horizontal, 6)
+        .background(Color(.tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }

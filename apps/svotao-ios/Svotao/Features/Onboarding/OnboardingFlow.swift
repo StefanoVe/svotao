@@ -192,8 +192,7 @@ struct OnboardingFlow: View {
 
     private var navigationBar: some View {
         VStack(spacing: 12) {
-            ProgressView(value: Double(step.rawValue), total: Double(Step.allCases.count - 1))
-                .progressViewStyle(.linear)
+            GlassProgressBar(value: Double(step.rawValue) / Double(max(Step.allCases.count - 1, 1)))
             HStack {
                 if step != .sex {
                     Button("Indietro") { step = Step(rawValue: step.rawValue - 1) ?? .sex }
