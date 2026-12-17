@@ -233,8 +233,8 @@ apps/svotao-ios/
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| **SC-002**: "two months back in at most 3 taps" is 4 taps with the system calendar (open, month, month, day), or 2 taps plus 2 swipes | the SC may read as failed | Q4 records the count. **Spec owner decision**: count month swipes as gestures, or relax the SC to 4. No custom calendar is built (FR-034) |
-| **SC-007 task 4** asks users to "delete and undo an entry", but FR-020 excludes undo | the usability task is inconsistent with the spec | Q10 records it. Flag to the spec owner (suggest "delete an entry") |
+| **SC-002**: "two months back in at most 3 taps" is 4 taps with the system calendar (open, month, month, day) | the SC may read as failed | **Resolved 2026-12-17**: the spec owner accepted SC-002 as is; Q4 records the count. No custom calendar is built (FR-034) |
+| **SC-007 task 4** asked users to "delete and undo an entry", but FR-020 excludes undo | the usability task was inconsistent with the spec | **Resolved 2026-12-17**: SC-007 now reads "delete an entry" |
 | `.navigationSubtitle` rendering or truncation on iOS 27 | the status line could be hidden | Verify first; fall back to a content row (R6) |
 | The `.id(day)` remount is above 0.3 s | SC-006 day switch | Q6 measures it; R4 has a fallback |
 | An English device shows a mixed-language Diary (existing meal names and other shared strings stay Italian, because 002 US6 was skipped) | SC-009 covers only 003's strings, but users see mixed text | Known limit (R15). Translating shared strings is 002 US6's scope |

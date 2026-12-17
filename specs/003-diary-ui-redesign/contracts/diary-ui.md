@@ -14,20 +14,20 @@ Symbols and colour roles follow 002 [`contracts/symbols.md`](../../002-ui-simpli
 ┌ Nav bar (system Liquid Glass) ─────────────────────────┐
 │ [Oggi]*                         [16 dic 2026 ▾] [ + ]  │  * only when another day is selected
 │ Oggi                                    ← large title   │  "+" = 002 toolbar item (diary.addFood), untouched
-│ 1.140 kcal rimaste                      ← subtitle      │
+│ 1140 kcal rimaste                      ← subtitle       │
 ├─ light accent tint fades to background behind ↑ and ↓ ─┤
 │  lun  mar  mer  gio  ven  sab  dom                      │  week strip (pages by week)
 │  14   15   16   17   18   19   20                       │  selected = filled; today = outlined
 │   •         •                                           │  marker dot = has entries
 ├ goal card (NavigationLink ›) ──────────────────────────┤
-│ ◔  460 / 1.600 kcal                                  › │
-│    1.140 kcal rimaste                                   │
+│ ◔  460 / 1600 kcal                                  ›  │
+│    1140 kcal rimaste                                    │
 ├ tiles ─────────────────────────────────────────────────┤
 │ ◔ 34 g      │ ◔ 120 g     │ ◕ 14 g ⓘ                    │  ⓘ = exclamationmark.circle.fill (Warning)
 │ rimasti     │ rimasti     │ oltre                       │
 │ Proteine    │ Carboidrati │ Grassi                      │
 ├ water card ────────────────────────────────────────────┤
-│ 💧 500 / 2.000 ml  ▓▓▓░░░░░░░   [+250 ml]  (⋯)          │
+│ 💧 500 / 2000 ml  ▓▓▓░░░░░░░   [+250 ml]  (⋯)           │
 ├ SuggestionsSection (unchanged, only if any) ───────────┤
 ├ RecurringCardsSection (unchanged, only if any) ────────┤
 ├ meal card ─────────────────────────────────────────────┤
@@ -177,7 +177,7 @@ The previous-day and next-day chevrons are removed.
 
 ## 4. Strings (new keys, it source → en)
 
-The format specifiers are those Swift generates for `Int` (`%lld`) and `String` (`%@`). **Visible** numbers are interpolated with `format: .number` so they follow the device grouping ("1.140"), which generates `%@` keys. Labels that only VoiceOver reads use `%lld` (research R15). Every key is added to `Svotao/Resources/Localizable.xcstrings` with `en` in the `translated` state. The final key spelling must match the code exactly (research R15).
+The format specifiers are those Swift generates for `Int` (`%lld`) and `String` (`%@`). **Visible** numbers are interpolated with `format: .number` so they follow the device number format (it_IT "2150" and "12.500", en_US "2,150" and "12,500"), which generates `%@` keys. Corrected 2026-12-17: it_IT does not group 4-digit numbers; only 5 or more digits are grouped. Labels that only VoiceOver reads use `%lld` (research R15). Every key is added to `Svotao/Resources/Localizable.xcstrings` with `en` in the `translated` state. The final key spelling must match the code exactly (research R15).
 
 | it (key) | en |
 |---|---|

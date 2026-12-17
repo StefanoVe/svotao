@@ -169,7 +169,7 @@ The spec's "at most 3 taps" holds only if a month swipe is counted as a gesture,
 **Decision**:
 
 - **Title**: the system navigation title, large display mode (the default). The text is "Oggi", "Ieri" or a short date (`.weekday(.abbreviated).day().month(.abbreviated)`, for example "lun 14 dic"), through `WeekStrip.titleKind` (`toolbars.md`: large title for orientation).
-- **Status line**: `.navigationSubtitle(statusText)`, which is on iOS 26 and later, so on iOS 27. Examples: "1.140 kcal rimaste", "120 kcal oltre l'obiettivo", or "460 kcal mangiate" without a target.
+- **Status line**: `.navigationSubtitle(statusText)`, which is on iOS 26 and later, so on iOS 27. Examples: "1140 kcal rimaste", "120 kcal oltre l'obiettivo", or "460 kcal mangiate" without a target.
   - **Verify-first item**: the first implementation task checks on the iPhone Air simulator that the subtitle shows under the large title and is not truncated at default and AX sizes.
   - If it is not, the fallback is the same line as the first content row of the header area, `.font(.subheadline)`, `.secondary`.
 - **Tint**: a content-layer background, **not glass** and **not `toolbarBackground`**.
@@ -265,13 +265,13 @@ The spec's "at most 3 taps" holds only if a month swipe is counted as a gesture,
 **Decision**:
 
 - **Goal card**: one `List` row that is a `NavigationLink` to `DailyBreakdownView(day:)`. It shows the system disclosure chevron, which tells the user it navigates (US6-1).
-  - Content: the `ProgressRing`, then "460 / 1.600 kcal" (`.title3.bold`, monospaced digits, grouped with `.number`), then the left or over line (`R2` state; over adds the `Warning` symbol).
+  - Content: the `ProgressRing`, then "460 / 1600 kcal" (`.title3.bold`, monospaced digits, grouped with `.number`), then the left or over line (`R2` state; over adds the `Warning` symbol).
   - Without a target it shows eaten kcal and the existing line "Completa il profilo per vedere gli obiettivi." (edge case, FR-006).
 - **Macro tiles**: one row containing a `Grid`/`HStack` of three equal tiles. Each tile shows a ring, "34 g" (`.headline`, monospaced), "rimasti"/"oltre" plus the symbol, and the nutrient name.
   - At ≥ `.accessibility1` the tiles stack vertically, through `ViewThatFits`, with an explicit switch at AX sizes like `DayRings` (FR-030).
   - With no target or a zero target, a tile shows "34 g" eaten with no left/over word and an empty ring (FR-006).
 - **Water card**: a new `WaterCardView` in a new file, with a day-range `@Query` on `WaterLog`. It replaces the use of `WaterCard` in the Diary.
-  - It shows the `drop.fill` symbol (`SvotaoAction.water`), "500 / 2.000 ml" and a linear `ProgressView` with the default accent tint, at the same proportion.
+  - It shows the `drop.fill` symbol (`SvotaoAction.water`), "500 / 2000 ml" and a linear `ProgressView` with the default accent tint, at the same proportion.
   - Quick add "+250 ml" is a bordered button with the accessibility label "Aggiungi 250 ml".
   - The custom amount is `SvotaoButton(.more)` with today's accessibility label "Quantità personalizzata" (an existing string) kept through `.accessibilityLabel`. It opens **the same alert as today** (TextField "ml", "Aggiungi"/"Annulla") and calls `DiaryRepository.logWater(ml:day:origin: .manual)` unchanged (FR-022, US5-2).
   - The old `WaterCard` struct stays in `DiaryComponents.swift`, untouched and unused (see R13).
@@ -287,9 +287,9 @@ The spec's "at most 3 taps" holds only if a month swipe is counted as a gesture,
 
 - **Navigation**: a push from the goal card inside the Diary's existing `NavigationStack` (from `RootView`, untouched). The back control returns to the same day, because `day` is a binding owned by `RootView` (US6-1).
 - **Content**: an inset-grouped `List`, title "Dettaglio del giorno" / "Daily breakdown", with the day as `.navigationSubtitle`:
-  1. **Gauge section**: a `ProgressRing` of about 160 pt (`RingEnergy`) with eaten kcal in the centre (`.largeTitle`, monospaced) and "di 1.600 kcal" under it, or "+N kcal oltre" with the symbol.
+  1. **Gauge section**: a `ProgressRing` of about 160 pt (`RingEnergy`) with eaten kcal in the centre (`.largeTitle`, monospaced) and "di 1600 kcal" under it, or "+N kcal oltre" with the symbol.
   2. **Macros**: protein, carbohydrates and fat as `LabeledContent` rows. Each row has a small disc in the nutrient colour (decorative) and "80 / 140 g", or just "80 g" with no target.
-  3. **Water**: "500 / 2.000 ml".
+  3. **Water**: "500 / 2000 ml".
   4. **Other values**: saturated fat, sugars, fibre and salt in grams (salt to 0.1 g, others to whole grams below 10 g with one decimal, using a `.number` format with `precision(.fractionLength(0...1))`), or "—" when no entry states them (FR-026). The VoiceOver value for "—" is "non indicato" / "not stated".
 - **No score**, grade or red/green on any row (FR-028). Only nutrients the app records are shown. kJ is not shown: it is redundant with kcal and the spec doesn't list it.
 - **Pencil**: a trailing toolbar `NavigationLink { TargetsView() } label: { Label(SvotaoAction.edit) }` with `AdaptiveLabelStyle`, accessibility label "Modifica obiettivi" / "Edit targets", and id `breakdown.editTargets`.
@@ -308,9 +308,9 @@ The spec's "at most 3 taps" holds only if a month swipe is counted as a gesture,
 - **One element per block**, with `.accessibilityElement(children: .combine)` or `.ignore` plus an explicit label:
   - header: the title and the status;
   - chip: "giovedì 12, ha voci, selezionato";
-  - goal card: "Calorie, 460 su 1.600, 1.140 rimaste", or "…, 120 oltre l'obiettivo";
+  - goal card: "Calorie, 460 su 1600, 1140 rimaste", or "…, 120 oltre l'obiettivo";
   - tile: "Proteine, 34 grammi rimasti", or "Grassi, 14 grammi oltre l'obiettivo";
-  - water: "Acqua, 500 su 2.000 millilitri";
+  - water: "Acqua, 500 su 2000 millilitri";
   - meal card header: "Pranzo, 640 kcal, 2 alimenti". Its value is "espanso"/"compresso" and its hint is "Tocca per mostrare le voci". The "+" and the menu stay separate elements.
 - **Every symbol-only control** goes through `SvotaoButton`, or `Label(SvotaoAction)` with `AdaptiveLabelStyle`. It has a title, shows the Large Content Viewer, and shows icon and text at AX sizes.
 - **Hit targets** are at least 44 × 44 pt.
@@ -399,7 +399,9 @@ The spec's "at most 3 taps" holds only if a month swipe is counted as a gesture,
 - New strings use Italian source keys, as the rest of the app does. They go through `Text("…")`/`LocalizedStringKey`, `String(localized:)` and `LocalizedStringResource`.
 - 003 **adds each new key with an `en` translation (state `translated`) to `Svotao/Resources/Localizable.xcstrings`** by hand, in the same task that introduces the string.
   - The catalogue holds one key today. `xcodebuild` on the command line does not write extracted keys back into the catalogue, so they must be added explicitly.
-- **Grouped numbers**: an `Int` interpolated into a `LocalizedStringKey` (`%lld`) renders **without** grouping ("1140"). Visible numbers must follow the device number format ("1.140" / "1,140"), so visible strings interpolate `\(n, format: .number)`, which generates a **`%@`** key (for example `"%@ kcal rimaste"`). Labels that only VoiceOver reads may keep `%lld`. The first string task checks one key both ways on the simulator.
+- **Grouped numbers**: visible numbers follow the device number format, so visible strings interpolate `\(n, format: .number)`, which generates a **`%@`** key (for example `"%@ kcal rimaste"`). Labels that only VoiceOver reads use `%lld`. The rule is implemented that way in `Features/Diary/*.swift`.
+  - Measured facts: it_IT does not group 4-digit numbers (CLDR minimum grouping digits is 2): 2150 shows as "2150", and only 5 or more digits are grouped ("12.500"). en_US groups from 4 digits ("2,150", "12,500"). A plain `Int` interpolated in `Text` (`%lld`) is **also grouped** on iOS 27 (en_US "1,140"; `verify-first.md` T005), so `%lld` is not ungrouped. `format: .number` is kept because it states the locale-following format explicitly and does not depend on how the runtime handles `Int`.
+  - Corrected 2026-12-17: the earlier text said a plain `Int` renders ungrouped ("1140") and that Italian shows 4-digit numbers as "1.140". Both were wrong.
 - **Interpolated strings** must use the exact format key that Swift generates, for example `"%lld g rimasti"` for `Text("\(grams) g rimasti")` with an `Int`, `%@` for strings, and `%lf` for `Double`. A mismatched key silently stays Italian. Prefer `Int` values and separate number `Text`s formatted with `.number`, so keys stay simple.
 - **Shared words**: "Oggi", "Scegli il giorno", "Proteine", "Carboidrati" and "Grassi" already exist as literal keys in shared code (`SvotaoAction`, `DayRings`, `TargetsView`). Giving those keys an `en` value would also translate 002-owned screens. 003 therefore uses distinct keys with Italian default values (`diary.today`, `diary.calendar`, `diary.nutrient.*`; `contracts/diary-ui.md › Strings`).
 - **Plurals** ("%lld alimenti") use the catalogue's plural variations: it `one: alimento`/`other: alimenti`; en `one: food`/`other: foods`.
@@ -453,4 +455,4 @@ None block the plan. Three are **verify-first** items for implementation:
 
 1. `.navigationSubtitle` rendering under the large title on iOS 27 (R6). There is a fallback.
 2. The `.id(day)` remount stays under 0.3 s with 30 entries (R4). There is a fallback.
-3. The SC-002 "≤ 3 taps to two months back" interpretation (R5). The spec owner decides whether month swipes count, or accepts 4 taps.
+3. The SC-002 "≤ 3 taps to two months back" interpretation (R5). Resolved 2026-12-17: the spec owner accepted SC-002 as is (4 taps via the calendar).

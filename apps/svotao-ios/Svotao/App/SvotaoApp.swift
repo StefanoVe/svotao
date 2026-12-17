@@ -12,6 +12,11 @@ struct SvotaoApp: App {
         if ProcessInfo.processInfo.arguments.contains("-uiTesting") {
             container = PersistenceController.makeInMemory()
             Self.seedUITestProfile(in: container)
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("-uiTestingDiarySeed") {
+                seedDiaryUITestData(context: container.mainContext)
+            }
+            #endif
             return
         }
         #endif

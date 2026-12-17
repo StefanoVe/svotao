@@ -92,7 +92,7 @@ struct DayRings: View {
 
     private var calorieRing: some View {
         ZStack {
-            Ring(progress: model.kcalProgress, color: Color("RingEnergy"), lineWidth: calorieLineWidth)
+            ProgressRing(progress: model.kcalProgress, color: Color("RingEnergy"), lineWidth: calorieLineWidth)
                 .frame(width: calorieDiameter, height: calorieDiameter)
             calorieCentre
         }
@@ -141,7 +141,7 @@ struct DayRings: View {
 
     private func macroRing(name: String, macro: DayRingsModel.Macro, color: Color) -> some View {
         VStack(spacing: 6) {
-            Ring(progress: macro.progress, color: color, lineWidth: macroLineWidth)
+            ProgressRing(progress: macro.progress, color: color, lineWidth: macroLineWidth)
                 .frame(width: macroDiameter, height: macroDiameter)
             Text(name)
                 .font(.caption2.weight(.semibold))
@@ -178,36 +178,6 @@ struct DayRings: View {
 
     private func macroSummary(name: String, macro: DayRingsModel.Macro) -> String {
         "\(name) \(Int(max(macro.eaten, 0).rounded())) su \(Int(macro.target.rounded())) grammi."
-    }
-}
-
-/// A ring: a faint full track, the progress arc with round caps, and, above 100%, a darker second lap.
-private struct Ring: View {
-    let progress: Double
-    let color: Color
-    let lineWidth: CGFloat
-
-    var body: some View {
-        ZStack {
-            Circle()
-                .stroke(color.opacity(0.2), lineWidth: lineWidth)
-
-            if progress > 0 {
-                Circle()
-                    .trim(from: 0, to: min(progress, 1))
-                    .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-
-            if progress > 1 {
-                Circle()
-                    .trim(from: 0, to: min(progress - 1, 1))
-                    .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .brightness(-0.15)
-                    .shadow(color: .black.opacity(0.3), radius: 1.5, x: 0, y: 1)
-            }
-        }
     }
 }
 
