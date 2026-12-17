@@ -95,6 +95,9 @@ struct SearchResultsList: View {
             } header: {
                 if state.phase == .idle {
                     Text("Recenti")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .textCase(nil)
                 }
             }
 
@@ -106,6 +109,10 @@ struct SearchResultsList: View {
                 }
             }
         }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(DiaryHeaderBackground())
+        .scrollDismissesKeyboard(.interactively)
         .simultaneousGesture(DragGesture(minimumDistance: 10).onChanged { _ in
             search?.markInteracted()
         })
@@ -143,23 +150,33 @@ struct SearchResultsList: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
         } actions: {
-            Button(action: onManual) {
-                Label(SvotaoAction.manualEntry)
+            VStack(spacing: 10) {
+                Button(action: onManual) {
+                    Label(SvotaoAction.manualEntry)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                Button(action: onRecipes) {
+                    Label(SvotaoAction.recipes)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                Button(action: onBarcode) {
+                    Label(SvotaoAction.scanBarcode)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                Button(action: onLabel) {
+                    Label(SvotaoAction.scanLabel)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
             }
-            .buttonStyle(.borderedProminent)
-            Button(action: onRecipes) {
-                Label(SvotaoAction.recipes)
-            }
-            .buttonStyle(.bordered)
-            Button(action: onBarcode) {
-                Label(SvotaoAction.scanBarcode)
-            }
-            .buttonStyle(.bordered)
-            Button(action: onLabel) {
-                Label(SvotaoAction.scanLabel)
-            }
-            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .buttonBorderShape(.capsule)
+            .frame(maxWidth: 320)
         }
+        .background(DiaryHeaderBackground())
     }
 
     // MARK: - Opening rows
@@ -231,61 +248,121 @@ private struct SearchRow: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
+            FoodCategoryIconView(name: candidate.categoryKey ?? FoodCategoryIcon.fallback)
             VStack(alignment: .leading, spacing: 2) {
                 Text(candidate.name)
-                    .font(.headline)
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
-                Text(detail)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                HStack(spacing: 6) {
+                    Text(subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    sourceTag
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if isLoading {
                 ProgressView()
             } else {
-                markers
+                kcalBlock
             }
         }
+        .frame(minHeight: 44)
+        .padding(.vertical, 4)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityText)
     }
 
-    private var detail: String {
-        let brand = candidate.brand.flatMap { $0.isEmpty ? nil : $0 }
-        let unit = candidate.basis == .per100ml ? "100 ml" : "100 g"
-        // Missing required values are stored as 0, so the kcal is shown as a dash instead.
-        let kcal = candidate.isComplete
-            ? "\(candidate.nutrients.kcal.formatted(.number.precision(.fractionLength(0)))) kcal"
-            : "— kcal"
-        return [brand, kcal, unit].compactMap { $0 }.joined(separator: " · ")
+    private var brand: String? {
+        candidate.brand.flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    @ViewBuilder private var markers: some View {
+    /// The default serving (first one with a positive amount). When present, kcal and the unit refer to it.
+    private var serving: Serving? {
+        candidate.servings.first(where: { $0.grams > 0 })
+    }
+
+    private var measure: String {
+        candidate.basis == .per100ml ? "ml" : "g"
+    }
+
+    private var unit: String {
+        guard let serving else { return "100 \(measure)" }
+        let whole = String(Int(serving.grams.rounded()))
+        if serving.label.contains(whole) { return serving.label }
+        let amount = serving.grams.formatted(.number.precision(.fractionLength(0...1)))
+        return "\(serving.label) (\(amount) \(measure))"
+    }
+
+    private var subtitle: String {
+        [brand, unit].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private var kcalNumber: String {
+        let kcal = if let serving {
+            candidate.nutrients.kcal * serving.grams / 100
+        } else {
+            candidate.nutrients.kcal
+        }
+        return kcal.formatted(.number.precision(.fractionLength(0)))
+    }
+
+    private var kcalBlock: some View {
         HStack(spacing: 8) {
             if !candidate.isComplete {
                 Image(systemName: "exclamationmark.triangle")
                     .foregroundStyle(Color("Warning"))
                     .accessibilityLabel("Valori da completare")
             }
-            switch candidate.provider {
-            case .library:
-                Image(systemName: "checkmark.circle")
+            // Missing required values are stored as 0, so the kcal is shown as a dash instead.
+            VStack(alignment: .trailing, spacing: 0) {
+                Text(candidate.isComplete ? kcalNumber : "—")
+                    .font(.body.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.primary)
+                Text("kcal")
+                    .font(.caption)
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel("Salvato")
-            case .openFoodFacts:
-                Text("OFF")
-                    .font(.caption2.bold())
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(.quaternary, in: Capsule())
-                    .accessibilityLabel("Open Food Facts")
-            case .yazio:
-                Text("YAZIO")
-                    .font(.caption.bold())
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel("YAZIO, fonte non ufficiale")
             }
         }
+    }
+
+    /// Source tag shown next to the unit for non-library providers only.
+    @ViewBuilder private var sourceTag: some View {
+        switch candidate.provider {
+        case .library:
+            EmptyView()
+        case .openFoodFacts:
+            tagText("OFF")
+        case .yazio:
+            tagText("YAZIO")
+        }
+    }
+
+    private func tagText(_ text: String) -> some View {
+        Text(text)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(.quaternary, in: Capsule())
+            .accessibilityHidden(true)
+    }
+
+    /// One VoiceOver label for the whole row, including the source and the missing-values state.
+    private var accessibilityText: String {
+        var parts: [String] = [candidate.name]
+        if let brand { parts.append(brand) }
+        parts.append(candidate.isComplete ? "\(kcalNumber) kcal" : "Valori da completare")
+        parts.append(unit)
+        switch candidate.provider {
+        case .library: parts.append("Salvato")
+        case .openFoodFacts: parts.append("Open Food Facts")
+        case .yazio: parts.append("YAZIO, fonte non ufficiale")
+        }
+        return parts.joined(separator: ", ")
     }
 }

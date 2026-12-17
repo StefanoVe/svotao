@@ -15,6 +15,8 @@ struct DaySnapshot: Sendable {
     var fatTarget: Int?
     var waterMl: Int
     var waterTargetMl: Int
+    /// Water tracker device setting. When off, the water figures are not shown in summaries or widgets.
+    var waterEnabled: Bool
     var suggestions: [SuggestedFood]
 
     /// kcal still available today, nil without a target (data-model.md `TargetSet.kcal`).
@@ -51,6 +53,7 @@ enum DaySnapshotBuilder {
             fatTarget: target?.fatG,
             waterMl: totals.waterMl,
             waterTargetMl: target?.waterMl ?? defaultWaterTargetMl,
+            waterEnabled: IntentStore.waterTrackerEnabled,
             suggestions: try suggestions(in: context, now: now, calendar: calendar, limit: suggestionLimit))
     }
 

@@ -13,7 +13,6 @@ struct AddFoodSheet: View {
     @State private var text = ""
     @State private var search: MergedSearch?
     @State private var route: Route?
-    @FocusState private var focused: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(\.appDependencies) private var deps
@@ -48,14 +47,21 @@ struct AddFoodSheet: View {
                     dismiss()
                 }
             )
-            .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Cerca alimenti")
-            .searchFocused($focused)
-            .onAppear { focused = true }
+            .searchable(text: $text, prompt: "Cerca alimenti")
+            .searchToolbarBehavior(.minimize)
             .navigationTitle(slot.localizedName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     SvotaoButton(.close, role: .close) { dismiss() }
+                }
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu {
+                        Button { route = .manual } label: { Label(SvotaoAction.manualEntry) }
+                        Button { route = .recipes } label: { Label(SvotaoAction.recipes) }
+                    } label: {
+                        Label(SvotaoAction.more)
+                    }
                 }
                 ToolbarItemGroup(placement: .bottomBar) {
                     mealMenu
@@ -64,14 +70,7 @@ struct AddFoodSheet: View {
                     SvotaoButton(.describeMeal) { route = .assistant }
                 }
                 ToolbarSpacer(.flexible, placement: .bottomBar)
-                ToolbarItemGroup(placement: .bottomBar) {
-                    Menu {
-                        Button { route = .manual } label: { Label(SvotaoAction.manualEntry) }
-                        Button { route = .recipes } label: { Label(SvotaoAction.recipes) }
-                    } label: {
-                        Label(SvotaoAction.more)
-                    }
-                }
+                DefaultToolbarItem(kind: .search, placement: .bottomBar)
             }
             .navigationDestination(item: $route) { route in
                 switch route {
@@ -106,6 +105,8 @@ struct AddFoodSheet: View {
             }
         } label: {
             HStack(spacing: 4) {
+                Image(systemName: slot.iconName)
+                    .foregroundStyle(slot.tint)
                 Text(slot.localizedName)
                 Image(systemName: "chevron.up.chevron.down")
                     .imageScale(.small)

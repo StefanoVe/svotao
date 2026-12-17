@@ -14,11 +14,12 @@ struct TodaySummaryIntent: AppIntent {
         let snapshot = try DaySnapshotBuilder.build(container: container)
         let eaten = Int(snapshot.kcalEaten.rounded())
         let macros = "Proteine \(Int(snapshot.protein.rounded())) g, carboidrati \(Int(snapshot.carbs.rounded())) g, grassi \(Int(snapshot.fat.rounded())) g."
-        let water = "Acqua \(snapshot.waterMl) / \(snapshot.waterTargetMl) ml."
+        // The water sentence is left out entirely while the water tracker is off.
+        let water = snapshot.waterEnabled ? " Acqua \(snapshot.waterMl) / \(snapshot.waterTargetMl) ml." : ""
 
         guard let left = snapshot.kcalLeft else {
-            return .result(dialog: "Oggi hai mangiato \(eaten) kcal. \(macros) \(water) Imposta gli obiettivi in Svotao.")
+            return .result(dialog: "Oggi hai mangiato \(eaten) kcal. \(macros)\(water) Imposta gli obiettivi in Svotao.")
         }
-        return .result(dialog: "Oggi hai mangiato \(eaten) kcal, ti restano \(left) kcal. \(macros) \(water)")
+        return .result(dialog: "Oggi hai mangiato \(eaten) kcal, ti restano \(left) kcal. \(macros)\(water)")
     }
 }

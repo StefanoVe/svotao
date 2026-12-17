@@ -12,6 +12,10 @@ struct SvotaoApp: App {
         if ProcessInfo.processInfo.arguments.contains("-uiTesting") {
             container = PersistenceController.makeInMemory()
             Self.seedUITestProfile(in: container)
+            // The water toggle lives in the App Group defaults, which survive between runs on the simulator. A
+            // value left at "off" would hide the breakdown's water row, so every UI-test launch starts with it on.
+            UserDefaults(suiteName: PersistenceController.appGroupIdentifier)?
+                .set(true, forKey: AppDependencies.waterTrackerEnabledKey)
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-uiTestingDiarySeed") {
                 seedDiaryUITestData(context: container.mainContext)

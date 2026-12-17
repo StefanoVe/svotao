@@ -34,12 +34,12 @@ final class ScreenshotTourUITests: XCTestCase {
             ("add-sheet-idle", { app in Self.openAddSheet(app) }),
             ("add-sheet-yog", { app in
                 guard Self.openAddSheet(app) else { return false }
-                app.searchFields.firstMatch.typeText("yog")
+                Self.searchField(app).typeText("yog")
                 return app.staticTexts["Yogurt greco 0%"].waitForExistence(timeout: 5)
             }),
             ("log-food-yogurt", { app in
                 guard Self.openAddSheet(app) else { return false }
-                app.searchFields.firstMatch.typeText("yog")
+                Self.searchField(app).typeText("yog")
                 guard Self.tap("Yogurt greco 0%", in: app) else { return false }
                 return Self.waitForTitle("Registra", in: app)
             }),
@@ -111,12 +111,21 @@ final class ScreenshotTourUITests: XCTestCase {
         return app
     }
 
-    /// Opens the Add sheet from the diary toolbar and waits for its search field.
+    /// Opens the Add sheet from the diary toolbar and waits for its collapsed bottom-bar search icon.
     private static func openAddSheet(_ app: XCUIApplication) -> Bool {
         let add = app.buttons["diary.addFood"]
         guard add.waitForExistence(timeout: 10) else { return false }
         add.tap()
-        return app.searchFields.firstMatch.waitForExistence(timeout: 6)
+        return app.buttons["Cerca"].waitForExistence(timeout: 6) || app.searchFields.firstMatch.exists
+    }
+
+    /// The search field. Search starts collapsed, so tap the "Cerca" icon first when the field is not shown.
+    private static func searchField(_ app: XCUIApplication) -> XCUIElement {
+        let field = app.searchFields.firstMatch
+        if !field.waitForExistence(timeout: 2), app.buttons["Cerca"].waitForExistence(timeout: 3) {
+            app.buttons["Cerca"].tap()
+        }
+        return field
     }
 
     /// Add sheet, then the bottom "Altro" menu opened.

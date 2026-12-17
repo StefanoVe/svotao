@@ -18,7 +18,9 @@ struct TargetProposalCard: View {
     var body: some View {
         Group {
             if let proposal, let currentTargets, !hidden {
-                Section {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Obiettivo calorie suggerito")
+                        .font(.title3.bold())
                     Text(message(for: proposal))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -32,9 +34,12 @@ struct TargetProposalCard: View {
                         Button("Applica") { apply(proposal, from: currentTargets) }
                             .buttonStyle(.borderedProminent)
                     }
-                } header: {
-                    Text("Obiettivo calorie suggerito")
                 }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .fill(Color(.secondarySystemGroupedBackground)))
             }
         }
         .onAppear(perform: reload)

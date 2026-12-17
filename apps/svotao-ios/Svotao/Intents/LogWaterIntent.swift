@@ -2,6 +2,11 @@ import AppIntents
 import Foundation
 import NutritionCore
 
+/// Thrown when the water tracker is turned off in Svotao settings. Nothing is logged.
+struct WaterTrackerDisabledError: LocalizedError {
+    var errorDescription: String? { "Il tracker dell'acqua è disattivato in Svotao" }
+}
+
 /// Adds water to today's diary without opening the app (contracts/app-intents.md).
 struct LogWaterIntent: AppIntent {
     static let title: LocalizedStringResource = "Aggiungi acqua"
@@ -18,6 +23,7 @@ struct LogWaterIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard IntentStore.waterTrackerEnabled else { throw WaterTrackerDisabledError() }
         let container = try IntentStore.openContainer()
         let context = container.mainContext
         let repo = DiaryRepository(context: context)

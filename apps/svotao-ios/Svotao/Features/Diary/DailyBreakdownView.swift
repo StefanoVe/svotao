@@ -14,11 +14,13 @@ struct DailyBreakdownView: View {
     /// Active energy of `day`, loaded by `DiaryDayView` and added to the budget, the same value the goal card uses.
     let activeEnergyKcal: Double
 
+    @State private var showingTargets = false
     @Query private var entries: [DiaryEntry]
     @Query private var waterLogs: [WaterLog]
     @Query(sort: \TargetSet.effectiveFrom, order: .reverse) private var targets: [TargetSet]
-    @ScaledMetric(relativeTo: .largeTitle) private var gaugeDiameter: CGFloat = 160
+    @ScaledMetric(relativeTo: .largeTitle) private var gaugeDiameter: CGFloat = 200
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(AppDependencies.waterTrackerEnabledKey, store: UserDefaults(suiteName: PersistenceController.appGroupIdentifier))
     private var waterEnabled = true
 
@@ -81,6 +83,13 @@ struct DailyBreakdownView: View {
             target: Double(summary.waterTargetMl), unit: .millilitres, colourRole: nil)
     }
 
+    /// The fraction of the water target drunk, clamped to 0...1; 0 without a usable target.
+    private var waterFraction: Double {
+        let target = waterRow.target ?? 0
+        guard target > 0 else { return 0 }
+        return min(max((waterRow.value ?? 0) / target, 0), 1)
+    }
+
     /// The four recorded-only nutrients, in the fixed order saturated fat, sugars, fibre, salt (FR-026).
     /// The value is `nil` when no entry of the day states it, and that row shows "—".
     private var otherRows: [BreakdownRow] {
@@ -92,109 +101,177 @@ struct DailyBreakdownView: View {
         }
     }
 
+    /// The text in the centre of the gauge: "eaten / budget", or only the eaten value without a target.
+    private var centreValue: String {
+        if let budgetKcal {
+            return "\(eatenKcal.formatted(.number)) / \(budgetKcal.formatted(.number))"
+        }
+        return eatenKcal.formatted(.number)
+    }
+
     // MARK: - Body
 
     var body: some View {
-        List {
-            gaugeSection
-
-            Section {
-                ForEach(macroRows, id: \.key) { row in
-                    breakdownRow(row)
+        ScrollView {
+            VStack(spacing: 16) {
+                calorieCard
+                if waterEnabled {
+                    waterCard
                 }
-            } header: {
-                Text("Macronutrienti")
+                otherCard
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 16)
+        }
+        .background(Color(.systemGroupedBackground).ignoresSafeArea())
+        .accessibilityIdentifier("breakdown.screen")
+        .navigationTitle(String(localized: "Dettaglio del giorno"))
+        .navigationDestination(isPresented: $showingTargets) { TargetsView() }
+        .navigationSubtitle(day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+    }
 
-            // The water row is labelled like the other rows (L6). Its VoiceOver sentence stays on the value.
-            if waterEnabled {
-                Section {
-                    LabeledContent {
-                        waterValue(waterRow)
-                    } label: {
-                        Text(String(localized: "diary.water.title", defaultValue: "Acqua"))
-                            .accessibilityHidden(true)
+    // MARK: - Cards
+
+    /// A rounded card on the grouped background: 20 pt inside, leading-aligned content.
+    private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(Color(.secondarySystemGroupedBackground)))
+    }
+
+    /// Calories and the three macros. The pencil in the top-trailing corner opens the targets.
+    private var calorieCard: some View {
+        card {
+            VStack(spacing: 20) {
+                gaugeBlock
+                HStack(spacing: 8) {
+                    ForEach(macroRows, id: \.key) { row in
+                        macroPill(row)
                     }
                 }
             }
-
-            Section {
-                ForEach(otherRows, id: \.key) { row in
-                    breakdownRow(row)
-                }
-            } header: {
-                Text("Altri valori")
-            }
         }
-        .listStyle(.insetGrouped)
-        .accessibilityIdentifier("breakdown.screen")
-        .navigationTitle(String(localized: "Dettaglio del giorno"))
-        .navigationSubtitle(day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink {
-                    TargetsView()
-                } label: {
-                    Label(
-                        String(localized: "Modifica obiettivi"),
-                        systemImage: SvotaoAction.edit.systemImage ?? "pencil")
-                        .labelStyle(AdaptiveLabelStyle())
+        .overlay(alignment: .topTrailing) { editTargetsButton }
+    }
+
+    private var editTargetsButton: some View {
+        Button {
+            showingTargets = true
+        } label: {
+            Image(systemName: SvotaoAction.edit.systemImage ?? "pencil")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Modifica obiettivi"))
+        .accessibilityIdentifier("breakdown.editTargets")
+        .padding(6)
+    }
+
+    /// Water: the amount on the left, a small ring with a liquid fill on the right.
+    private var waterCard: some View {
+        card {
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(String(localized: "diary.water.title", defaultValue: "Acqua"))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Text("\(count(waterRow.value ?? 0))/\(count(waterRow.target ?? 0)) ml")
+                        .font(.title3.bold())
+                        .monospacedDigit()
                 }
-                .accessibilityIdentifier("breakdown.editTargets")
+                Spacer(minLength: 8)
+                waterIndicator
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                Text("Acqua, \(count(waterRow.value ?? 0)) su \(count(waterRow.target ?? 0)) millilitri"))
+            .accessibilityIdentifier(identifier(for: waterRow.key))
+        }
+    }
+
+    /// The other recorded-only values, one row each, with a symbol and no good/bad marker (FR-028).
+    private var otherCard: some View {
+        card {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Altri valori")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                ForEach(otherRows, id: \.key) { row in
+                    otherRow(row)
+                }
             }
         }
     }
 
     // MARK: - Gauge
 
-    private var gaugeSection: some View {
-        Section {
-            VStack(spacing: 12) {
-                // M3: at accessibility sizes the "di N kcal" line moves below the ring, and the ring is capped at
-                // 240 pt, so no label overflows the ring.
-                let isAccessibilitySize = dynamicTypeSize.isAccessibilitySize
-                ZStack {
-                    ProgressRing(
-                        progress: summary.kcal.ringProgress,
-                        color: Color("RingEnergy"),
-                        lineWidth: 12)
-                    VStack(spacing: 2) {
-                        Text(eatenKcal, format: .number)
-                            .font(.largeTitle)
-                            .monospacedDigit()
-                        if let budgetKcal, !isAccessibilitySize {
-                            Text("di \(budgetKcal.formatted(.number)) kcal")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .monospacedDigit()
-                        }
-                    }
-                }
-                .frame(
-                    width: isAccessibilitySize ? min(gaugeDiameter, 240) : gaugeDiameter,
-                    height: isAccessibilitySize ? min(gaugeDiameter, 240) : gaugeDiameter)
+    /// The 270° calorie gauge with its knob, the centre text and the over-target line.
+    private var gaugeBlock: some View {
+        let isAccessibilitySize = dynamicTypeSize.isAccessibilitySize
+        let diameter: CGFloat = isAccessibilitySize ? min(gaugeDiameter, 240) : gaugeDiameter
+        let lineWidth: CGFloat = 18
+        let progress = min(max(summary.kcal.ringProgress, 0), 1)
+        let knobAngle = Angle.degrees(GaugeBand.startDegrees + GaugeBand.sweepDegrees * progress).radians
+        let knobRadius = diameter / 2 - lineWidth / 2
 
-                if isAccessibilitySize, let budgetKcal {
-                    Text("di \(budgetKcal.formatted(.number)) kcal")
+        return VStack(spacing: 12) {
+            ZStack {
+                GaugeBand(progress: 1, lineWidth: lineWidth)
+                    .fill(Color.secondary.opacity(0.15))
+                GaugeBand(progress: progress, lineWidth: lineWidth)
+                    .fill(Color("RingEnergy"))
+                if progress > 0 {
+                    knob
+                        .offset(
+                            x: knobRadius * CGFloat(cos(knobAngle)),
+                            y: knobRadius * CGFloat(sin(knobAngle)))
+                }
+                VStack(spacing: 2) {
+                    Text(centreValue)
+                        .font(.largeTitle)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                    Text("Calorie")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .monospacedDigit()
                 }
+                .padding(.horizontal, 36)
+            }
+            .frame(width: diameter, height: diameter)
+            .animation(reduceMotion ? nil : .snappy, value: progress)
 
-                if case .over(let over) = summary.kcal.state {
-                    Label {
-                        Text("\(over.formatted(.number)) kcal oltre l'obiettivo")
-                    } icon: {
-                        Image(systemName: "exclamationmark.circle.fill")
-                            .foregroundStyle(Color("Warning"))
-                    }
+            if case .over(let over) = summary.kcal.state {
+                Label {
+                    Text("\(over.formatted(.number)) kcal oltre l'obiettivo")
+                } icon: {
+                    Image(systemName: "exclamationmark.circle.fill")
+                        .foregroundStyle(Color("Warning"))
                 }
             }
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(gaugeLabel)
-            .accessibilityIdentifier("breakdown.gauge")
         }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(gaugeLabel)
+        .accessibilityIdentifier("breakdown.gauge")
+    }
+
+    /// The round knob at the end of the progress arc: a ring-coloured disc with a white dot in it.
+    private var knob: some View {
+        Circle()
+            .fill(Color("RingEnergy"))
+            .frame(width: 26, height: 26)
+            .overlay {
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 12, height: 12)
+            }
     }
 
     /// VoiceOver for the gauge: eaten and budget, plus the over-target part when there is one.
@@ -211,30 +288,63 @@ struct DailyBreakdownView: View {
 
     // MARK: - Rows
 
-    /// A `LabeledContent` row: the name on the left, the value on the right. The colour dot is decorative.
-    private func breakdownRow(_ row: BreakdownRow) -> some View {
-        LabeledContent {
+    /// One macro as a full-width capsule with its value, and its name below.
+    private func macroPill(_ row: BreakdownRow) -> some View {
+        let tint = row.colourRole ?? .secondary
+        return VStack(spacing: 8) {
             valueView(for: row)
-        } label: {
-            HStack(spacing: 8) {
-                if let colour = row.colourRole {
-                    Circle()
-                        .fill(colour)
-                        .frame(width: 10, height: 10)
-                        .accessibilityHidden(true)
-                }
-                Text(name(for: row.key))
-            }
+                .font(.headline)
+                .foregroundStyle(tint)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity)
+                .frame(height: 44)
+                .background(Capsule().fill(tint.opacity(0.12)))
+            Text(name(for: row.key))
+                .font(.subheadline)
         }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier(identifier(for: row.key))
     }
 
-    /// The water value in the labelled "Acqua" row, with the VoiceOver sentence from the contract.
-    private func waterValue(_ row: BreakdownRow) -> some View {
-        valueView(for: row)
-            .accessibilityLabel(
-                Text("Acqua, \(count(row.value ?? 0)) su \(count(row.target ?? 0)) millilitri"))
-            .accessibilityIdentifier(identifier(for: row.key))
+    /// The water ring: a short arc of the target reached, with a liquid fill inside the circle.
+    private var waterIndicator: some View {
+        let tint = Color.accentColor
+        let fraction = waterFraction
+        return ZStack {
+            ProgressRing(progress: fraction, color: tint, lineWidth: 6)
+            GeometryReader { geo in
+                ZStack(alignment: .bottom) {
+                    Rectangle()
+                        .fill(tint.opacity(0.12))
+                    Rectangle()
+                        .fill(tint.opacity(0.5))
+                        .frame(height: geo.size.height * CGFloat(fraction))
+                }
+                .clipShape(Circle())
+            }
+            .padding(9)
+            .animation(reduceMotion ? nil : .snappy, value: fraction)
+        }
+        .frame(width: 64, height: 64)
+        .accessibilityHidden(true)
+    }
+
+    /// A row of "Altri valori": a symbol, the name, and the value on the right.
+    private func otherRow(_ row: BreakdownRow) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon(for: row.key))
+                .foregroundStyle(.secondary)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            Text(name(for: row.key))
+            Spacer(minLength: 8)
+            valueView(for: row)
+                .font(.body.weight(.semibold))
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(identifier(for: row.key))
     }
 
     @ViewBuilder
@@ -272,6 +382,17 @@ struct DailyBreakdownView: View {
         case .nutrient(.fiber): String(localized: "Fibre")
         case .nutrient(.salt): String(localized: "Sale")
         case .nutrient, .water: ""
+        }
+    }
+
+    /// The decorative symbol of each "Altri valori" row.
+    private func icon(for key: BreakdownRow.Key) -> String {
+        switch key {
+        case .nutrient(.saturatedFat): "drop"
+        case .nutrient(.sugars): "cube"
+        case .nutrient(.fiber): "leaf"
+        case .nutrient(.salt): "circle.grid.3x3"
+        default: "circle"
         }
     }
 

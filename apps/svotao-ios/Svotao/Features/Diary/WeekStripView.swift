@@ -20,7 +20,7 @@ import SwiftUI
 ///
 /// Paging and markers:
 /// - Each week is a `WeekPage`. Its own `@Query` fetches only the `day` values of its seven days
-///   (`DiaryFetch.entries(inWeekStartingAt:)`, R4). `WeekStrip.markedDays` turns them into the dot markers.
+///   (`DiaryFetch.entries(inWeekStartingAt:)`, R4). `WeekStrip.markedDays` turns them into the check-badge markers.
 ///   The page is keyed by its week start, so a re-anchor builds a new query.
 /// - Each page is exactly the scroll view's width (`containerRelativeFrame`), with `.paging` snapping. The row's
 ///   Dynamic Type is capped at `.accessibility1` (H2), so seven chips fit one screen at every size and the
@@ -136,10 +136,15 @@ private struct WeekPage: View {
 
 /// One day chip of the week strip (data-model.md `DayChip`).
 ///
-/// - Selected: a filled accent capsule with bold white text. Today, not selected: a 2 pt accent outline.
-///   The two differ in shape, not only in colour (FR-008).
-/// - Marker: a small dot under the number when the day has entries (FR-009). It is kept as a blank space when
-///   not, so the chips stay aligned.
+/// Each chip is a tall capsule ("pill") with a soft translucent fill. The weekday sits at the top, and the day
+/// number sits in a circle near the bottom, inset so it stays inside the rounded end.
+///
+/// - Default: a white circle with the number in primary.
+/// - Selected: the circle is filled with the accent colour and the number is bold (`selectedContent`). Today,
+///   not selected: the circle has a dashed accent outline and no fill. The two differ in shape, not only in
+///   colour (FR-008).
+/// - Marker: a small accent check badge on the circle's top-trailing corner when the day has entries (FR-009).
+///   It is decorative (`accessibilityHidden`); the entries are announced in the label.
 /// - Tap: `onSelect` (the parent writes `selectedDay`). The strip does not page.
 /// - VoiceOver: "{weekday wide} {day}", then ", oggi" / ", today" and ", ha voci" / ", has entries"; the
 ///   `.isSelected` trait on the selected chip. Its id is `diary.day.<yyyy-MM-dd>`, built in Gregorian with
@@ -156,43 +161,84 @@ struct DayChipView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
-    /// Text and dot on the selected (system blue) fill. White everywhere except dark + Increase Contrast, where
-    /// white on the brighter blue is 2.83:1 and black is 7.42:1 (H4).
+    /// Day circle diameter: 40 pt at the default size, scaled with Dynamic Type, and clamped to 52 pt so the
+    /// circle still fits the pill at `.accessibility1`.
+    @ScaledMetric(relativeTo: .body) private var circleBase: CGFloat = 40
+
+    private var circleSize: CGFloat { min(circleBase, 52) }
+
+    /// Text and check mark on the selected (system blue) fill. White everywhere except dark + Increase Contrast,
+    /// where white on the brighter blue is 2.83:1 and black is 7.42:1 (H4).
     private var selectedContent: Color {
         colorScheme == .dark && colorSchemeContrast == .increased ? Color.black : Color.white
     }
 
     var body: some View {
         Button(action: onSelect) {
-            VStack(spacing: 2) {
+            VStack(spacing: 6) {
                 Text(weekdayText)
-                    .font(.caption.weight(chip.isSelected ? .bold : .regular))
-                Text(dayText)
-                    .font(.body.monospacedDigit())
-                    .fontWeight(chip.isSelected ? .bold : .regular)
-                Circle()
-                    .fill(chip.isSelected ? selectedContent : Color.secondary)
-                    .frame(width: 5, height: 5)
-                    .opacity(chip.hasEntries ? 1 : 0)
+                    .font(.subheadline.weight(chip.isSelected ? .bold : .regular))
+                    .foregroundStyle(Color.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                dayCircle
+                    .overlay(alignment: .topTrailing) {
+                        if chip.hasEntries {
+                            checkBadge
+                                .offset(x: 3, y: -3)
+                        }
+                    }
             }
-            .foregroundStyle(chip.isSelected ? selectedContent : Color.primary)
-            // N3: at AX sizes the content is taller than 48 pt. The padding keeps the entry dot inside the capsule.
-            .padding(.vertical, 6)
-            .frame(minWidth: 56, maxWidth: .infinity, minHeight: 48)
+            .padding(.top, 10)
+            // The circle sits 5 pt above the bottom, so it stays inside the rounded end of the pill.
+            .padding(.bottom, 5)
+            .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
             .background {
-                if chip.isSelected {
-                    Capsule().fill(Color.accentColor)
-                } else if chip.isToday {
-                    Capsule().strokeBorder(Color.accentColor, lineWidth: 2)
-                }
+                Capsule().fill(Color(.systemBackground).opacity(0.6))
             }
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        // A 1.5 pt margin on each side gives about 3 pt between neighbouring pills (seven fit 393 pt).
+        .padding(.horizontal, 1.5)
         .accessibilityShowsLargeContentViewer()
         .accessibilityLabel(accessibilityLabel)
         .accessibilityAddTraits(chip.isSelected ? .isSelected : [])
         .accessibilityIdentifier(identifier)
+    }
+
+    /// The day number in its circle: a filled accent circle when selected, a dashed accent outline when today
+    /// (not selected), and a plain white circle otherwise.
+    private var dayCircle: some View {
+        ZStack {
+            if chip.isSelected {
+                Circle().fill(Color.accentColor)
+            } else if chip.isToday {
+                Circle().strokeBorder(
+                    Color.accentColor,
+                    style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+            } else {
+                Circle().fill(Color(.systemBackground))
+            }
+            Text(dayText)
+                .font(.body.monospacedDigit())
+                .fontWeight(chip.isSelected ? .bold : .regular)
+                .foregroundStyle(chip.isSelected ? selectedContent : Color.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+        }
+        .frame(width: circleSize, height: circleSize)
+    }
+
+    /// Small accent check badge that marks a day with entries. Decorative: the label announces "ha voci".
+    private var checkBadge: some View {
+        Image(systemName: "checkmark")
+            .font(.system(size: 7, weight: .bold))
+            .foregroundStyle(Color.white)
+            .frame(width: 14, height: 14)
+            .background(Circle().fill(Color.accentColor))
+            .overlay(Circle().strokeBorder(Color(.systemBackground), lineWidth: 1.5))
+            .accessibilityHidden(true)
     }
 
     /// `.dateTime` with the environment locale, calendar and time zone. Callers add only the fields they show.
@@ -250,7 +296,7 @@ struct DayChipView: View {
 }
 
 /// Sample state for the previews: yesterday is selected (filled), today is outlined, and yesterday and three days
-/// ago have entries (dots). Tapping a chip moves the selection; paging moves the visible week.
+/// ago have entries (check badges). Tapping a chip moves the selection; paging moves the visible week.
 private struct WeekStripPreviewHost: View {
     @State private var selectedDay: Date = Day.adding(-1, to: Day.today())
     @State private var visibleWeekOffset = 0

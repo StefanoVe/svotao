@@ -8,6 +8,15 @@ final class AddFlowUITests: XCTestCase {
         return app
     }
 
+    /// The search is collapsed to a bottom-bar icon ("Cerca") until tapped, so open it first when its field is missing.
+    private func searchField(in app: XCUIApplication) -> XCUIElement {
+        let field = app.searchFields.firstMatch
+        if !field.waitForExistence(timeout: 2), app.buttons["Cerca"].waitForExistence(timeout: 3) {
+            app.buttons["Cerca"].tap()
+        }
+        return field
+    }
+
     func testTabBarHasThreeTabs() {
         let app = launchApp()
         let tabBar = app.tabBars.firstMatch
@@ -24,7 +33,7 @@ final class AddFlowUITests: XCTestCase {
         XCTAssertTrue(addButton.waitForExistence(timeout: 5))
         addButton.tap()
 
-        let search = app.searchFields.firstMatch
+        let search = searchField(in: app)
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
 
@@ -39,7 +48,7 @@ final class AddFlowUITests: XCTestCase {
         XCTAssertTrue(addButton.waitForExistence(timeout: 5))
         addButton.tap()
 
-        let search = app.searchFields.firstMatch
+        let search = searchField(in: app)
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.typeText("yog")
 
@@ -54,7 +63,7 @@ final class AddFlowUITests: XCTestCase {
         XCTAssertTrue(addButton.waitForExistence(timeout: 5))
         addButton.tap()
 
-        let search = app.searchFields.firstMatch
+        let search = searchField(in: app)
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.typeText("yog")
 

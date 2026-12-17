@@ -76,6 +76,13 @@ enum IntentStore {
     static func didWrite() {
         WidgetCenter.shared.reloadAllTimelines()
     }
+
+    /// Device setting for the water tracker (App Group defaults, default on). The literal is the same as
+    /// `AppDependencies.waterTrackerEnabledKey`, which is not compiled into the widget target.
+    static var waterTrackerEnabled: Bool {
+        UserDefaults(suiteName: PersistenceController.appGroupIdentifier)?
+            .object(forKey: "tracker.waterEnabled") as? Bool ?? true
+    }
 }
 
 /// Hands a scanner request from an intent to the app. The intent runs in the app process when
