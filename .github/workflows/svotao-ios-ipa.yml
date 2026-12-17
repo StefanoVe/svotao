@@ -1,0 +1,120 @@
+name: Svotao iOS IPA
+
+on:
+  push:
+    tags: ['svotao-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: svotao-ios-ipa
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest   # needs an Xcode with the iOS 27 SDK; change to macos-26 if required
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          latest=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$latest"
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Metadata
+        id: meta
+        run: |
+          v=$(grep -m1 MARKETING_VERSION apps/svotao-ios/project.yml | sed 's/.*"\(.*\)".*/\1/')
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Generate project
+        working-directory: apps/svotao-ios
+        run: xcodegen generate
+
+      - name: Build unsigned (LiveContainer re-signs)
+        working-directory: apps/svotao-ios
+        run: |
+          xcodebuild -project Svotao.xcodeproj -scheme Svotao -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p out/Payload
+          cp -R apps/svotao-ios/build/Build/Products/Release-iphoneos/Svotao.app out/Payload/
+          cd out && zip -qry Svotao.ipa Payload
+          ls -lh Svotao.ipa
+
+      - name: Generate AltStore/SideStore source
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          REPO: ${{ github.repository }}
+          TAG: svotao-v${{ steps.meta.outputs.version }}-${{ github.run_number }}
+        run: |
+          mkdir -p site
+          SIZE=$(stat -f%z out/Svotao.ipa)
+          OWNER=${REPO%%/*}; NAME=${REPO##*/}
+          cat > site/apps.json <<JSON
+          {
+            "name": "Svotao",
+            "identifier": "com.svotao.source",
+            "sourceURL": "https://$OWNER.github.io/$NAME/apps.json",
+            "apps": [
+              {
+                "name": "Svotao",
+                "bundleIdentifier": "com.svotao.app",
+                "developerName": "$OWNER",
+                "subtitle": "Calorie tracker",
+                "localizedDescription": "Local-first calorie tracker.",
+                "iconURL": "https://$OWNER.github.io/$NAME/icon.png",
+                "versions": [
+                  {
+                    "version": "$VERSION",
+                    "buildVersion": "${{ github.run_number }}",
+                    "date": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+                    "downloadURL": "https://github.com/$REPO/releases/download/$TAG/Svotao.ipa",
+                    "size": $SIZE,
+                    "minOSVersion": "27.0"
+                  }
+                ]
+              }
+            ]
+          }
+          JSON
+          python3 -c "import json;json.load(open('site/apps.json'))"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          icon=$(find apps/svotao-ios/Svotao -name 'AppIcon*' -path '*appiconset*' -prune -o -name '*.png' -path '*AppIcon*' -print | head -1)
+          [ -n "$icon" ] && cp "$icon" site/icon.png || true
+          echo '<meta http-equiv="refresh" content="0;url=apps.json">' > site/index.html
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" out/Svotao.ipa --title "Svotao ${{ steps.meta.outputs.version }} (${{ github.run_number }})" --notes "Unsigned IPA for LiveContainer / SideStore."
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy-source:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
