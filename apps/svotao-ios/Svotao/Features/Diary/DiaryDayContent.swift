@@ -156,10 +156,14 @@ struct DiaryDayContent: View {
         }
     }
 
-    /// Expands or collapses one meal card. A meal with no entries has nothing to show, so the toggle does nothing (FR-016).
-    /// The animation is `.snappy`, and none under Reduce Motion (FR-032).
+    /// Tapping a meal card. A meal with entries expands or collapses. A meal with no entries has nothing to show,
+    /// so the tap opens `AddFoodSheet` for that meal instead, the same as its "+" (FR-016).
+    /// The expand animation is `.snappy`, and none under Reduce Motion (FR-032).
     private func toggle(_ slot: MealSlot) {
-        guard entries.contains(where: { $0.mealSlot == slot }) else { return }
+        guard entries.contains(where: { $0.mealSlot == slot }) else {
+            addingSlot = slot
+            return
+        }
         withAnimation(reduceMotion ? nil : .snappy) {
             if expanded.contains(slot) {
                 expanded.remove(slot)

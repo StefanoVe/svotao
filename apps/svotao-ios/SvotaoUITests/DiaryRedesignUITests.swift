@@ -317,7 +317,7 @@ final class DiaryRedesignUITests: XCTestCase {
     /// Covers US3-1 (an empty day shows four meal cards, each with "0 kcal", a menu and a "+", and no entry rows),
     /// the Q2 layout guard (the lunch "+" is hittable WITHOUT scrolling, checked before any scroll), US3-5 and
     /// FR-015 (the dinner "+" opens Add with dinner preselected, in a sheet titled "Cena"), the lunch "+" opening
-    /// a sheet titled "Pranzo", and the empty card whose tap does nothing. One plain launch.
+    /// a sheet titled "Pranzo", and the empty card whose tap opens the add sheet for that meal. One plain launch.
     func testUS3EmptyDayMealCards() {
         let app = launchPlain()
         XCTAssertTrue(element(app, "diary.goalCard").waitForExistence(timeout: 10))
@@ -352,12 +352,12 @@ final class DiaryRedesignUITests: XCTestCase {
         XCTAssertTrue(meal.label.contains("Cena"), "label: \(meal.label)")
         dismissNavigation(app, title: "Cena")
 
-        // The card of an empty meal has no chevron (no expanded state) and its tap does nothing.
+        // The card of an empty meal has no chevron (no expanded state), and its tap opens Add for that meal.
         let breakfast = element(app, "diary.meal.breakfast")
         XCTAssertTrue(scrollTo(app, breakfast))
         breakfast.tap()
-        // Nothing expands: no value and no entry rows appear, even after a short wait.
-        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        XCTAssertTrue(app.navigationBars["Colazione"].waitForExistence(timeout: 5), "empty meal tap did not open Add")
+        dismissNavigation(app, title: "Colazione")
         XCTAssertEqual(headerValue(element(app, "diary.meal.breakfast")), "")
         XCTAssertEqual(entryRowCount(app), 0)
     }

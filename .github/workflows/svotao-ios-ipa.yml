@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-latest   # needs an Xcode with the iOS 27 SDK; change to macos-26 if required
+    runs-on: macos-26
     outputs:
       version: ${{ steps.meta.outputs.version }}
     steps:

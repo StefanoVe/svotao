@@ -74,8 +74,13 @@ struct SuggestionsSection: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Registra \(row.name)")
                 }
+                Divider()
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                    .accessibilityHidden(true)
             } header: {
-                Text("Suggerimenti")
+                Text(rows.first.map { "Suggerimenti - \($0.slot.localizedName)" } ?? "Suggerimenti")
             } footer: {
                 if let error { Text(error).foregroundStyle(.red) }
             }

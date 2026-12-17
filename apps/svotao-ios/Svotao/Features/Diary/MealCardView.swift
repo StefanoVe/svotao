@@ -5,8 +5,8 @@ import SwiftUI
 ///
 /// The caller uses it as the first row of the meal's `Section`. When `isExpanded`, the caller shows the
 /// entry rows after it. The header has three separate hit targets, each at least 44 × 44 pt:
-/// 1. the toggle (name, kcal, thumbnail stack, chevron). It only toggles when the meal has entries
-///    (FR-016), so an empty meal has no chevron;
+/// 1. the toggle (name, kcal, thumbnail stack, chevron). With entries it expands or collapses. With none
+///    it opens the add sheet (FR-016), so an empty meal has no chevron;
 /// 2. a menu with "Copia da un altro giorno";
 /// 3. the "+" that adds a food to this meal (`diary.addMeal.<slot>`, presents `AddFoodSheet(day:slot:)`).
 /// The same copy action is also in a context menu on the header (FR-019).
@@ -17,7 +17,7 @@ struct MealCardView: View {
     /// The day's eaten kcal across all meal slots; the gauge shows this meal's share of it.
     let dayKcal: Int
     let isExpanded: Bool
-    /// Called only when the meal has entries.
+    /// Called on every tap of the toggle, including an empty meal. The caller decides what that does.
     let onToggle: () -> Void
     /// Presents `AddFoodSheet(day:slot:)` for this meal.
     let onAdd: () -> Void
@@ -60,10 +60,7 @@ struct MealCardView: View {
     // MARK: Toggle
 
     private var toggleButton: some View {
-        Button {
-            guard hasEntries else { return }
-            onToggle()
-        } label: {
+        Button(action: onToggle) {
             Group {
                 if dynamicTypeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: 6) {
@@ -155,7 +152,9 @@ struct MealCardView: View {
     }
 
     private var headerHint: String {
-        hasEntries ? String(localized: "Mostra o nasconde le voci") : ""
+        hasEntries
+            ? String(localized: "Mostra o nasconde le voci")
+            : String(localized: "Aggiunge un alimento a questo pasto")
     }
 
     // MARK: Menu
