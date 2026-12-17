@@ -59,9 +59,11 @@ struct YazioProductDetail: Decodable, Sendable {
     let servings: LossyArray<YazioServingEntry>?
     let eans: [String]?
     let isDeleted: Bool?
+    /// YAZIO category, e.g. `poultry`. Only the detail has it, not the search hit.
+    let category: String?
 
     private enum CodingKeys: String, CodingKey {
-        case name, producer, nutrients, servings, eans
+        case name, producer, nutrients, servings, eans, category
         case baseUnit = "base_unit"
         case isDeleted = "is_deleted"
     }
@@ -85,7 +87,8 @@ struct YazioProductDetail: Decodable, Sendable {
             sourceProductId: productId,
             servings: servings,
             conflicts: [],
-            eans: eans ?? [])
+            eans: eans ?? [],
+            categoryKey: FoodCategoryIcon.resolvedKey(yazio: category, offGroups: nil))
     }
 }
 

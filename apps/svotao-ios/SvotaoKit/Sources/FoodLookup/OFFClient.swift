@@ -89,11 +89,11 @@ public struct URLSessionTransport: HTTPTransport {
 public final class OFFClient: FoodLookupClient {
     static let productFields = [
         "code", "product_name", "product_name_it", "brands", "quantity", "serving_size",
-        "serving_quantity", "nutrition_data_per", "nutrition",
+        "serving_quantity", "nutrition_data_per", "nutrition", "food_groups_tags",
     ]
     static let searchFields = [
         "code", "product_name", "product_name_it", "brands", "quantity", "serving_size",
-        "serving_quantity", "nutriments",
+        "serving_quantity", "nutriments", "food_groups_tags",
     ]
     static let searchPageSize = 20
     static let defaultRetryAfter: Duration = .seconds(60)

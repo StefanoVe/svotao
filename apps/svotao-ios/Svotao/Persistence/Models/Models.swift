@@ -107,6 +107,7 @@ final class Food {
     var sourceProductId: String? = nil  // Food.sourceProductId: YAZIO product_id or OFF barcode
     var sourceFetchedAt: Date? = nil    // Food.sourceFetchedAt: when values were last taken from the source
     var lastUsedAt: Date? = nil         // Food.lastUsedAt: set on every log or copy; library search sorts by it
+    var categoryKey: String? = nil      // Food.categoryKey: icon name from FoodCategoryIcon (YAZIO category or OFF groups)
     var isFavorite: Bool             // Food.isFavorite
     var isArchived: Bool             // Food.isArchived
     var consistencyWarning: Bool     // Food.nutrients validation result (FR-008)

@@ -31,13 +31,15 @@ public struct RemoteProduct: Sendable, Equatable {
     public let conflicts: Set<NutrientKey>
     /// EAN codes the source lists for this product (YAZIO detail `eans`). Empty when unknown.
     public let eans: [String]
+    /// Icon name from `FoodCategoryIcon` (YAZIO category or OFF food groups). nil when no category is mapped.
+    public let categoryKey: String?
 
     public init(
         barcode: String, name: String, brand: String?, quantity: String?, servingSize: String?,
         servingGrams: Double?, basis: Basis, nutrients: Nutrients, missingFields: Set<NutrientKey>,
         source: ProductSource = .openFoodFacts, secondarySource: ProductSource? = nil,
         sourceProductId: String? = nil, servings: [Serving] = [], conflicts: Set<NutrientKey> = [],
-        eans: [String] = []
+        eans: [String] = [], categoryKey: String? = nil
     ) {
         self.barcode = barcode
         self.name = name
@@ -54,6 +56,7 @@ public struct RemoteProduct: Sendable, Equatable {
         self.servings = servings
         self.conflicts = conflicts
         self.eans = eans
+        self.categoryKey = categoryKey
     }
 }
 
@@ -155,9 +158,12 @@ struct OFFProduct: Decodable, Sendable {
     let nutriments: [String: Double]
     /// Per-100 values keyed by base name such as `fat`, from `nutrition.aggregated_set`. Filled in v3 products.
     let aggregated: [String: Double]
+    /// `food_groups_tags`, e.g. `en:fruits`. nil when missing.
+    let foodGroupsTags: [String]?
 
     private enum CodingKeys: String, CodingKey {
         case code, brands, quantity, nutriments, nutrition
+        case foodGroupsTags = "food_groups_tags"
         case productName = "product_name"
         case productNameIT = "product_name_it"
         case servingSize = "serving_size"
@@ -179,6 +185,7 @@ struct OFFProduct: Decodable, Sendable {
             .compactMapValues { $0.value } ?? [:]
         aggregated = ((try? c.decodeIfPresent(AggregatedNutrition.self, forKey: .nutrition)) ?? nil)?
             .nutrients ?? [:]
+        foodGroupsTags = (try? c.decodeIfPresent([String].self, forKey: .foodGroupsTags)) ?? nil
     }
 
     /// A string field, or nil when it is missing, null, not a string or blank.
@@ -256,7 +263,8 @@ struct OFFProduct: Decodable, Sendable {
             nutrients: nutrients,
             missingFields: missing,
             source: .openFoodFacts,
-            sourceProductId: barcode)
+            sourceProductId: barcode,
+            categoryKey: FoodCategoryIcon.resolvedKey(yazio: nil, offGroups: foodGroupsTags))
     }
 
     /// `per100ml` when `nutrition_data_per` or `quantity` names a liquid unit (ml, cl, l), otherwise `per100g`.

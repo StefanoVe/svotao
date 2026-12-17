@@ -23,6 +23,8 @@ public struct SearchCandidate: Sendable, Equatable, Identifiable {
     public let rankScore: Double
     public let isVerified: Bool
     public let servings: [Serving]
+    /// Icon name from `FoodCategoryIcon`, when the provider returned a mapped category.
+    public let categoryKey: String?
 
     public var id: String { "\(provider.rawValue):\(productId)" }
 
@@ -32,7 +34,7 @@ public struct SearchCandidate: Sendable, Equatable, Identifiable {
     public init(
         provider: ProviderID, name: String, brand: String? = nil, barcode: String? = nil, productId: String,
         basis: Basis, nutrients: Nutrients, missingFields: Set<NutrientKey> = [], rankScore: Double = 0,
-        isVerified: Bool = false, servings: [Serving] = []
+        isVerified: Bool = false, servings: [Serving] = [], categoryKey: String? = nil
     ) {
         self.provider = provider
         self.name = name
@@ -45,6 +47,7 @@ public struct SearchCandidate: Sendable, Equatable, Identifiable {
         self.rankScore = rankScore
         self.isVerified = isVerified
         self.servings = servings
+        self.categoryKey = categoryKey
     }
 
     /// Maps an Open Food Facts product. `productId` is the barcode, `barcode` is set only when it is known.
@@ -60,6 +63,7 @@ public struct SearchCandidate: Sendable, Equatable, Identifiable {
             missingFields: remote.missingFields,
             rankScore: 0,
             isVerified: false,
-            servings: remote.servings)
+            servings: remote.servings,
+            categoryKey: remote.categoryKey)
     }
 }

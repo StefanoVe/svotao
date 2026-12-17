@@ -177,7 +177,8 @@ struct EntryRow: View {
     let entry: DiaryEntry
 
     var body: some View {
-        HStack {
+        HStack(spacing: 12) {
+            FoodCategoryIconView(name: entry.food?.categoryKey ?? FoodCategoryIcon.fallback)
             VStack(alignment: .leading) {
                 Text(entry.displayName)
                 Text(entry.quantityDescription)

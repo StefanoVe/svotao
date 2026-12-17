@@ -301,7 +301,7 @@ struct LogFoodScreen: View {
                     servingGrams: draft.servingGrams ?? product.servingGrams, basis: draft.basis,
                     nutrients: nutrients, missingFields: [], source: product.source,
                     secondarySource: product.secondarySource, sourceProductId: product.sourceProductId,
-                    servings: product.servings, conflicts: product.conflicts)
+                    servings: product.servings, conflicts: product.conflicts, categoryKey: product.categoryKey)
                 // An existing library food with this product is returned as it is (FR-009a).
                 let food = try OnlineFoodSaver(context: context).saveOnline(filled, eans: product.eans)
                 try logFood(food)

@@ -148,7 +148,8 @@ public struct BarcodeLookup: Sendable {
             secondarySource: .yazio,
             sourceProductId: off.sourceProductId,
             servings: off.servings.isEmpty && sameBasis ? yazio.servings : off.servings,
-            conflicts: conflicts)
+            conflicts: conflicts,
+            categoryKey: yazio.categoryKey ?? off.categoryKey)
     }
 
     /// A value the product actually provides: `nil` for a required field the source reported as missing.

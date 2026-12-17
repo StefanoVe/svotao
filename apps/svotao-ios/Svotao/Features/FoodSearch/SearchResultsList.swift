@@ -203,7 +203,8 @@ struct SearchResultsList: View {
             secondarySource: nil,
             sourceProductId: row.productId,
             servings: row.servings,
-            conflicts: [])
+            conflicts: [],
+            categoryKey: row.categoryKey)
     }
 
     /// YAZIO rows need the full detail (eans, servings, all nutrients) before the logging screen opens.

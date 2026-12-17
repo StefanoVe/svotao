@@ -18,6 +18,11 @@ struct OnlineFoodSaver {
         let explicitBarcode = Self.nonEmpty(scannedBarcode) ?? Self.nonEmpty(product.barcode)
 
         if let existing = try existingFood(source: source, productId: productId, barcode: explicitBarcode) {
+            // Only the icon is filled in for foods saved before categories existed; values stay as they are.
+            if existing.categoryKey == nil, let key = product.categoryKey {
+                existing.categoryKey = key
+                try? context.save()
+            }
             return existing
         }
         guard product.missingFields.isEmpty else { throw RepositoryError.incompleteProduct }
@@ -34,6 +39,7 @@ struct OnlineFoodSaver {
         food.secondarySourceRaw = product.secondarySource.map { Self.foodSource($0).rawValue }
         food.sourceProductId = productId
         food.sourceFetchedAt = .now
+        food.categoryKey = product.categoryKey
         if product.source == .openFoodFacts { food.offLastFetched = .now }
         context.insert(food)
         try context.save()
@@ -51,6 +57,7 @@ struct OnlineFoodSaver {
         food.nutrients = product.nutrients
         food.servings = Self.servings(of: product)
         food.consistencyWarning = NutrientValidation.validate(product.nutrients, basis: product.basis).consistencyWarning
+        food.categoryKey = product.categoryKey ?? food.categoryKey
         food.sourceFetchedAt = now
         if product.source == .openFoodFacts { food.offLastFetched = now }
         food.updatedAt = now
