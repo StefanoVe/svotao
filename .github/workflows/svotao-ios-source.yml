@@ -1,0 +1,61 @@
+name: Svotao iOS source
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (svotao-v*)
+        required: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: svotao-ios-source
+  cancel-in-progress: false
+
+jobs:
+  source:
+    if: startsWith(github.event.release.tag_name || inputs.tag, 'svotao-v')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate AltStore/SideStore source
+        run: |
+          REPO=${{ github.repository }}; OWNER=${REPO%%/*}; NAME=${REPO##*/}
+          PAGES="https://${OWNER,,}.github.io/$NAME"
+          VERSION=${TAG#svotao-v}
+          read -r SIZE URL < <(gh release view "$TAG" --json assets \
+            -q '.assets[]|select(.name=="Svotao.ipa")|"\(.size) \(.url)"')
+          mkdir -p site
+          jq -n --arg o "$OWNER" --arg p "$PAGES" --arg v "$VERSION" --arg u "$URL" \
+            --arg d "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson s "$SIZE" '{
+              name: "Svotao", identifier: "com.svotao.source", sourceURL: ($p + "/apps.json"),
+              apps: [{
+                name: "Svotao", bundleIdentifier: "com.svotao.app", developerName: $o,
+                subtitle: "Calorie tracker", localizedDescription: "Local-first calorie tracker.",
+                iconURL: ($p + "/icon.png"),
+                versions: [{version: $v, date: $d, downloadURL: $u, size: $s, minOSVersion: "27.0"}]
+              }]}' > site/apps.json
+          icon=$(find apps/svotao-ios/Svotao -path '*AppIcon*' -name '*.png' | head -1)
+          [ -n "$icon" ] && cp "$icon" site/icon.png || true
+          echo '<meta http-equiv="refresh" content="0;url=apps.json">' > site/index.html
+          cat site/apps.json
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: d
+        uses: actions/deploy-pages@v4
