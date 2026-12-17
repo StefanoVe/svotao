@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6EBF2"/></linearGradient>
+    <linearGradient id="apple" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4DA3FF"/><stop offset="1" stop-color="#0A60E0"/></linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6DB5FF"/><stop offset="1" stop-color="#1F78F0"/></linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <path d="M512 365 C470 322 400 306 335 336 C235 384 195 505 225 630 C255 755 345 855 425 855 C465 855 490 838 512 838 C534 838 559 855 599 855 C679 855 769 755 799 630 C829 505 789 384 689 336 C624 306 554 322 512 365 Z" fill="url(#apple)"/>
+  <path d="M512 340 C505 255 555 190 640 172 C650 252 605 322 512 340 Z" fill="url(#leaf)"/>
+</svg>

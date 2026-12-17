@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="body" gradientUnits="userSpaceOnUse" x1="250" y1="300" x2="790" y2="880">
+      <stop offset="0" stop-color="#5AC8FA"/>
+      <stop offset="0.5" stop-color="#1E7CF2"/>
+      <stop offset="1" stop-color="#0A4FD6"/>
+    </linearGradient>
+    <radialGradient id="shade" gradientUnits="userSpaceOnUse" cx="740" cy="780" r="420">
+      <stop offset="0.55" stop-color="#06307F" stop-opacity="0"/>
+      <stop offset="1" stop-color="#06307F" stop-opacity="0.25"/>
+    </radialGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="28"/>
+    </filter>
+    <clipPath id="appleShape">
+      <path d="M512 365 C470 322 400 306 335 336 C235 384 195 505 225 630 C255 755 345 855 425 855 C465 855 490 838 512 838 C534 838 559 855 599 855 C679 855 769 755 799 630 C829 505 789 384 689 336 C624 306 554 322 512 365 Z"/>
+    </clipPath>
+  </defs>
+  <path d="M512 365 C470 322 400 306 335 336 C235 384 195 505 225 630 C255 755 345 855 425 855 C465 855 490 838 512 838 C534 838 559 855 599 855 C679 855 769 755 799 630 C829 505 789 384 689 336 C624 306 554 322 512 365 Z" fill="url(#body)"/>
+  <g clip-path="url(#appleShape)">
+    <rect x="180" y="300" width="664" height="580" fill="url(#shade)"/>
+    <ellipse cx="380" cy="430" rx="70" ry="120" transform="rotate(-28 380 430)" fill="#FFFFFF" fill-opacity="0.3" filter="url(#soft)"/>
+  </g>
+</svg>
