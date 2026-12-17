@@ -63,8 +63,10 @@ Before pushing any change to `apps/svotao-ios` that should reach the installed a
 1. Run `npx nx run svotao-ios:test-kit` (and `svotao-ios:build` if app code changed). Do not publish a red build.
 2. Bump `MARKETING_VERSION` in `apps/svotao-ios/project.yml` when it is a new version. The release tag is `svotao-v<MARKETING_VERSION>`.
 3. Commit and push the branch, so the release matches the pushed code.
-4. Run `scripts/ios-release.sh`. It runs xcodegen, builds the unsigned Release IPA, and creates the release or, if the tag exists, replaces the asset and re-dispatches the workflow.
+4. Run `scripts/ios-release.sh`. It runs xcodegen, builds the unsigned Release IPA, and creates the release or, if the tag exists, replaces the asset, then always dispatches the workflow.
 5. `.github/workflows/svotao-ios-source.yml` (ubuntu) then regenerates `apps.json` and deploys GitHub Pages. Check it with `gh run list --workflow svotao-ios-source.yml`.
+
+**Standing rule:** every time you push changes to `apps/svotao-ios`, always also bump `MARKETING_VERSION` and run the release (`scripts/ios-release.sh`, which also dispatches the workflow that regenerates the marketplace `apps.json`; verify with `gh run list --workflow svotao-ios-source.yml` that a new run succeeded), without waiting to be asked. Delegate the version bump, push and release to a dedicated **Haiku** subagent (`model: "haiku"`).
 
 Source URL for LiveContainer: `https://stefanove.github.io/svotao/apps.json`. Needs `gh` logged in, XcodeGen, and Pages set to "GitHub Actions" in the repo settings. The IPA is unsigned on purpose: LiveContainer signs it. Never commit `apps/svotao-ios/build-ipa/`.
 

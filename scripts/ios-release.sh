@@ -18,10 +18,10 @@ cp -R "$OUT/dd/Build/Products/Release-iphoneos/Svotao.app" "$OUT/Payload/"
 
 if gh release view "$TAG" >/dev/null 2>&1; then
   gh release upload "$TAG" "$OUT/Svotao.ipa" --clobber
-  # asset replaced on an existing release: re-run the source workflow by hand
-  gh workflow run svotao-ios-source.yml -f tag="$TAG"
 else
   gh release create "$TAG" "$OUT/Svotao.ipa" --title "Svotao $VERSION" \
     --notes "Unsigned IPA for LiveContainer / SideStore."
 fi
+# always regenerate apps.json and redeploy Pages for this tag
+gh workflow run svotao-ios-source.yml -f tag="$TAG"
 echo "Source: https://stefanove.github.io/svotao/apps.json"
