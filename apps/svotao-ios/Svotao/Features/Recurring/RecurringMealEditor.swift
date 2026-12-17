@@ -14,7 +14,7 @@ struct RecurringMealEditor: View {
     @State private var weekdays: Int
     @State private var items: [RecurringItem]
     @State private var addingItem = false
-    @State private var error: String?
+    @State private var feedback: InlineFeedback?
 
     init(meal: RecurringMeal?, onDone: @escaping () -> Void = {}) {
         self.meal = meal
@@ -56,14 +56,15 @@ struct RecurringMealEditor: View {
                     }
                 }
                 .onDelete { items.remove(atOffsets: $0) }
-                Button { addingItem = true } label: { Label("Aggiungi alimento", systemImage: "plus") }
+                SvotaoButton(.add) { addingItem = true }
+                    .accessibilityLabel("Aggiungi alimento")
             } header: {
                 Text("Alimenti")
             } footer: {
-                Text("Nulla viene registrato automaticamente: il pasto compare come «Da confermare».")
+                Text("Non si registra da solo: compare come «Da confermare».")
             }
-            if let error { Text(error).foregroundStyle(.red) }
         }
+        .inlineFeedback($feedback)
         .navigationTitle(meal == nil ? "Nuovo pasto ricorrente" : "Modifica pasto")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -105,7 +106,7 @@ struct RecurringMealEditor: View {
             onDone()
             dismiss()
         } catch {
-            self.error = error.localizedDescription
+            feedback = InlineFeedback(message: "Salvataggio non riuscito: \(error.localizedDescription)")
         }
     }
 }
@@ -169,7 +170,9 @@ struct RecurringItemPicker: View {
         .navigationTitle("Alimento")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Chiudi") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) {
+                SvotaoButton(.close, role: .close) { dismiss() }
+            }
         }
     }
 

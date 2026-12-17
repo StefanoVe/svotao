@@ -1,3 +1,4 @@
+import NutritionCore
 import SwiftData
 import SwiftUI
 
@@ -22,6 +23,20 @@ struct SvotaoApp: App {
         }
         // Must run before launch finishes: BGTaskScheduler registration fails if done later.
         startFeatures()
+        backfillLastUsedAtOnce()
+    }
+
+    /// Fills `Food.lastUsedAt` from existing entries, once (spec 002 R4). Errors are ignored:
+    /// the flag stays unset, so the next launch retries.
+    @MainActor private func backfillLastUsedAtOnce() {
+        let key = "backfill.lastUsedAt.v1"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        do {
+            try FoodRepository(context: container.mainContext).backfillLastUsedAt()
+            UserDefaults.standard.set(true, forKey: key)
+        } catch {
+            // Not fatal: retried on the next launch.
+        }
     }
 
     #if DEBUG
@@ -31,6 +46,9 @@ struct SvotaoApp: App {
             sex: "female", birthDate: Calendar.current.date(byAdding: .year, value: -30, to: .now)!,
             heightCm: 170, activityLevel: "moderate", goal: "maintain", weeklyRateKg: 0))
         try? TargetRepository(context: context).logWeight(kg: 65)
+        context.insert(Food(
+            name: "Yogurt greco 0%", nutrients: Nutrients(kcal: 59, fat: 0.4, carbs: 3.6, protein: 10),
+            source: .manual))
     }
     #endif
 

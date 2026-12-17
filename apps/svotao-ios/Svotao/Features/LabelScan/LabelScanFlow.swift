@@ -14,7 +14,7 @@ struct LabelScanFlow: View {
     @Environment(\.modelContext) private var context
     @State private var source: any ImageSource = LabelScanLaunch.makeSource()
     @State private var step: Step = .capture
-    @State private var saveError: String?
+    @State private var feedback: InlineFeedback?
 
     private enum Step {
         case capture
@@ -37,17 +37,10 @@ struct LabelScanFlow: View {
                     onSave: save)
 
             case .log(let food):
-                LogFoodView(food: food, day: day, slot: slot, origin: .labelScan, onDone: onDone)
+                LogFoodScreen(subject: .food(food), day: day, slot: slot, origin: .labelScan, onLogged: onDone)
             }
         }
-        .alert("Salvataggio non riuscito", isPresented: Binding(
-            get: { saveError != nil },
-            set: { if !$0 { saveError = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(saveError ?? "")
-        }
+        .inlineFeedback($feedback)
     }
 
     /// Stores the reviewed values as a personal food (source `labelScan`), then moves on to the
@@ -57,7 +50,7 @@ struct LabelScanFlow: View {
             let food = try FoodSaver(context: context).saveNew(draft: draft, source: .labelScan)
             step = .log(food)
         } catch {
-            saveError = error.localizedDescription
+            feedback = InlineFeedback(message: String(localized: "Salvataggio non riuscito. ") + error.localizedDescription)
         }
     }
 }

@@ -2,6 +2,7 @@ import FoodLookup
 import Foundation
 import Network
 import Observation
+import SwiftData
 import SwiftUI
 
 /// Result of a barcode lookup, as the UI needs it (T045).
@@ -46,8 +47,18 @@ final class AppDependencies {
     let environment: OFFConfiguration.Environment
     let contact: String
     let foodLookup: any FoodLookupClient
+    let yazio: any YazioLookup
+    private let defaults: UserDefaults
+
+    static let yazioSearchEnabledKey = "search.yazioEnabled"
 
     var isOnline: Bool { connectivity.isOnline }
+
+    /// Device setting for the YAZIO search source (spec 002 FR-012a). Not part of the backup. Defaults to on.
+    var yazioSearchEnabled: Bool {
+        get { defaults.object(forKey: Self.yazioSearchEnabledKey) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Self.yazioSearchEnabledKey) }
+    }
 
     init(bundle: Bundle = .main) {
         connectivity = ConnectivityMonitor()
@@ -56,6 +67,27 @@ final class AppDependencies {
         contact = Self.contact(from: bundle.object(forInfoDictionaryKey: "OFFContact") as? String)
         foodLookup = OFFClient(configuration: OFFConfiguration(
             environment: environment, appVersion: appVersion, contact: contact))
+        yazio = YazioClient(appVersion: appVersion)
+        defaults = UserDefaults(suiteName: PersistenceController.appGroupIdentifier) ?? .standard
+    }
+
+    /// Builds the merged Add-sheet search: library (local), Open Food Facts and YAZIO, with the YAZIO
+    /// source set from the device setting. The library closure runs on the main actor, where the context lives.
+    func makeMergedSearch(context: ModelContext) -> MergedSearch {
+        let library = LibrarySearchProvider(fetch: { text in
+            LibrarySearchProvider.candidates(
+                from: (try? FoodRepository(context: context).search(text, limit: 30)) ?? [])
+        })
+        let search = MergedSearch(
+            providers: [library, OFFSearchProvider(client: foodLookup), YazioSearchProvider(lookup: yazio)],
+            clock: ContinuousClock())
+        search.setEnabled(.yazio, yazioSearchEnabled)
+        return search
+    }
+
+    /// Barcode lookup over Open Food Facts and, when the device setting allows it, YAZIO.
+    func makeBarcodeLookup() -> BarcodeLookup {
+        BarcodeLookup(off: foodLookup, yazio: yazioSearchEnabled ? yazio : nil)
     }
 
     /// Looks up one barcode on Open Food Facts. Offline devices get `.offline` without a request.
@@ -70,7 +102,7 @@ final class AppDependencies {
         }
     }
 
-    /// Runs one page of an online text search. Called only on explicit submit, never per keystroke.
+    /// Runs one page of an online text search.
     func search(text: String, page: Int) async -> SearchOutcome {
         guard isOnline else { return .offline }
         do {
@@ -109,14 +141,14 @@ extension LookupError {
         case .offline:
             return String(localized: "Sei offline. Riprova quando sei connesso.")
         case .timeout:
-            return String(localized: "Open Food Facts non ha risposto in tempo. Riprova tra poco.")
+            return String(localized: "Il servizio online non ha risposto in tempo. Riprova tra poco.")
         case .rateLimited(let retryAfter):
             let seconds = max(1, Int(retryAfter.components.seconds))
             return String(localized: "Troppe ricerche in poco tempo. Riprova tra \(seconds) secondi.")
         case .server(let code):
-            return String(localized: "Open Food Facts non è disponibile (errore \(code)). Riprova più tardi.")
+            return String(localized: "Il servizio online non risponde (errore \(code)). Riprova più tardi.")
         case .decoding:
-            return String(localized: "Risposta non valida da Open Food Facts. Riprova più tardi.")
+            return String(localized: "Risposta non valida dal servizio online. Riprova più tardi.")
         case .invalidBarcode:
             return String(localized: "Codice a barre non valido.")
         }

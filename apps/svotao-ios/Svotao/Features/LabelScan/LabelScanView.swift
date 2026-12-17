@@ -91,6 +91,7 @@ struct LabelScanView: View {
 
     @State private var phase: Phase = .ready
     @State private var pickerItem: PhotosPickerItem?
+    @State private var feedback: InlineFeedback?
 
     private enum Phase: Equatable {
         case ready
@@ -115,13 +116,6 @@ struct LabelScanView: View {
             }
             VStack {
                 Spacer()
-                if case .unreadable(let message) = phase {
-                    Text(message)
-                        .multilineTextAlignment(.center)
-                        .padding()
-                        .background(.regularMaterial, in: .rect(cornerRadius: 12))
-                        .padding(.horizontal)
-                }
                 if phase == .reading {
                     ProgressView("Lettura in corso…")
                         .padding()
@@ -131,6 +125,7 @@ struct LabelScanView: View {
                     .padding()
             }
         }
+        .inlineFeedback($feedback)
         .navigationTitle("Scansiona etichetta")
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -163,12 +158,18 @@ struct LabelScanView: View {
             Button { Task { await capture() } } label: {
                 Label("Scatta", systemImage: "camera.circle.fill")
                     .labelStyle(.iconOnly)
-                    .font(.system(size: 56))
+                    .font(.largeTitle)
+                    .imageScale(.large)
             }
             .disabled(phase == .reading || (!cameraAvailable && !source.capturesAutomatically))
             .accessibilityLabel("Scatta foto")
             .accessibilityIdentifier("labelScan.capture")
         }
+    }
+
+    private func fail(_ message: String) {
+        phase = .unreadable(message)
+        feedback = InlineFeedback(message: message)
     }
 
     private func capture() async {
@@ -177,7 +178,7 @@ struct LabelScanView: View {
             let image = try await source.image()
             await read(image)
         } catch {
-            phase = .unreadable(String(localized: "Non riesco a leggere l'immagine. Riprova."))
+            fail(String(localized: "Non riesco a leggere l'immagine. Riprova."))
         }
     }
 
@@ -189,12 +190,12 @@ struct LabelScanView: View {
                   let uiImage = UIImage(data: data),
                   let cgImage = LabelImage.cgImage(from: uiImage)
             else {
-                phase = .unreadable(String(localized: "Immagine non leggibile. Scegline un'altra."))
+                fail(String(localized: "Immagine non leggibile. Scegline un'altra."))
                 return
             }
             await read(cgImage)
         } catch {
-            phase = .unreadable(String(localized: "Immagine non leggibile. Scegline un'altra."))
+            fail(String(localized: "Immagine non leggibile. Scegline un'altra."))
         }
     }
 
@@ -206,13 +207,13 @@ struct LabelScanView: View {
             let lines = try await LabelOCR.recognize(image)
             let parsed = LabelParser.parse(lines)
             if parsed.values.isEmpty {
-                phase = .unreadable(String(localized:
+                fail(String(localized:
                     "Non trovo una tabella nutrizionale. Inquadra la tabella con più luce e riprova."))
                 return
             }
             onRecognized(parsed, lines)
         } catch {
-            phase = .unreadable(String(localized: "Lettura non riuscita. Riprova."))
+            fail(String(localized: "Lettura non riuscita. Riprova."))
         }
     }
 }

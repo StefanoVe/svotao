@@ -18,17 +18,13 @@ struct TargetProposalCard: View {
     var body: some View {
         Group {
             if let proposal, let currentTargets, !hidden {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Obiettivo calorie suggerito")
-                        .font(.headline)
+                Section {
                     Text(message(for: proposal))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Text("Da \(currentTargets.kcal) a \(proposal.proposedKcal) kcal al giorno.")
                         .font(.subheadline.weight(.medium))
-                    if let error {
-                        Text(error).font(.footnote).foregroundStyle(.red)
-                    }
+                    FieldError(error)
                     HStack {
                         Button("Ignora", role: .cancel) { ignore() }
                             .buttonStyle(.bordered)
@@ -36,10 +32,9 @@ struct TargetProposalCard: View {
                         Button("Applica") { apply(proposal, from: currentTargets) }
                             .buttonStyle(.borderedProminent)
                     }
+                } header: {
+                    Text("Obiettivo calorie suggerito")
                 }
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.regularMaterial, in: .rect(cornerRadius: 16))
             }
         }
         .onAppear(perform: reload)
@@ -53,7 +48,7 @@ struct TargetProposalCard: View {
     private func message(for proposal: TargetProposal) -> String {
         let observed = String(format: "%+.2f", proposal.observedRateKgPerWeek)
         let goal = String(format: "%+.2f", proposal.goalRateKgPerWeek)
-        return String(localized: "Negli ultimi 21 giorni il peso cambia di \(observed) kg a settimana, l'obiettivo è \(goal) kg a settimana.")
+        return String(localized: "Negli ultimi 21 giorni: \(observed) kg a settimana, obiettivo \(goal) kg.")
     }
 
     /// Recomputes the proposal from the last 21 days of weights and the current TargetSet.

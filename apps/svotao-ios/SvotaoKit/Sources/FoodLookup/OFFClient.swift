@@ -6,6 +6,12 @@ public protocol FoodLookupClient: Sendable {
     func product(barcode: String) async throws(LookupError) -> RemoteProduct?
     /// Called only when the user submits a search, never per keystroke.
     func search(text: String, page: Int) async throws(LookupError) -> RemoteSearchPage
+    /// False when the client's own search budget is empty; a search is then skipped without a request.
+    func hasSearchBudget() async -> Bool
+}
+
+extension FoodLookupClient {
+    public func hasSearchBudget() async -> Bool { true }
 }
 
 public enum LookupError: Error, Equatable {
@@ -148,6 +154,8 @@ public final class OFFClient: FoodLookupClient {
         }
         return try parseSearch(primary, requestedPage: page)
     }
+
+    public func hasSearchBudget() async -> Bool { await searchBucket.hasToken() }
 
     // MARK: - Helpers
 

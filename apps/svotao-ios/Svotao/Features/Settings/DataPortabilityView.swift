@@ -12,7 +12,7 @@ struct DataPortabilityView: View {
     @State private var pendingImport: PendingImport?
     @State private var pendingSummary: ImportSummary?
     @State private var summary: ImportSummary?
-    @State private var errorText: String?
+    @State private var feedback: InlineFeedback?
     /// A backup opened from Files or AirDrop ("Apri con Svotao"); its preview opens on appear.
     var openedURL: URL? = nil
 
@@ -31,9 +31,12 @@ struct DataPortabilityView: View {
                     }
                 }
             } header: {
-                Text("Esporta")
+                HStack {
+                    Text("Esporta")
+                    InfoButton("Il file contiene diario, alimenti, ricette, obiettivi, acqua e pesi inseriti in Svotao. Le letture da Salute non sono incluse.")
+                }
             } footer: {
-                Text("Il file contiene diario, alimenti, ricette, obiettivi, acqua e pesi inseriti in Svotao. Le letture da Salute non sono incluse.")
+                Text("Diario, alimenti, ricette, obiettivi, acqua e pesi.")
             }
 
             Section {
@@ -41,7 +44,7 @@ struct DataPortabilityView: View {
             } header: {
                 Text("Importa")
             } footer: {
-                Text("Vedrai un'anteprima prima di confermare. Nessun dato esistente viene sovrascritto.")
+                Text("Nessun dato esistente viene sovrascritto.")
             }
         }
         .navigationTitle("Backup e dati")
@@ -53,7 +56,7 @@ struct DataPortabilityView: View {
             switch result {
             case .success(let urls):
                 if let url = urls.first { loadPreview(from: url) }
-            case .failure(let error): errorText = error.localizedDescription
+            case .failure(let error): feedback = InlineFeedback(message: error.localizedDescription)
             }
         }
         .sheet(item: $pendingImport, onDismiss: {
@@ -65,14 +68,7 @@ struct DataPortabilityView: View {
         .sheet(item: $summary) { summary in
             ImportSummarySheet(summary: summary)
         }
-        .alert("Operazione non riuscita", isPresented: Binding(
-            get: { errorText != nil },
-            set: { if !$0 { errorText = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(errorText ?? "")
-        }
+        .inlineFeedback($feedback)
     }
 
     // MARK: Export
@@ -86,7 +82,7 @@ struct DataPortabilityView: View {
             try data.write(to: url, options: .atomic)
             exportURL = url
         } catch {
-            errorText = describe(error)
+            feedback = InlineFeedback(message: describe(error))
         }
     }
 
@@ -110,7 +106,7 @@ struct DataPortabilityView: View {
             pendingImport = PendingImport(preview: ImportPreview(
                 fileName: url.lastPathComponent, plan: preview.plan))
         } catch {
-            errorText = describe(error)
+            feedback = InlineFeedback(message: describe(error))
         }
     }
 
@@ -124,7 +120,7 @@ struct DataPortabilityView: View {
                 fileName: record.fileName, counts: record.counts, skipped: record.skippedSummary)
             NotificationCenter.default.post(name: Self.habitsNeedRebuild, object: nil)
         } catch {
-            errorText = describe(error)
+            feedback = InlineFeedback(message: describe(error))
         }
         pendingImport = nil
     }
@@ -245,7 +241,7 @@ private struct ImportSummarySheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fine") { dismiss() }
+                    SvotaoButton(.close, role: .close) { dismiss() }
                 }
             }
         }

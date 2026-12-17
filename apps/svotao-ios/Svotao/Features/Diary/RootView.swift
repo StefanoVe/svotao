@@ -2,41 +2,28 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// Root navigation: Diario, Progressi, Aggiungi, Impostazioni (T017).
+/// Root navigation: Diario, Progressi, Impostazioni (T017, spec 002 T027).
 struct RootView: View {
     @Query private var profiles: [Profile]
     @State private var selection: Tab = .diary
-    @State private var showingAdd = false
     @State private var selectedDay = Day.today()
     @State private var pendingScan: ScanMode?
     @State private var openedBackup: OpenedBackup?
     @Environment(\.scenePhase) private var scenePhase
 
-    enum Tab: Hashable { case diary, progress, add, settings }
+    enum Tab: Hashable { case diary, progress, settings }
 
     var body: some View {
         TabView(selection: $selection) {
             NavigationStack { DiaryDayView(day: $selectedDay) }
-                .tabItem { Label("Diario", systemImage: "book") }
+                .tabItem { Label("Diario", systemImage: "book.fill") }
                 .tag(Tab.diary)
             NavigationStack { ProgressScreen() }
                 .tabItem { Label("Progressi", systemImage: "chart.xyaxis.line") }
                 .tag(Tab.progress)
-            Color.clear
-                .tabItem { Label("Aggiungi", systemImage: "plus.circle.fill") }
-                .tag(Tab.add)
             NavigationStack { SettingsView() }
-                .tabItem { Label("Impostazioni", systemImage: "gearshape") }
+                .tabItem { Label("Impostazioni", systemImage: "gearshape.fill") }
                 .tag(Tab.settings)
-        }
-        .onChange(of: selection) { old, new in
-            if new == .add {
-                selection = old
-                showingAdd = true
-            }
-        }
-        .sheet(isPresented: $showingAdd) {
-            AddEntrySheet(day: selectedDay)
         }
         // OpenScannerIntent stores the requested scanner; open it when the app becomes active.
         .onChange(of: scenePhase, initial: true) { _, phase in

@@ -25,17 +25,13 @@ struct WeightEntryView: View {
                             Text("kg").foregroundStyle(.secondary)
                         }
                     }
-                    if !kgIsValid {
-                        Text("Inserisci un valore tra 25 e 350 kg.")
-                            .font(.footnote)
-                            .foregroundStyle(.red)
-                    }
+                    FieldError(kgIsValid ? nil : "Inserisci un valore tra 25 e 350 kg.")
                     DatePicker("Giorno", selection: $day, in: ...Day.today(), displayedComponents: .date)
                 } footer: {
-                    Text("Una sola misura per giorno: salvarne un'altra sostituisce quella del giorno.")
+                    Text("Una misura per giorno: una nuova sostituisce quella del giorno.")
                 }
                 if let message {
-                    Section { Text(message).foregroundStyle(.red) }
+                    Section { FieldError(message) }
                 }
             }
             .navigationTitle("Registra peso")

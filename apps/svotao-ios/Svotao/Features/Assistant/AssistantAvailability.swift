@@ -48,5 +48,5 @@ enum AssistantAvailability: Equatable {
 
     /// Shown next to the explanation: the AI-free ways to log food (FR-022).
     static let alternatives = String(localized:
-        "Puoi comunque registrare il cibo con «Scansiona etichetta», «Scansiona codice a barre» o «Inserisci a mano».")
+        "Puoi comunque registrare con etichetta, codice a barre o a mano.")
 }

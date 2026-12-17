@@ -94,6 +94,10 @@ struct DiaryRepository {
             unit: unit, servingLabel: servingLabel, nutrientsSnapshot: snap, origin: origin,
             isEstimate: isEstimate)
         context.insert(entry)
+        // Library search sorts by `Food.lastUsedAt` (spec 002 R4). `copy` goes through here too.
+        if let food, food.lastUsedAt.map({ entry.loggedAt > $0 }) ?? true {
+            food.lastUsedAt = entry.loggedAt
+        }
         try context.save()
         DiaryEvents.didChange(entry: entry, kind: .created)
         return entry
@@ -158,18 +162,45 @@ struct FoodRepository {
     }
 
     /// Library search: favourites, then recents, then name matches (FR-013). Works offline.
+    /// Filtering and sorting run in the store (spec 002 R4). Bool is not sortable, so favourites
+    /// and the rest are fetched separately, each sorted by `lastUsedAt` (nil last), and joined.
     func search(_ text: String, limit: Int = 30) throws -> [Food] {
-        let all = try context.fetch(
-            FetchDescriptor<Food>(predicate: #Predicate { !$0.isArchived }))
+        guard limit > 0 else { return [] }
         let q = text.trimmingCharacters(in: .whitespaces)
-        let matches = q.isEmpty ? all : all.filter {
-            $0.name.localizedStandardContains(q) || ($0.brand?.localizedStandardContains(q) ?? false)
+        let favourites = try fetchFoods(matching: q, favourite: true, limit: limit)
+        let remaining = limit - favourites.count
+        guard remaining > 0 else { return favourites }
+        return favourites + (try fetchFoods(matching: q, favourite: false, limit: remaining))
+    }
+
+    private func fetchFoods(matching q: String, favourite: Bool, limit: Int) throws -> [Food] {
+        var descriptor: FetchDescriptor<Food>
+        if q.isEmpty {
+            descriptor = FetchDescriptor<Food>(predicate: #Predicate {
+                !$0.isArchived && $0.isFavorite == favourite
+            })
+        } else {
+            descriptor = FetchDescriptor<Food>(predicate: #Predicate {
+                !$0.isArchived && $0.isFavorite == favourite
+                    && ($0.name.localizedStandardContains(q)
+                        || ($0.brand?.localizedStandardContains(q) ?? false))
+            })
         }
-        func lastUsed(_ f: Food) -> Date { f.entries.map(\.loggedAt).max() ?? .distantPast }
-        return matches.sorted {
-            if $0.isFavorite != $1.isFavorite { return $0.isFavorite }
-            return lastUsed($0) > lastUsed($1)
-        }.prefix(limit).map { $0 }
+        descriptor.sortBy = [SortDescriptor(\.lastUsedAt, order: .reverse)]
+        descriptor.fetchLimit = limit
+        return try context.fetch(descriptor)
+    }
+
+    /// One-off backfill of `Food.lastUsedAt` from the newest entry of each food (spec 002 R4).
+    func backfillLastUsedAt() throws {
+        let foods = try context.fetch(FetchDescriptor<Food>(predicate: #Predicate { $0.lastUsedAt == nil }))
+        var changed = false
+        for food in foods {
+            guard let newest = food.entries.map(\.loggedAt).max() else { continue }
+            food.lastUsedAt = newest
+            changed = true
+        }
+        if changed { try context.save() }
     }
 
     /// Deletes a food, or archives it if it is referenced (data-model.md Relationships).
@@ -254,12 +285,13 @@ struct TargetRepository {
 }
 
 enum RepositoryError: LocalizedError {
-    case invalidQuantity, outOfRange
+    case invalidQuantity, outOfRange, incompleteProduct
 
     var errorDescription: String? {
         switch self {
         case .invalidQuantity: String(localized: "Quantità non valida.")
         case .outOfRange: String(localized: "Valore fuori dall'intervallo consentito.")
+        case .incompleteProduct: String(localized: "Il prodotto non ha tutti i valori obbligatori.")
         }
     }
 }

@@ -34,7 +34,7 @@ struct RecipeListView: View {
             }
             ForEach(recipes) { recipe in
                 NavigationLink {
-                    RecipeLogView(recipe: recipe, day: day, slot: slot, onDone: onDone)
+                    LogFoodScreen(subject: .recipe(recipe), day: day, slot: slot, origin: .manual, onLogged: onDone)
                 } label: {
                     HStack {
                         VStack(alignment: .leading) {
@@ -50,14 +50,14 @@ struct RecipeListView: View {
                     }
                 }
                 .swipeActions {
-                    Button("Modifica") { editing = recipe }.tint(.blue)
+                    Button("Modifica") { editing = recipe }
                 }
             }
         }
         .navigationTitle("Ricette")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { creating = true } label: { Image(systemName: "plus") }
+                SvotaoButton(.add) { creating = true }
                     .accessibilityLabel("Nuova ricetta")
             }
         }

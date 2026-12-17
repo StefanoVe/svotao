@@ -24,6 +24,12 @@ public actor TokenBucket {
         self.last = now()
     }
 
+    /// True when a token is available now. Does not take it.
+    public func hasToken() -> Bool {
+        refill()
+        return tokens >= 1
+    }
+
     /// Takes one token. Returns `nil` when the request is allowed, otherwise the time until one token is back.
     public func take() -> Duration? {
         refill()

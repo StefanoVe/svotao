@@ -10,6 +10,7 @@ struct DiaryDayView: View {
     @Query(sort: \TargetSet.effectiveFrom, order: .reverse) private var targets: [TargetSet]
     @State private var editing: DiaryEntry?
     @State private var addingSlot: MealSlot?
+    @State private var showingAddFood = false
 
     private var entries: [DiaryEntry] {
         let start = Day.start(of: day)
@@ -46,6 +47,7 @@ struct DiaryDayView: View {
                     Button { addingSlot = slot } label: {
                         Label("Aggiungi", systemImage: "plus")
                     }
+                    .accessibilityIdentifier("diary.addMeal.\(slot.rawValue)")
                     CopyMealButton(day: day, slot: slot)
                 } header: {
                     HStack {
@@ -59,6 +61,11 @@ struct DiaryDayView: View {
         }
         .navigationTitle(day.formatted(.dateTime.weekday(.wide).day().month()))
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                SvotaoButton(.add) { showingAddFood = true }
+                    .accessibilityLabel("Aggiungi alimento")
+                    .accessibilityIdentifier("diary.addFood")
+            }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { day = Day.adding(-1, to: day) } label: { Image(systemName: "chevron.left") }
                     .accessibilityLabel("Giorno precedente")
@@ -72,7 +79,8 @@ struct DiaryDayView: View {
             if start != new { day = start }
         }
         .sheet(item: $editing) { EntryEditView(entry: $0) }
-        .sheet(item: $addingSlot) { AddEntrySheet(day: day, slot: $0) }
+        .sheet(item: $addingSlot) { AddFoodSheet(day: day, slot: $0) }
+        .sheet(isPresented: $showingAddFood) { AddFoodSheet(day: day) }
     }
 }
 

@@ -1,9 +1,15 @@
 import Foundation
 import NutritionCore
 
-/// A product read from Open Food Facts, already mapped to Svotao's nutrition model.
+/// Which catalogue a product was read from.
+public enum ProductSource: String, Sendable, Codable {
+    case openFoodFacts, yazio
+}
+
+/// A product read from Open Food Facts or YAZIO, already mapped to Svotao's nutrition model.
 /// Nutrition values are per 100 g or per 100 ml (`basis`).
 public struct RemoteProduct: Sendable, Equatable {
+    /// Scanned or known barcode. `""` for a YAZIO product that was not found by barcode.
     public let barcode: String
     public let name: String
     public let brand: String?
@@ -12,12 +18,26 @@ public struct RemoteProduct: Sendable, Equatable {
     public let servingGrams: Double?
     public let basis: Basis
     public let nutrients: Nutrients
-    /// Required values (kcal, fat, carbs, protein) that OFF did not provide. They are 0 in `nutrients`.
+    /// Required values (kcal, fat, carbs, protein) that the source did not provide. They are 0 in `nutrients`.
     public let missingFields: Set<NutrientKey>
+    public let source: ProductSource
+    /// Another source that confirmed the same product, when known.
+    public let secondarySource: ProductSource?
+    /// The id in `source` (OFF: the barcode; YAZIO: `product_id`).
+    public let sourceProductId: String?
+    /// Named servings (`Serving.label`, `Serving.grams`), in base units.
+    public let servings: [Serving]
+    /// Nutrients on which the sources disagree. Filled by the merge step, empty for a single source.
+    public let conflicts: Set<NutrientKey>
+    /// EAN codes the source lists for this product (YAZIO detail `eans`). Empty when unknown.
+    public let eans: [String]
 
     public init(
         barcode: String, name: String, brand: String?, quantity: String?, servingSize: String?,
-        servingGrams: Double?, basis: Basis, nutrients: Nutrients, missingFields: Set<NutrientKey>
+        servingGrams: Double?, basis: Basis, nutrients: Nutrients, missingFields: Set<NutrientKey>,
+        source: ProductSource = .openFoodFacts, secondarySource: ProductSource? = nil,
+        sourceProductId: String? = nil, servings: [Serving] = [], conflicts: Set<NutrientKey> = [],
+        eans: [String] = []
     ) {
         self.barcode = barcode
         self.name = name
@@ -28,6 +48,12 @@ public struct RemoteProduct: Sendable, Equatable {
         self.basis = basis
         self.nutrients = nutrients
         self.missingFields = missingFields
+        self.source = source
+        self.secondarySource = secondarySource
+        self.sourceProductId = sourceProductId
+        self.servings = servings
+        self.conflicts = conflicts
+        self.eans = eans
     }
 }
 
@@ -218,8 +244,9 @@ struct OFFProduct: Decodable, Sendable {
             salt: per100("salt"))
 
         let name = productNameIT ?? productName ?? code ?? fallbackBarcode
+        let barcode = code ?? fallbackBarcode
         return RemoteProduct(
-            barcode: code ?? fallbackBarcode,
+            barcode: barcode,
             name: name,
             brand: brand,
             quantity: quantity,
@@ -227,7 +254,9 @@ struct OFFProduct: Decodable, Sendable {
             servingGrams: servingQuantity.flatMap { $0 > 0 ? $0 : nil },
             basis: OFFProduct.basis(nutritionDataPer: nutritionDataPer, quantity: quantity),
             nutrients: nutrients,
-            missingFields: missing)
+            missingFields: missing,
+            source: .openFoodFacts,
+            sourceProductId: barcode)
     }
 
     /// `per100ml` when `nutrition_data_per` or `quantity` names a liquid unit (ml, cl, l), otherwise `per100g`.

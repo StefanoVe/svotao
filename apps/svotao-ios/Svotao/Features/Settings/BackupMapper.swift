@@ -90,7 +90,9 @@ enum BackupMapper {
             id: f.id, createdAt: f.createdAt, updatedAt: f.updatedAt, name: f.name, brand: f.brand,
             barcode: f.barcode, basis: f.basisRaw, nutrients: f.nutrients, servings: f.servings,
             source: f.sourceRaw, offLastFetched: f.offLastFetched, isFavorite: f.isFavorite,
-            isArchived: f.isArchived, consistencyWarning: f.consistencyWarning)
+            isArchived: f.isArchived, consistencyWarning: f.consistencyWarning,
+            secondarySource: f.secondarySourceRaw, sourceProductId: f.sourceProductId,
+            sourceFetchedAt: f.sourceFetchedAt, lastUsedAt: f.lastUsedAt)
     }
 
     private static func recipeDTO(_ r: Recipe) -> RecipeDTO {
@@ -260,6 +262,8 @@ enum BackupMapper {
             recipes[recipe.id] = recipe
         }
 
+        // Newest loggedAt per imported food, used to backfill lastUsedAt when the file has none.
+        var newestLogByFood: [UUID: Date] = [:]
         for dto in plan.diaryEntries {
             guard let day = day(from: dto.day), let slot = MealSlot(rawValue: dto.mealSlot),
                 let unit = QuantityUnit(rawValue: dto.unit), let origin = EntryOrigin(rawValue: dto.origin),
@@ -283,6 +287,17 @@ enum BackupMapper {
             entry.loggedAt = dto.loggedAt
             entry.healthKitSyncVersion = dto.healthKitSyncVersion
             context.insert(entry)
+            if let foodRef {
+                newestLogByFood[foodRef.id] = max(newestLogByFood[foodRef.id] ?? .distantPast, dto.loggedAt)
+            }
+        }
+
+        // Backfill lastUsedAt for imported foods that have none (contracts/export-format-amendment.md).
+        // Done here, in the same context, instead of FoodRepository.backfillLastUsedAt(): that method
+        // saves its own context, which would commit before the single save() of this import.
+        for dto in plan.foods where dto.lastUsedAt == nil {
+            guard let food = foods[dto.id], food.lastUsedAt == nil else { continue }
+            food.lastUsedAt = newestLogByFood[food.id]
         }
 
         for dto in plan.waterLogs {
@@ -401,6 +416,10 @@ enum BackupMapper {
         food.offLastFetched = dto.offLastFetched
         food.isFavorite = dto.isFavorite
         food.isArchived = dto.isArchived
+        food.secondarySourceRaw = dto.secondarySource
+        food.sourceProductId = dto.sourceProductId
+        food.sourceFetchedAt = dto.sourceFetchedAt
+        food.lastUsedAt = dto.lastUsedAt
         return food
     }
 

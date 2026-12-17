@@ -15,7 +15,7 @@ struct HealthSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Collega ad Salute", isOn: Binding(get: { enabled }, set: setEnabled))
+                Toggle("Collega a Salute", isOn: Binding(get: { enabled }, set: setEnabled))
                     .disabled(profile == nil || busy || !HealthService.shared.isAvailable)
                 Toggle("Usa calorie attive", isOn: Binding(
                     get: { profile?.useActiveEnergy ?? false },

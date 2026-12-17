@@ -336,3 +336,43 @@ private func totalRecords(_ backup: SvotaoBackup) -> Int {
     #expect(plan.skipped.isEmpty)
     #expect(plan.insertCount == 8)
 }
+
+// MARK: - Food fields added in 002 (export-format-amendment)
+
+@Test func foodWithMergedSourceFieldsRoundTrips() throws {
+    var backup = SyntheticBackup.make()
+    backup.foods[0].source = "yazio"
+    backup.foods[0].secondarySource = "yazio"
+    backup.foods[0].sourceProductId = "fd2a18dd-dd38-4f77-a771-41abc6e5f397"
+    backup.foods[0].sourceFetchedAt = SyntheticBackup.now
+    backup.foods[0].lastUsedAt = SyntheticBackup.now.addingTimeInterval(-3_600)
+
+    let data = try SvotaoBackupCodec.encode(backup)
+    let decoded = try SvotaoBackupCodec.decode(data)
+
+    let food = try #require(decoded.foods.first)
+    #expect(food.source == "yazio")
+    #expect(food.secondarySource == "yazio")
+    #expect(food.sourceProductId == "fd2a18dd-dd38-4f77-a771-41abc6e5f397")
+    #expect(food.sourceFetchedAt == SyntheticBackup.now)
+    #expect(food.lastUsedAt == SyntheticBackup.now.addingTimeInterval(-3_600))
+    #expect(decoded == backup)
+    #expect(decoded.schemaVersion == 1)
+}
+
+@Test func backupBeforeSchemaAdditionsImportsWithNilNewFields() throws {
+    let url = try #require(
+        Bundle.module.url(forResource: "sample-v1", withExtension: "svotao", subdirectory: "backup"))
+    let backup = try SvotaoBackupCodec.decode(try Data(contentsOf: url))
+
+    #expect(!backup.foods.isEmpty)
+    for food in backup.foods {
+        #expect(food.secondarySource == nil)
+        #expect(food.sourceProductId == nil)
+        #expect(food.sourceFetchedAt == nil)
+        #expect(food.lastUsedAt == nil)
+    }
+
+    let plan = MergePlanner.plan(backup: backup, existing: ImportStoreSnapshot())
+    #expect(plan.skipped.isEmpty)
+}

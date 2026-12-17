@@ -20,7 +20,7 @@ struct RecipeEditorView: View {
     @State private var cookedText: String
     @State private var drafts: [IngredientDraft]
     @State private var addingIngredient = false
-    @State private var error: String?
+    @State private var feedback: InlineFeedback?
 
     init(recipe: Recipe?) {
         self.recipe = recipe
@@ -59,34 +59,38 @@ struct RecipeEditorView: View {
                 Stepper("Porzioni: \(servings)", value: $servings, in: 1...99)
                 TextField("Peso cotto in g (facoltativo)", text: $cookedText)
                     .keyboardType(.decimalPad)
+                FieldError(cookedValid ? nil : "Inserisci un peso maggiore di zero.")
             }
             Section {
                 ForEach($drafts) { $draft in
-                    HStack {
-                        Text(draft.food.name)
-                        Spacer()
-                        TextField("g", value: $draft.grams, format: .number)
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 90)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(draft.food.name)
+                            Spacer()
+                            TextField("g", value: $draft.grams, format: .number)
+                                .keyboardType(.decimalPad)
+                                .multilineTextAlignment(.trailing)
+                                .frame(minWidth: 60, maxWidth: 140)
+                        }
+                        FieldError(draft.grams > 0 ? nil : "Inserisci un valore maggiore di zero.")
                     }
                 }
                 .onDelete { drafts.remove(atOffsets: $0) }
                 Button { addingIngredient = true } label: {
-                    Label("Aggiungi ingrediente", systemImage: "plus")
+                    Label(SvotaoAction.add)
                 }
             } header: {
                 Text("Ingredienti")
             } footer: {
-                Text("Almeno un ingrediente, con grammi maggiori di zero.")
+                Text("Almeno un ingrediente con grammi maggiori di zero.")
             }
             if !drafts.isEmpty {
                 Section("Per porzione") { NutrientSummary(nutrients: previewPerServing) }
             }
-            if let error { Text(error).foregroundStyle(.red) }
         }
         .navigationTitle(recipe == nil ? "Nuova ricetta" : "Modifica ricetta")
         .navigationBarTitleDisplayMode(.inline)
+        .inlineFeedback($feedback)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
@@ -131,7 +135,7 @@ struct RecipeEditorView: View {
             try context.save()
             dismiss()
         } catch {
-            self.error = error.localizedDescription
+            feedback = InlineFeedback(message: error.localizedDescription)
         }
     }
 }
@@ -174,7 +178,9 @@ private struct IngredientPicker: View {
         .navigationTitle("Ingrediente")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Chiudi") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) {
+                SvotaoButton(.close, role: .close) { dismiss() }
+            }
         }
     }
 }

@@ -8,6 +8,8 @@ struct DebugMenuView: View {
     @Environment(\.modelContext) private var context
     @State private var days = 14
     @State private var message: String?
+    @State private var simulatedCode = ""
+    @State private var showingSimulatedScan = false
 
     var body: some View {
         Form {
@@ -16,11 +18,37 @@ struct DebugMenuView: View {
                 Button("Genera storico demo") { seed() }
             }
             Section {
+                TextField("Codice a barre", text: $simulatedCode)
+                    .keyboardType(.numberPad)
+                Button("Simula codice a barre") { showingSimulatedScan = true }
+                    .disabled(trimmedSimulatedCode.isEmpty)
+            } header: {
+                Text("Simula codice a barre")
+            } footer: {
+                Text("Esegue lo stesso flusso di una scansione: libreria, fonti online, poi registrazione.")
+            }
+            Section {
                 Button("Cancella archivio", role: .destructive) { erase() }
             }
             if let message { Text(message).font(.footnote) }
         }
         .navigationTitle("Debug")
+        .navigationDestination(isPresented: $showingSimulatedScan) {
+            BarcodeResultView(
+                code: trimmedSimulatedCode, day: Day.today(), slot: slotNow,
+                onDone: { showingSimulatedScan = false })
+        }
+    }
+
+    private var trimmedSimulatedCode: String {
+        simulatedCode.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Same meal default as the scanner sheet in `RootView`.
+    private var slotNow: MealSlot {
+        MealSlot.defaultSlot(
+            minuteOfDay: Calendar.current.component(.hour, from: .now) * 60
+                + Calendar.current.component(.minute, from: .now))
     }
 
     /// Seeds a repeating pattern: same breakfast on weekdays ~07:45, lunch ~13:30, dinner ~20:00,

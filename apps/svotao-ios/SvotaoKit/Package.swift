@@ -24,7 +24,7 @@ let package = Package(
             resources: [.copy("../Fixtures/labels")]),
         .testTarget(
             name: "FoodLookupTests", dependencies: ["FoodLookup"],
-            resources: [.copy("../Fixtures/off")]),
+            resources: [.copy("../Fixtures/off"), .copy("../Fixtures/yazio-api")]),
         .testTarget(name: "HabitsTests", dependencies: ["Habits"]),
         .testTarget(
             name: "PortabilityTests", dependencies: ["Portability"],

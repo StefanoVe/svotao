@@ -85,6 +85,8 @@ enum TargetSource: String, Codable, CaseIterable { case computed, manual, adapti
 /// data-model.md `Food.source`.
 enum FoodSource: String, Codable, CaseIterable {
     case openFoodFacts, labelScan, manual, aiEstimate, yazioImport, backupImport
+    /// Picked from the YAZIO catalogue (spec 002 FR-012). Not the same as `yazioImport`.
+    case yazio
 }
 
 /// data-model.md `Food`. Nutrition is per 100 g/ml (`basis`).
@@ -101,6 +103,10 @@ final class Food {
     var servings: [Serving]          // Food.servings: grams > 0
     var sourceRaw: String            // Food.source
     var offLastFetched: Date?        // Food.offLastFetched: set when source == openFoodFacts
+    var secondarySourceRaw: String?  // Food.secondarySourceRaw: set after a merged lookup (spec 002 FR-012d)
+    var sourceProductId: String? = nil  // Food.sourceProductId: YAZIO product_id or OFF barcode
+    var sourceFetchedAt: Date? = nil    // Food.sourceFetchedAt: when values were last taken from the source
+    var lastUsedAt: Date? = nil         // Food.lastUsedAt: set on every log or copy; library search sorts by it
     var isFavorite: Bool             // Food.isFavorite
     var isArchived: Bool             // Food.isArchived
     var consistencyWarning: Bool     // Food.nutrients validation result (FR-008)
@@ -133,6 +139,7 @@ final class Food {
         set { basisRaw = newValue.rawValue }
     }
     var source: FoodSource { FoodSource(rawValue: sourceRaw) ?? .manual }
+    var secondarySource: FoodSource? { secondarySourceRaw.flatMap { FoodSource(rawValue: $0) } }
 }
 
 /// data-model.md `Recipe.ingredients` element.

@@ -34,7 +34,7 @@ struct AssistantView: View {
     @State private var question = ""
     @State private var answer: String?
     @State private var busy = false
-    @State private var message: String?
+    @State private var feedback: InlineFeedback?
     @State private var subFlow: SubFlow?
 
     private static let qaInstructions = """
@@ -81,22 +81,23 @@ struct AssistantView: View {
                     .disabled(!isAvailable || !diaryQuestionsOn)
             }
 
-            if let message {
-                Section { Text(message).foregroundStyle(.red) }
-            }
         }
         .navigationTitle("Descrivi il pasto")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Chiudi") { onDone() } }
+            ToolbarItem(placement: .cancellationAction) {
+                SvotaoButton(.close, role: .close) { onDone() }
+            }
         }
+        .inlineFeedback($feedback)
         .onAppear { availability = .current() }
         .sheet(item: $subFlow) { flow in
-            NavigationStack {
-                switch flow.kind {
-                case .search:
-                    FoodSearchView(day: day, slot: flow.slot, onDone: { finish(flow) })
-                case .create:
+            switch flow.kind {
+            case .search:
+                // AddFoodSheet brings its own navigation stack.
+                AddFoodSheet(day: day, slot: flow.slot, onLogged: { finish(flow) })
+            case .create:
+                NavigationStack {
                     FoodFormView(mode: .createAndLog(day: day, slot: flow.slot), onDone: { finish(flow) })
                 }
             }
@@ -138,10 +139,15 @@ struct AssistantView: View {
             } footer: {
                 let unmatched = proposals.count - matchedCount
                 if unmatched > 0 {
-                    Text(unmatched == 1
-                        ? "1 alimento non trovato nella libreria non verrà registrato: usa «Cerca» o «Crea»."
-                        : "\(unmatched) alimenti non trovati nella libreria non verranno registrati: usa «Cerca» o «Crea».")
-                        .foregroundStyle(.orange)
+                    Label {
+                        Text(unmatched == 1
+                            ? "1 alimento non trovato non verrà registrato."
+                            : "\(unmatched) alimenti non trovati non verranno registrati.")
+                            .foregroundStyle(.primary)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle")
+                            .foregroundStyle(Color("Warning"))
+                    }
                 }
             }
         }
@@ -173,15 +179,17 @@ struct AssistantView: View {
         let text = inputText.trimmedText
         guard !text.isEmpty else { return }
         busy = true
-        message = nil
+        feedback = nil
         Task {
             defer { busy = false }
             do {
                 let draft = try await MealDraftParser().parse(text)
                 proposals = try MealDraftResolver(context: context).resolve(draft, defaultSlot: defaultSlot)
-                if proposals.isEmpty { message = "Non ho trovato alimenti nel testo." }
+                if proposals.isEmpty {
+                    feedback = InlineFeedback(message: "Non ho trovato alimenti nel testo.", kind: .info)
+                }
             } catch {
-                message = "Analisi non riuscita: \(error.localizedDescription)"
+                feedback = InlineFeedback(message: "Analisi non riuscita: \(error.localizedDescription)")
             }
         }
     }
@@ -192,7 +200,7 @@ struct AssistantView: View {
             try MealDraftResolver(context: context).logAll(proposals, day: day)
             onDone()
         } catch {
-            message = error.localizedDescription
+            feedback = InlineFeedback(message: error.localizedDescription)
         }
     }
 
@@ -200,7 +208,7 @@ struct AssistantView: View {
         let q = question.trimmedText
         guard !q.isEmpty else { return }
         busy = true
-        message = nil
+        feedback = nil
         Task {
             defer { busy = false }
             do {
@@ -208,7 +216,7 @@ struct AssistantView: View {
                 let response = try await session.respond(to: Prompt(q))
                 answer = response.content
             } catch {
-                message = "Domanda non riuscita: \(error.localizedDescription)"
+                feedback = InlineFeedback(message: "Domanda non riuscita: \(error.localizedDescription)")
             }
         }
     }
@@ -244,7 +252,7 @@ struct AssistantView: View {
         do {
             proposals = try proposals.map { try resolver.rematch($0, defaultSlot: $0.slot) }
         } catch {
-            message = error.localizedDescription
+            feedback = InlineFeedback(message: error.localizedDescription)
         }
     }
 }
@@ -263,7 +271,9 @@ private struct ProposalRow: View {
                     .font(.headline)
                 Spacer()
                 if proposal.isEstimate {
-                    Text("stima").font(.caption).foregroundStyle(.orange)
+                    Label("stima", systemImage: "questionmark.circle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
 

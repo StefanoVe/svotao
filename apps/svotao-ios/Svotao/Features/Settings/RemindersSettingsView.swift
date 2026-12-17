@@ -40,8 +40,14 @@ private struct RemindersForm: View {
         Form {
             if !isAllowed {
                 Section {
-                    Text("Le notifiche sono disattivate per Svotao. Attivale per ricevere i promemoria.")
-                        .font(.footnote)
+                    Label {
+                        Text("Le notifiche sono disattivate per Svotao.")
+                            .foregroundStyle(.primary)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle")
+                            .foregroundStyle(Color("Warning"))
+                    }
+                    .font(.footnote)
                     Button("Consenti notifiche") {
                         Task {
                             _ = await ReminderScheduler.requestPermission()
@@ -57,8 +63,13 @@ private struct RemindersForm: View {
                     .onChange(of: settings.mealRemindersEnabled) { _, on in enableIfNeeded(on) }
                 Toggle("Promemoria acqua", isOn: $settings.waterRemindersEnabled)
                     .onChange(of: settings.waterRemindersEnabled) { _, on in enableIfNeeded(on) }
+            } header: {
+                HStack {
+                    Text("Pasti e acqua")
+                    InfoButton("I pasti usano l'orario in cui di solito li registri. Un promemoria non arriva se il pasto è già registrato.")
+                }
             } footer: {
-                Text("I pasti usano l'orario in cui di solito li registri. Un promemoria non arriva se il pasto è già registrato.")
+                Text("Non arriva se il pasto è già registrato.")
             }
 
             Section {

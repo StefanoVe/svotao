@@ -2,6 +2,9 @@ import SwiftUI
 
 /// Settings root. RootView wraps it in a NavigationStack.
 struct SettingsView: View {
+    @AppStorage("search.yazioEnabled", store: UserDefaults(suiteName: PersistenceController.appGroupIdentifier))
+    private var yazioEnabled = true
+
     var body: some View {
         List {
             Section {
@@ -42,8 +45,11 @@ struct SettingsView: View {
                     Label("Cancella tutti i dati", systemImage: "trash")
                         .foregroundStyle(.red)
                 }
+                Toggle("Cerca anche su YAZIO", isOn: $yazioEnabled)
             } header: {
                 Text("I tuoi dati")
+            } footer: {
+                Text("Fonte non ufficiale. Riceve solo il testo cercato o il codice a barre.")
             }
 
             Section {

@@ -42,17 +42,28 @@ struct NutrientDraft: Equatable {
     /// Form-level validation (data-model.md `Food.name` non-empty, `Food.barcode` 8–14 digits,
     /// `Food.nutrients` rules). Returns blocking errors; the consistency warning is separate.
     func blockingErrors() -> [String] {
-        var errors: [String] = []
-        if name.trimmingCharacters(in: .whitespaces).isEmpty { errors.append(String(localized: "Il nome è obbligatorio.")) }
+        let errors = fieldErrors()
+        return [errors.name, errors.barcode, errors.nutrients].compactMap { $0 }
+    }
+
+    /// The same blocking errors, grouped by the field they belong to, so each one can be shown
+    /// under its field (audit A-12).
+    func fieldErrors() -> DraftFieldErrors {
+        var errors = DraftFieldErrors()
+        if name.trimmingCharacters(in: .whitespaces).isEmpty {
+            errors.name = String(localized: "Il nome è obbligatorio.")
+        }
         if let b = trimmedBarcode, !(8...14).contains(b.count) {
-            errors.append(String(localized: "Il codice a barre deve avere da 8 a 14 cifre."))
+            errors.barcode = String(localized: "Il codice a barre deve avere da 8 a 14 cifre.")
         }
         guard let n = nutrients else {
-            errors.append(String(localized: "Servono almeno energia, grassi, carboidrati e proteine."))
+            errors.nutrients = String(localized: "Servono almeno energia, grassi, carboidrati e proteine.")
             return errors
         }
         let result = NutrientValidation.validate(n, basis: basis)
-        if !result.errors.isEmpty { errors.append(String(localized: "Alcuni valori non sono plausibili.")) }
+        if !result.errors.isEmpty {
+            errors.nutrients = String(localized: "Alcuni valori non sono plausibili.")
+        }
         return errors
     }
 
@@ -63,9 +74,18 @@ struct NutrientDraft: Equatable {
     }
 }
 
+/// Blocking errors grouped by field. Each message is shown under the field it belongs to.
+struct DraftFieldErrors: Equatable {
+    var name: String?
+    var barcode: String?
+    /// Missing or implausible nutrient values (shown under the nutrient section).
+    var nutrients: String?
+}
+
 /// The nutrient fields, with highlighted ones marked (used by manual entry and label review).
 struct NutrientFields: View {
     @Binding var draft: NutrientDraft
+    var errors = DraftFieldErrors()
 
     var body: some View {
         Section {
@@ -86,10 +106,17 @@ struct NutrientFields: View {
         } header: {
             Text("Valori nutrizionali")
         } footer: {
-            if draft.consistencyWarning {
-                Label("L'energia non torna con i macronutrienti (oltre il 15%). Controlla i valori.",
-                      systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
+            VStack(alignment: .leading, spacing: 6) {
+                FieldError(errors.nutrients)
+                if draft.consistencyWarning {
+                    Label {
+                        Text("L'energia non torna con i macronutrienti (oltre il 15%). Controlla i valori.")
+                            .foregroundStyle(.primary)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle")
+                            .foregroundStyle(Color("Warning"))
+                    }
+                }
             }
         }
         Section("Porzione") {
@@ -108,8 +135,8 @@ struct NutrientFields: View {
             HStack {
                 Text(title)
                 if draft.highlighted.contains(key) {
-                    Image(systemName: "exclamationmark.circle.fill")
-                        .foregroundStyle(.orange)
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(Color("Warning"))
                         .accessibilityLabel("Da controllare")
                 }
             }
@@ -132,26 +159,31 @@ struct FoodFormView: View {
 
     let mode: Mode
     var onDone: () -> Void
+    /// Barcode pre-filled for a new food (the code from a scan that found nothing).
+    var barcode: String? = nil
     @Environment(\.modelContext) private var context
     @State private var draft = NutrientDraft()
     @State private var quantity: Double = 100
-    @State private var errors: [String] = []
+    @State private var fieldErrors = DraftFieldErrors()
+    @State private var feedback: InlineFeedback?
 
     var body: some View {
         Form {
             Section("Alimento") {
                 TextField("Nome", text: $draft.name)
+                FieldError(fieldErrors.name)
                 TextField("Marca (facoltativa)", text: $draft.brand)
                 TextField("Codice a barre (facoltativo)", text: $draft.barcode).keyboardType(.numberPad)
+                FieldError(fieldErrors.barcode)
             }
-            NutrientFields(draft: $draft)
+            NutrientFields(draft: $draft, errors: fieldErrors)
             if case .createAndLog = mode {
                 Section("Quantità mangiata") {
                     TextField("Quantità", value: $quantity, format: .number).keyboardType(.decimalPad)
                 }
             }
-            ForEach(errors, id: \.self) { Text($0).foregroundStyle(.red) }
         }
+        .inlineFeedback($feedback)
         .navigationTitle("Alimento")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) { Button("Salva", action: save) }
@@ -160,7 +192,10 @@ struct FoodFormView: View {
     }
 
     private func load() {
-        guard case .edit(let food) = mode else { return }
+        guard case .edit(let food) = mode else {
+            if let barcode, draft.barcode.isEmpty { draft.barcode = barcode }
+            return
+        }
         let n = food.nutrients
         draft = NutrientDraft(
             name: food.name, brand: food.brand ?? "", barcode: food.barcode ?? "", basis: food.basis,
@@ -170,8 +205,8 @@ struct FoodFormView: View {
     }
 
     private func save() {
-        errors = draft.blockingErrors()
-        guard errors.isEmpty, let nutrients = draft.nutrients else { return }
+        fieldErrors = draft.fieldErrors()
+        guard fieldErrors == DraftFieldErrors(), let nutrients = draft.nutrients else { return }
         do {
             switch mode {
             case .edit(let food):
@@ -192,7 +227,7 @@ struct FoodFormView: View {
             }
             onDone()
         } catch {
-            errors = [error.localizedDescription]
+            feedback = InlineFeedback(message: error.localizedDescription)
         }
     }
 }

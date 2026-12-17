@@ -7,7 +7,7 @@ struct RecurringMealList: View {
     @Query(sort: \RecurringMeal.name) private var meals: [RecurringMeal]
     @State private var editing: RecurringMeal?
     @State private var creating = false
-    @State private var error: String?
+    @State private var feedback: InlineFeedback?
 
     var body: some View {
         List {
@@ -39,18 +39,18 @@ struct RecurringMealList: View {
                     .labelsHidden()
                 }
                 .swipeActions {
-                    Button("Elimina", role: .destructive) {
+                    SvotaoButton(.delete, role: .destructive) {
                         context.delete(meal)
                         save()
                     }
                 }
             }
-            if let error { Text(error).foregroundStyle(.red) }
         }
+        .inlineFeedback($feedback)
         .navigationTitle("Pasti ricorrenti")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { creating = true } label: { Image(systemName: "plus") }
+                SvotaoButton(.add) { creating = true }
                     .accessibilityLabel("Nuovo pasto ricorrente")
             }
         }
@@ -66,7 +66,7 @@ struct RecurringMealList: View {
         do {
             try context.save()
         } catch {
-            self.error = error.localizedDescription
+            feedback = InlineFeedback(message: "Salvataggio non riuscito: \(error.localizedDescription)")
         }
     }
 }

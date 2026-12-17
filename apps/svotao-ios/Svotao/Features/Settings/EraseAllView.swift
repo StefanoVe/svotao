@@ -16,8 +16,7 @@ struct EraseAllView: View {
     @State private var askingFirst = false
     @State private var askingSecond = false
     @State private var isErasing = false
-    @State private var erased = false
-    @State private var errorText: String?
+    @State private var feedback: InlineFeedback?
 
     init(eraseHealthData: (() async -> Void)? = nil) {
         self.eraseHealthData = eraseHealthData
@@ -28,9 +27,6 @@ struct EraseAllView: View {
     var body: some View {
         Form {
             Section {
-                if erased {
-                    Label("Tutti i dati sono stati cancellati.", systemImage: "checkmark.circle")
-                }
                 Button("Cancella tutti i dati…", role: .destructive) {
                     askingFirst = true
                 }
@@ -39,6 +35,7 @@ struct EraseAllView: View {
                 Text("Elimina diario, alimenti, ricette, obiettivi, pesi, promemoria e impostazioni, comprese le copie non esportate. Non si può annullare. I dati di altre app in Salute non vengono toccati.")
             }
         }
+        .inlineFeedback($feedback)
         .navigationTitle("Cancella dati")
         .alert("Cancellare tutti i dati?", isPresented: $askingFirst) {
             Button("Annulla", role: .cancel) {}
@@ -62,14 +59,6 @@ struct EraseAllView: View {
                 ? "Svotao cancella anche le calorie e i pesi che ha scritto in Salute. I dati di altre app non vengono toccati."
                 : "Questa azione non si può annullare.")
         }
-        .alert("Operazione non riuscita", isPresented: Binding(
-            get: { errorText != nil },
-            set: { if !$0 { errorText = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(errorText ?? "")
-        }
     }
 
     /// Two alerts presented one after the other need a short pause, or SwiftUI drops the second.
@@ -89,9 +78,9 @@ struct EraseAllView: View {
                     await eraseHealthData()
                 }
                 try wipe()
-                erased = true
+                feedback = InlineFeedback(message: "Tutti i dati sono stati cancellati.", kind: .info)
             } catch {
-                errorText = error.localizedDescription
+                feedback = InlineFeedback(message: "Operazione non riuscita: \(error.localizedDescription)")
             }
         }
     }

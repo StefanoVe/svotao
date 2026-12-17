@@ -144,12 +144,22 @@ public struct FoodDTO: Codable, Sendable, Equatable {
     public var isFavorite: Bool
     public var isArchived: Bool
     public var consistencyWarning: Bool
+    /// Added in 002 (optional, so older files decode with `nil`). `yazio` when a merged barcode lookup used both sources.
+    public var secondarySource: String?
+    /// YAZIO `product_id`, or the OFF barcode.
+    public var sourceProductId: String?
+    /// When the values were last taken from the source.
+    public var sourceFetchedAt: Date?
+    /// When the food was last logged.
+    public var lastUsedAt: Date?
 
     public init(
         id: UUID, createdAt: Date, updatedAt: Date, name: String, brand: String? = nil,
         barcode: String? = nil, basis: String, nutrients: Nutrients, servings: [Serving] = [],
         source: String, offLastFetched: Date? = nil, isFavorite: Bool = false,
-        isArchived: Bool = false, consistencyWarning: Bool = false
+        isArchived: Bool = false, consistencyWarning: Bool = false,
+        secondarySource: String? = nil, sourceProductId: String? = nil,
+        sourceFetchedAt: Date? = nil, lastUsedAt: Date? = nil
     ) {
         self.id = id
         self.createdAt = createdAt
@@ -165,7 +175,13 @@ public struct FoodDTO: Codable, Sendable, Equatable {
         self.isFavorite = isFavorite
         self.isArchived = isArchived
         self.consistencyWarning = consistencyWarning
+        self.secondarySource = secondarySource
+        self.sourceProductId = sourceProductId
+        self.sourceFetchedAt = sourceFetchedAt
+        self.lastUsedAt = lastUsedAt
     }
+
+    // Synthesized Codable decodes the optional fields with decodeIfPresent, so files from before 002 import with nil.
 }
 
 /// One ingredient of a recipe (`{ food, grams }`).

@@ -14,7 +14,7 @@ struct LabelReviewView: View {
     var onSave: (NutrientDraft) -> Void
 
     @State private var draft: NutrientDraft
-    @State private var errors: [String] = []
+    @State private var fieldErrors = DraftFieldErrors()
 
     init(
         parsed: ParsedLabel, ocrLines: [OCRLine], prefilledBarcode: String?,
@@ -55,11 +55,12 @@ struct LabelReviewView: View {
             Section("Alimento") {
                 TextField("Nome", text: $draft.name)
                     .accessibilityIdentifier("labelReview.name")
+                FieldError(fieldErrors.name)
                 TextField("Codice a barre (facoltativo)", text: $draft.barcode)
                     .keyboardType(.numberPad)
+                FieldError(fieldErrors.barcode)
             }
-            NutrientFields(draft: $draft)
-            ForEach(errors, id: \.self) { Text($0).foregroundStyle(.red) }
+            NutrientFields(draft: $draft, errors: fieldErrors)
         }
         .navigationTitle("Controlla etichetta")
         .navigationBarTitleDisplayMode(.inline)
@@ -81,8 +82,8 @@ struct LabelReviewView: View {
     }
 
     private func save() {
-        errors = draft.blockingErrors()
-        guard errors.isEmpty else { return }
+        fieldErrors = draft.fieldErrors()
+        guard fieldErrors == DraftFieldErrors() else { return }
         onSave(draft)
     }
 }

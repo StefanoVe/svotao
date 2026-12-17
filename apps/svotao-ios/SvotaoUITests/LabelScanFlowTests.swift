@@ -14,8 +14,10 @@ final class LabelScanFlowTests: XCTestCase {
         app.launchArguments += ["-uiTesting", "-uiTestLabelImage", "label-sample"]
         app.launch()
 
-        // Aggiungi → Scansiona etichetta (the bundled image is read without a tap).
-        app.tabBars.buttons["Aggiungi"].tap()
+        // Diary toolbar "+" → Scansiona etichetta (the bundled image is read without a tap).
+        let addButton = app.buttons["diary.addFood"]
+        XCTAssertTrue(addButton.waitForExistence(timeout: 5))
+        addButton.tap()
         let scanEntry = app.buttons["Scansiona etichetta"]
         XCTAssertTrue(scanEntry.waitForExistence(timeout: 10))
         scanEntry.tap()

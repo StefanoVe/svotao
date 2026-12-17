@@ -1,0 +1,5351 @@
+openapi: "3.0.3"
+info:
+  title: "YAZIO private API (reconstructed)"
+  version: "v22 (app 26.50.1)"
+  description: "Reconstructed by static analysis of the iOS app binary (Kotlin/Native Ktor client and Swift YazioApiKit). Not an official specification. Paths and methods marked x-confidence: observed come from literal arrays and HttpMethod field reads in the same function; inferred ones use placeholders or segment order deduced from literals. Response bodies were not recovered. x-candidate-schemas lists DTOs whose serializer sits near the call site; the link is unverified."
+servers:
+  - url: "https://yzapi.yazio.com/v22"
+    description: "Production"
+  - url: "https://yzapi.yazio.dev/v22"
+    description: "Staging"
+paths:
+  /bloodpressure:
+    get:
+      operationId: "getBloodpressure"
+      tags:
+        - "bloodpressure"
+      parameters:
+        - name: "start"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - name: "end"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102cfd804: A-array count 1 = [bloodpressure]; its ADRP target is used only by this function, no user/bodyvalues prefix found; query start,end"
+      x-candidate-schemas:
+        - "#/components/schemas/BloodPressureBodyValueEntryDTO"
+        - "#/components/schemas/BloodPressureBodyValueGetDTO"
+        - "#/components/schemas/BodyValuePatchDTO"
+      security:
+        - oauth2: []
+  /buddies:
+    get:
+      operationId: "getBuddies"
+      tags:
+        - "buddies"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x10293366c: static A-path from refs.tsv"
+        - "0x102933bc4: K buddies (x2); same path as A-path row 0x10293366c; GET list"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /buddies/interactions:
+    post:
+      operationId: "postBuddiesInteractions"
+      tags:
+        - "buddies"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102935b40: K buddies,interactions,buddies; POST; debug nudge path, segment order partly unverified"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /buddies/invitations:
+    post:
+      operationId: "postBuddiesInvitations"
+      tags:
+        - "buddies"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x10293414c: static A-path from refs.tsv"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /buddies/invitations/{invitation_uuid}:
+    patch:
+      operationId: "patchBuddiesInvitationsInvitationUuid"
+      tags:
+        - "buddies"
+      parameters:
+        - name: "invitation_uuid"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x1029347e8: K buddies,invitations (x2); PATCH; uuid placeholder from POST body field invitation_uuid"
+      security:
+        - oauth2: []
+  /buddies/{id}:
+    delete:
+      operationId: "deleteBuddiesId"
+      tags:
+        - "buddies"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102934e0c: K buddies only; DELETE; id from arg, not in literals"
+      security:
+        - oauth2: []
+  /fasting-countdowns/templates:
+    get:
+      operationId: "getFastingCountdownsTemplates"
+      tags:
+        - "fasting-countdowns"
+      parameters:
+        - name: "locale"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - name: "energyunit"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - name: "kcal"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1021017b8: static A-path from refs.tsv"
+      security:
+        - oauth2: []
+  /nutrimind-search/image:
+    post:
+      operationId: "postNutrimindSearchImage"
+      tags:
+        - "nutrimind-search"
+      parameters:
+        - name: "Content-Type"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102c9865c: K nutrimind-search,image (x2) + multipart; POST; form fields context,user_prompt,previous_request_uuid,previous_ai_output,device_uuid,mealtime,app_version,platform,session_id are multipart fields, not query"
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: "object"
+              properties:
+                file:
+                  type: "string"
+                  format: "binary"
+      x-candidate-schemas:
+        - "#/components/schemas/NutriMindImageContextDTO"
+        - "#/components/schemas/NutriMindSearchResultDTO.BestServingMatch"
+        - "#/components/schemas/NutriMindSearchResultDTO.ResolvedProduct"
+      security:
+        - oauth2: []
+  /oauth/token:
+    post:
+      operationId: "postOauthToken"
+      tags:
+        - "oauth"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a75420: static A-path from refs.tsv"
+        - "0x102a75f68: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/AuthorizationResponseDTO"
+        - "#/components/schemas/ChangePasswordRequest"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenRequest"
+  /price-segments/voucher:
+    get:
+      operationId: "getPriceSegmentsVoucher"
+      tags:
+        - "price-segments"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102b197e4: K price-segments,voucher (x2); GET; any trailing id/code not in literals"
+      x-candidate-schemas:
+        - "#/components/schemas/PurchaseItemDto"
+        - "#/components/schemas/ShopItemDto"
+        - "#/components/schemas/ShopItemsDto"
+        - "#/components/schemas/RedeemCouponCodeDto"
+        - "#/components/schemas/VoucherPriceSegmentDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /producers:
+    get:
+      operationId: "getProducers"
+      tags:
+        - "producers"
+      parameters:
+        - name: "name"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102c01ba4: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/CreateProductApi.CreateServingDto"
+        - "#/components/schemas/ProducerSearchResultDto"
+        - "#/components/schemas/SubscriptionDTO"
+      security:
+        - oauth2: []
+  /products/search:
+    get:
+      operationId: "getProductsSearch"
+      tags:
+        - "products"
+      parameters:
+        - name: "query"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - name: "sex"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            example: "male"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - name: "countries"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            minLength: 2
+            example: "IT"
+          description: "Verified by live request: omitted -> 400 'This value should not be blank'"
+        - name: "locales"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            example: "it_IT"
+          description: "Sent in the verified request; whether it is required was not tested"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        "200":
+          description: "Verified by live request (no Authorization header)"
+          content:
+            application/json:
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/ProductSearchResult"
+        "400":
+          description: "Validation errors, e.g. missing countries"
+          content:
+            application/json:
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/ValidationError"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1028d18b8: static A-path from refs.tsv"
+        - "Live request without token returned 200 (2026-12-16)"
+      x-candidate-schemas:
+        - "#/components/schemas/CacheableSearchApi.Dto"
+      security: []
+  /products/{id}:
+    get:
+      operationId: "getProductsId"
+      tags:
+        - "products"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "If-None-Match"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        "200":
+          description: "Verified by live request (no Authorization header). Response carries an ETag."
+          headers:
+            ETag:
+              schema:
+                type: "string"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetail"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1028e97f4: K products (x2) + If-None-Match + \"No tag found for id\"; GET product detail by id from arg"
+        - "Live request without token returned 200 (2026-12-16)"
+      x-candidate-schemas:
+        - "#/components/schemas/DefaultProductDetailApi.ProductDto"
+        - "#/components/schemas/DefaultProductDetailApi.ServingDto"
+      security: []
+    patch:
+      operationId: "patchProductsId"
+      tags:
+        - "products"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "If-Match"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102bf0808: K products (x2) + If-Match; PATCH; id from arg"
+      security:
+        - oauth2: []
+  /recipes/search:
+    get:
+      operationId: "getRecipesSearch"
+      tags:
+        - "recipes"
+      parameters:
+        - name: "query"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - name: "locale"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102cd1b64: static A-path from refs.tsv"
+      security:
+        - oauth2: []
+  /recipes/{id}:
+    get:
+      operationId: "getRecipesId"
+      tags:
+        - "recipes"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102ccce34: K recipes only; GET; id from arg; one of three recipes GET variants (unresolved)"
+        - "0x102ccd574: K recipes only; GET; id from arg; variant unresolved"
+        - "0x102cce030: K recipes only; GET; id from arg; variant unresolved"
+      security:
+        - oauth2: []
+  /subscription/coupon:
+    get:
+      operationId: "getSubscriptionCoupon"
+      tags:
+        - "subscription"
+      parameters:
+        - name: "code"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a7cdc4: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PasswordResetRequest"
+        - "#/components/schemas/RefreshTokenRequestDTO"
+        - "#/components/schemas/AppsFlyerIdDTO"
+      security:
+        - oauth2: []
+  /success-stories:
+    get:
+      operationId: "getSuccessStories"
+      tags:
+        - "success-stories"
+      parameters:
+        - name: "locale"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - name: "sex"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - name: "goal"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1026c656c: static A-path from refs.tsv"
+        - "0x1026c6edc: literal success-stories with locale query; sibling 0x1026c656c has A-path success-stories"
+      x-candidate-schemas:
+        - "#/components/schemas/SuccessStory"
+        - "#/components/schemas/SuccessStoryTeaser"
+      security:
+        - oauth2: []
+  /user:
+    post:
+      operationId: "postUser"
+      tags:
+        - "user"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1028a5bd0: static A-path from refs.tsv"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    get:
+      operationId: "getUser"
+      tags:
+        - "user"
+      parameters:
+        - name: "Authorization"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a768f0: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/AuthorizationResponseDTO"
+        - "#/components/schemas/ChangePasswordRequest"
+      security:
+        - oauth2: []
+    patch:
+      operationId: "patchUser"
+      tags:
+        - "user"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a77f3c: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/AuthorizationResponseDTO"
+        - "#/components/schemas/ChangePasswordRequest"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    delete:
+      operationId: "deleteUser"
+      tags:
+        - "user"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a79864: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/ChangePasswordRequest"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/appsflyer:
+    post:
+      operationId: "postUserAppsflyer"
+      tags:
+        - "appsflyer"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a7f06c: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PasswordResetRequest"
+        - "#/components/schemas/RefreshTokenRequestDTO"
+        - "#/components/schemas/AppsFlyerIdDTO"
+        - "#/components/schemas/DisconnectSignInWithAppleDTO"
+        - "#/components/schemas/EnergyDistributionPlanDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/bodyvalues:
+    post:
+      operationId: "postUserBodyvalues"
+      tags:
+        - "bodyvalues"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102cfafe8: A-array user/bodyvalues (count 2); POST"
+      x-candidate-schemas:
+        - "#/components/schemas/BloodPressureBodyValueEntryDTO"
+        - "#/components/schemas/BloodPressureBodyValueGetDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    get:
+      operationId: "getUserBodyvalues"
+      tags:
+        - "bodyvalues"
+      parameters:
+        - name: "date"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102cfb714: A-array user/bodyvalues (count 2); GET with date query"
+      x-candidate-schemas:
+        - "#/components/schemas/BloodPressureBodyValueEntryDTO"
+        - "#/components/schemas/BloodPressureBodyValueGetDTO"
+      security:
+        - oauth2: []
+  /user/changes-indicator:
+    get:
+      operationId: "getUserChangesIndicator"
+      tags:
+        - "changes-indicator"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102ae1668: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/ChangesIndicatorDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/claimables:
+    get:
+      operationId: "getUserClaimables"
+      tags:
+        - "claimables"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102bc7748: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/AutoClaimPostDto"
+        - "#/components/schemas/ClaimableCreateDTO"
+        - "#/components/schemas/ClaimableDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    post:
+      operationId: "postUserClaimables"
+      tags:
+        - "claimables"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102bc7ea4: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/AutoClaimPostDto"
+        - "#/components/schemas/ClaimableCreateDTO"
+        - "#/components/schemas/ClaimableDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/claimables/autoclaim:
+    post:
+      operationId: "postUserClaimablesAutoclaim"
+      tags:
+        - "claimables"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102bc8e8c: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/AutoClaimPostDto"
+        - "#/components/schemas/ClaimableCreateDTO"
+        - "#/components/schemas/ClaimableDTO"
+        - "#/components/schemas/ClaimableListDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/claimables/claim:
+    post:
+      operationId: "postUserClaimablesClaim"
+      tags:
+        - "claimables"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102bc86b0: K user,claimables,claim,claimables; POST; trailing segment/id unverified"
+      x-candidate-schemas:
+        - "#/components/schemas/AutoClaimPostDto"
+        - "#/components/schemas/ClaimableCreateDTO"
+        - "#/components/schemas/ClaimableDTO"
+        - "#/components/schemas/ClaimableListDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/consumed-items:
+    get:
+      operationId: "getUserConsumedItems"
+      tags:
+        - "consumed-items"
+      parameters:
+        - name: "date"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102703e50: static A-path from refs.tsv"
+      security:
+        - oauth2: []
+    post:
+      operationId: "postUserConsumedItems"
+      tags:
+        - "consumed-items"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1027056a4: static A-path from refs.tsv"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    delete:
+      operationId: "deleteUserConsumedItems"
+      tags:
+        - "consumed-items"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102707658: static A-path from refs.tsv"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/consumed-items/latest:
+    get:
+      operationId: "getUserConsumedItemsLatest"
+      tags:
+        - "consumed-items"
+      parameters:
+        - name: "limit"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1027035bc: static A-path from refs.tsv"
+      security:
+        - oauth2: []
+  /user/consumed-items/nutrients-daily:
+    get:
+      operationId: "getUserConsumedItemsNutrientsDaily"
+      tags:
+        - "consumed-items"
+      parameters:
+        - name: "start"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - name: "end"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102704e78: static A-path from refs.tsv"
+      security:
+        - oauth2: []
+  /user/consumed-items/specific-nutrient-daily:
+    get:
+      operationId: "getUserConsumedItemsSpecificNutrientDaily"
+      tags:
+        - "consumed-items"
+      parameters:
+        - name: "start"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - name: "end"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - name: "nutrient"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x10270452c: static A-path from refs.tsv"
+      security:
+        - oauth2: []
+  /user/consumed-items/{id}:
+    patch:
+      operationId: "patchUserConsumedItemsId"
+      tags:
+        - "consumed-items"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102706584: K literals user,consumed-items (x2 branches); PATCH needs item id from arg"
+        - "0x102706ea0: same literals as 0x102706584 (second PATCH variant); id from arg, variant unverified"
+      security:
+        - oauth2: []
+  /user/coupon-codes/redeem:
+    post:
+      operationId: "postUserCouponCodesRedeem"
+      tags:
+        - "coupon-codes"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102b19ea0: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PurchaseItemDto"
+        - "#/components/schemas/ShopItemDto"
+        - "#/components/schemas/ShopItemsDto"
+        - "#/components/schemas/RedeemCouponCodeDto"
+        - "#/components/schemas/VoucherPriceSegmentDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/crm/initialize:
+    post:
+      operationId: "postUserCrmInitialize"
+      tags:
+        - "crm"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102c557ac: static A-path from refs.tsv"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/dietary-preferences:
+    get:
+      operationId: "getUserDietaryPreferences"
+      tags:
+        - "dietary-preferences"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102725ea0: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/DietResponseDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    put:
+      operationId: "putUserDietaryPreferences"
+      tags:
+        - "dietary-preferences"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1027264bc: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/DietResponseDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/email-confirmation:
+    post:
+      operationId: "postUserEmailConfirmation"
+      tags:
+        - "email-confirmation"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a7c750: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PasswordResetRequest"
+        - "#/components/schemas/RefreshTokenRequestDTO"
+        - "#/components/schemas/AppsFlyerIdDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/exercises:
+    get:
+      operationId: "getUserExercises"
+      tags:
+        - "exercises"
+      parameters:
+        - name: "date"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a149a0: static A-path from refs.tsv"
+      security:
+        - oauth2: []
+    post:
+      operationId: "postUserExercises"
+      tags:
+        - "exercises"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a15e08: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/CustomTrainingDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/exercises/summary-daily:
+    get:
+      operationId: "getUserExercisesSummaryDaily"
+      tags:
+        - "exercises"
+      parameters:
+        - name: "start"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - name: "end"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a172e0: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/CustomTrainingDto"
+      security:
+        - oauth2: []
+  /user/exercises/trainings:
+    delete:
+      operationId: "deleteUserExercisesTrainings"
+      tags:
+        - "exercises"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a1808c: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/CustomTrainingDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/exercises/trainings/{id}:
+    put:
+      operationId: "putUserExercisesTrainingsId"
+      tags:
+        - "exercises"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102a18874: K user,exercises,trainings (x2); PUT; id from arg"
+        - "0x102a19104: same literals as 0x102a18874 (second PUT variant)"
+      x-candidate-schemas:
+        - "#/components/schemas/CustomTrainingDto"
+        - "#/components/schemas/RegularTrainingDto"
+      security:
+        - oauth2: []
+  /user/fasting-countdowns:
+    get:
+      operationId: "getUserFastingCountdowns"
+      tags:
+        - "fasting-countdowns"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a53b5c: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PastFastingDTO"
+        - "#/components/schemas/PostFastingPatchDTO"
+        - "#/components/schemas/StartFastingDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    post:
+      operationId: "postUserFastingCountdowns"
+      tags:
+        - "fasting-countdowns"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a55984: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PostFastingPatchDTO"
+        - "#/components/schemas/StartFastingDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    delete:
+      operationId: "deleteUserFastingCountdowns"
+      tags:
+        - "fasting-countdowns"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a56574: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/StartFastingDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    patch:
+      operationId: "patchUserFastingCountdowns"
+      tags:
+        - "fasting-countdowns"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a56be8: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/StartFastingDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/fasting-countdowns/history:
+    get:
+      operationId: "getUserFastingCountdownsHistory"
+      tags:
+        - "fasting-countdowns"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a54420: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PostFastingPatchDTO"
+        - "#/components/schemas/StartFastingDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/favorites/product/{id}:
+    delete:
+      operationId: "deleteUserFavoritesProductId"
+      tags:
+        - "favorites"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x1028f5ec0: K user,favorites,product (x2); DELETE; product id from arg"
+      x-candidate-schemas:
+        - "#/components/schemas/ProductFavoriteDto"
+      security:
+        - oauth2: []
+  /user/favorites/products:
+    put:
+      operationId: "putUserFavoritesProducts"
+      tags:
+        - "favorites"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1028f5540: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/ProductFavoriteDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/favorites/recipe:
+    get:
+      operationId: "getUserFavoritesRecipe"
+      tags:
+        - "favorites"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102af6764: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/RecipeFavRequest"
+        - "#/components/schemas/RecipeFavoriteDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/favorites/recipes:
+    put:
+      operationId: "putUserFavoritesRecipes"
+      tags:
+        - "favorites"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102af71d4: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/RecipeFavRequest"
+        - "#/components/schemas/RecipeFavoriteDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/favorites/recipes/{id}:
+    delete:
+      operationId: "deleteUserFavoritesRecipesId"
+      tags:
+        - "favorites"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102af78c0: K user,favorites; DELETE; plural recipes matches PUT user/favorites/recipes; id not in literals"
+      x-candidate-schemas:
+        - "#/components/schemas/RecipeFavRequest"
+        - "#/components/schemas/RecipeFavoriteDto"
+      security:
+        - oauth2: []
+  /user/fcm:
+    post:
+      operationId: "postUserFcm"
+      tags:
+        - "fcm"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102b6e0dc: static A-path from refs.tsv"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/feeling:
+    get:
+      operationId: "getUserFeeling"
+      tags:
+        - "feeling"
+      parameters:
+        - name: "date"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102d56408: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/FeelingDTO"
+      security:
+        - oauth2: []
+    put:
+      operationId: "putUserFeeling"
+      tags:
+        - "feeling"
+      parameters:
+        - name: "date"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102d5704c: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/FeelingDTO"
+      security:
+        - oauth2: []
+  /user/finalize-temporary-account:
+    post:
+      operationId: "postUserFinalizeTemporaryAccount"
+      tags:
+        - "finalize-temporary-account"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a7a65c: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PasswordResetRequest"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/goals:
+    patch:
+      operationId: "patchUserGoals"
+      tags:
+        - "goals"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1028b8224: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/CalorieGoalOverrideModeApi.GetCalorieGoalOverrideModeDto"
+        - "#/components/schemas/CalorieGoalOverrideModeApi.SetCalorieGoalOverrideModeDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    get:
+      operationId: "getUserGoals"
+      tags:
+        - "goals"
+      parameters:
+        - name: "date"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1028b9264: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/CalorieGoalOverrideModeApi.GetCalorieGoalOverrideModeDto"
+        - "#/components/schemas/CalorieGoalOverrideModeApi.SetCalorieGoalOverrideModeDto"
+      security:
+        - oauth2: []
+  /user/goals/calorie-goal-override-mode:
+    get:
+      operationId: "getUserGoalsCalorieGoalOverrideMode"
+      tags:
+        - "goals"
+      parameters:
+        - name: "date"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1028b40b0: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/CalorieGoalOverrideModeApi.GetCalorieGoalOverrideModeDto"
+        - "#/components/schemas/CalorieGoalOverrideModeApi.SetCalorieGoalOverrideModeDto"
+      security:
+        - oauth2: []
+    put:
+      operationId: "putUserGoalsCalorieGoalOverrideMode"
+      tags:
+        - "goals"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1028b4b34: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/CalorieGoalOverrideModeApi.GetCalorieGoalOverrideModeDto"
+        - "#/components/schemas/CalorieGoalOverrideModeApi.SetCalorieGoalOverrideModeDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/goals/unmodified:
+    get:
+      operationId: "getUserGoalsUnmodified"
+      tags:
+        - "goals"
+      parameters:
+        - name: "date"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1028b9aa0: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/CalorieGoalOverrideModeApi.GetCalorieGoalOverrideModeDto"
+        - "#/components/schemas/CalorieGoalOverrideModeApi.SetCalorieGoalOverrideModeDto"
+        - "#/components/schemas/GoalRequestDTO"
+      security:
+        - oauth2: []
+  /user/insight/ai-food-tracking-text:
+    post:
+      operationId: "postUserInsightAiFoodTrackingText"
+      tags:
+        - "insight"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102b37c3c: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/AiTextFoodTrackingRequestDto"
+        - "#/components/schemas/AiTextFoodTrackingRequestDto.Experiment"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/insight/ai-tracking-assistant:
+    post:
+      operationId: "postUserInsightAiTrackingAssistant"
+      tags:
+        - "insight"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1029aa104: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/AiVoiceMultiTrackingRequestDto"
+        - "#/components/schemas/AiVoiceMultiTrackingRequestDto.Experiment"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/insight/daily-tips:
+    post:
+      operationId: "postUserInsightDailyTips"
+      tags:
+        - "insight"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102abf4e0: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/AiInsightsDailyTipsRequestDto"
+        - "#/components/schemas/AiInsightsDailyTipsRequestDto.Experiment"
+        - "#/components/schemas/AiInsightsDailyTipsResponseDto.SummaryDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/insight/meal-ideas:
+    post:
+      operationId: "postUserInsightMealIdeas"
+      tags:
+        - "insight"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102ca9de8: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/MealIdeasRequestDto"
+        - "#/components/schemas/MealIdeasResponseDto.Idea"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/key-value-store:
+    get:
+      operationId: "getUserKeyValueStore"
+      tags:
+        - "key-value-store"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102d406dc: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/WaterIntakeSummaryDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    post:
+      operationId: "postUserKeyValueStore"
+      tags:
+        - "key-value-store"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102d416b0: static A-path from refs.tsv"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    delete:
+      operationId: "deleteUserKeyValueStore"
+      tags:
+        - "key-value-store"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102d420f4: static A-path from refs.tsv"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/meal-images:
+    post:
+      operationId: "postUserMealImages"
+      tags:
+        - "meal-images"
+      parameters:
+        - name: "Content-Type"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x1029183f4: K user,meal-images + multipart image/ filename Content-Disposition; POST upload, id not in literals"
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: "object"
+              properties:
+                file:
+                  type: "string"
+                  format: "binary"
+      security:
+        - oauth2: []
+  /user/meal-images/{id}:
+    get:
+      operationId: "getUserMealImagesId"
+      tags:
+        - "meal-images"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102917730: K user,meal-images (x2); GET; id from arg"
+      security:
+        - oauth2: []
+    delete:
+      operationId: "deleteUserMealImagesId"
+      tags:
+        - "meal-images"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x1029197e8: K user,meal-images (x2); DELETE; id from arg"
+      security:
+        - oauth2: []
+  /user/meals:
+    get:
+      operationId: "getUserMeals"
+      tags:
+        - "meals"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1028ffba4: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/MealRequestDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    post:
+      operationId: "postUserMeals"
+      tags:
+        - "meals"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1029027a4: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/MealRequestDto"
+        - "#/components/schemas/MealSimpleProductRequestDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/meals/suggested:
+    get:
+      operationId: "getUserMealsSuggested"
+      tags:
+        - "meals"
+      parameters:
+        - name: "daytime"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102901550: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/MealRequestDto"
+      security:
+        - oauth2: []
+  /user/meals/{id}:
+    put:
+      operationId: "putUserMealsId"
+      tags:
+        - "meals"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102902ed0: K user,meals (x2 branches); PUT update; meal id from arg"
+      x-candidate-schemas:
+        - "#/components/schemas/MealRequestDto"
+        - "#/components/schemas/MealSimpleProductRequestDto"
+      security:
+        - oauth2: []
+    delete:
+      operationId: "deleteUserMealsId"
+      tags:
+        - "meals"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x10290372c: K user,meals,meals; DELETE; meal id from arg"
+      x-candidate-schemas:
+        - "#/components/schemas/yazio.meal.implementation.api.MealDto"
+        - "#/components/schemas/MealRequestDto"
+        - "#/components/schemas/MealSimpleProductRequestDto"
+      security:
+        - oauth2: []
+  /user/onboarding:
+    post:
+      operationId: "postUserOnboarding"
+      tags:
+        - "onboarding"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1027469b4: static A-path from refs.tsv"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/password:
+    put:
+      operationId: "putUserPassword"
+      tags:
+        - "password"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a77734: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/AuthorizationResponseDTO"
+        - "#/components/schemas/ChangePasswordRequest"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/pending-notifications/flush:
+    post:
+      operationId: "postUserPendingNotificationsFlush"
+      tags:
+        - "pending-notifications"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102936734: static A-path from refs.tsv"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/products:
+    get:
+      operationId: "getUserProducts"
+      tags:
+        - "products"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x1028e9108: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/DefaultProductDetailApi.ProductDto"
+        - "#/components/schemas/DefaultProductDetailApi.ServingDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    post:
+      operationId: "postUserProducts"
+      tags:
+        - "products"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102bf94a0: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/CreateProductApi.CreateProductDto"
+        - "#/components/schemas/CreateProductApi.CreateServingDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/products/suggested:
+    get:
+      operationId: "getUserProductsSuggested"
+      tags:
+        - "products"
+      parameters:
+        - name: "date"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - name: "daytime"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102926db4: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/SuggestedProductDto"
+      security:
+        - oauth2: []
+  /user/products/{id}:
+    delete:
+      operationId: "deleteUserProductsId"
+      tags:
+        - "products"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102926618: K user,products,products; DELETE; id from arg"
+      security:
+        - oauth2: []
+  /user/profile-image:
+    post:
+      operationId: "postUserProfileImage"
+      tags:
+        - "profile-image"
+      parameters:
+        - name: "Content-Type"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102a78668: K user,profile-image + multipart image/ Content-Disposition; POST upload"
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: "object"
+              properties:
+                file:
+                  type: "string"
+                  format: "binary"
+      x-candidate-schemas:
+        - "#/components/schemas/AuthorizationResponseDTO"
+        - "#/components/schemas/ChangePasswordRequest"
+      security:
+        - oauth2: []
+  /user/purchase/apple-itunes:
+    post:
+      operationId: "postUserPurchaseAppleItunes"
+      tags:
+        - "purchase"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102b26b1c: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PromotionalOfferSignatureDto"
+        - "#/components/schemas/PromotionalOfferSignatureRequestDto"
+        - "#/components/schemas/AppStoreReceiptRequestDto"
+        - "#/components/schemas/GooglePlayPurchaseRequestDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/purchase/google-playstore:
+    post:
+      operationId: "postUserPurchaseGooglePlaystore"
+      tags:
+        - "purchase"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102b262c0: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PromotionalOfferSignatureDto"
+        - "#/components/schemas/PromotionalOfferSignatureRequestDto"
+        - "#/components/schemas/AppStoreReceiptRequestDto"
+        - "#/components/schemas/GooglePlayPurchaseRequestDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/recipes:
+    get:
+      operationId: "getUserRecipes"
+      tags:
+        - "recipes"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102b03790: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/ShopItemEntity"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    post:
+      operationId: "postUserRecipes"
+      tags:
+        - "recipes"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102cce888: static A-path from refs.tsv"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/recipes/{id}:
+    put:
+      operationId: "putUserRecipesId"
+      tags:
+        - "recipes"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102ccefb4: K user,recipes (x2); PUT; id from arg"
+      security:
+        - oauth2: []
+    delete:
+      operationId: "deleteUserRecipesId"
+      tags:
+        - "recipes"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102ccf810: K user,recipes,recipes; DELETE; id from arg"
+      security:
+        - oauth2: []
+  /user/recipes/{id}/image:
+    post:
+      operationId: "postUserRecipesIdImage"
+      tags:
+        - "recipes"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "Content-Type"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102ccffa8: K user,recipes,image (x2) + multipart; POST; id from arg"
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: "object"
+              properties:
+                file:
+                  type: "string"
+                  format: "binary"
+      security:
+        - oauth2: []
+    delete:
+      operationId: "deleteUserRecipesIdImage"
+      tags:
+        - "recipes"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102cd12d0: K user,recipes,image,recipes; DELETE; id from arg"
+      security:
+        - oauth2: []
+  /user/reset:
+    post:
+      operationId: "postUserReset"
+      tags:
+        - "reset"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a770c0: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/AuthorizationResponseDTO"
+        - "#/components/schemas/ChangePasswordRequest"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/send-reset-token:
+    post:
+      operationId: "postUserSendResetToken"
+      tags:
+        - "send-reset-token"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a79ed8: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/ChangePasswordRequest"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/settings:
+    get:
+      operationId: "getUserSettings"
+      tags:
+        - "settings"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a7de04: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PasswordResetRequest"
+        - "#/components/schemas/RefreshTokenRequestDTO"
+        - "#/components/schemas/AppsFlyerIdDTO"
+        - "#/components/schemas/DisconnectSignInWithAppleDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    patch:
+      operationId: "patchUserSettings"
+      tags:
+        - "settings"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a7e614: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PasswordResetRequest"
+        - "#/components/schemas/RefreshTokenRequestDTO"
+        - "#/components/schemas/AppsFlyerIdDTO"
+        - "#/components/schemas/DisconnectSignInWithAppleDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/shop/items:
+    get:
+      operationId: "getUserShopItems"
+      tags:
+        - "shop"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102b130bc: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PurchaseItemDto"
+        - "#/components/schemas/ShopItemDto"
+        - "#/components/schemas/ShopItemsDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/shop/purchase:
+    post:
+      operationId: "postUserShopPurchase"
+      tags:
+        - "shop"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102b136d4: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PurchaseItemDto"
+        - "#/components/schemas/ShopItemDto"
+        - "#/components/schemas/ShopItemsDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/sign-in-with-apple:
+    delete:
+      operationId: "deleteUserSignInWithApple"
+      tags:
+        - "sign-in-with-apple"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a7c064: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PasswordResetRequest"
+        - "#/components/schemas/RefreshTokenRequestDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/sign-up-with-apple:
+    post:
+      operationId: "postUserSignUpWithApple"
+      tags:
+        - "sign-up-with-apple"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a7b5e0: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PasswordResetRequest"
+        - "#/components/schemas/RefreshTokenRequestDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/sign-up-with-google:
+    post:
+      operationId: "postUserSignUpWithGoogle"
+      tags:
+        - "sign-up-with-google"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a7ae64: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/PasswordResetRequest"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/streak:
+    post:
+      operationId: "postUserStreak"
+      tags:
+        - "streak"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102b7dc40: K user,streak,streak; POST; sibling GET user/streak (A-path)"
+      x-candidate-schemas:
+        - "#/components/schemas/StreakDayEntryDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    get:
+      operationId: "getUserStreak"
+      tags:
+        - "streak"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102b7e488: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/StreakDayEntryDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/subscription:
+    delete:
+      operationId: "deleteUserSubscription"
+      tags:
+        - "subscription"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "inferred"
+      x-evidence:
+        - "0x102a7d4d4: K braintree,stripe,user,subscription (x2); DELETE; provider literals may be branch names, not path segments"
+      x-candidate-schemas:
+        - "#/components/schemas/PasswordResetRequest"
+        - "#/components/schemas/RefreshTokenRequestDTO"
+        - "#/components/schemas/AppsFlyerIdDTO"
+        - "#/components/schemas/DisconnectSignInWithAppleDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    get:
+      operationId: "getUserSubscription"
+      tags:
+        - "subscription"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102c03a80: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/CreateProductApi.CreateServingDto"
+        - "#/components/schemas/ProducerSearchResultDto"
+        - "#/components/schemas/SubscriptionDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/subscription/apple-itunes/promotional-offer-signature:
+    post:
+      operationId: "postUserSubscriptionAppleItunesPromotionalOfferSignature"
+      tags:
+        - "subscription"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102b22000: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/RedeemCouponCodeDto"
+        - "#/components/schemas/VoucherPriceSegmentDto"
+        - "#/components/schemas/PromotionalOfferSignatureDto"
+        - "#/components/schemas/PromotionalOfferSignatureRequestDto"
+        - "#/components/schemas/GooglePlayPurchaseRequestDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/subscription/latest:
+    get:
+      operationId: "getUserSubscriptionLatest"
+      tags:
+        - "subscription"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102c04110: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/ProducerSearchResultDto"
+        - "#/components/schemas/SubscriptionDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/third-party-integration:
+    get:
+      operationId: "getUserThirdPartyIntegration"
+      tags:
+        - "third-party-integration"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a31130: static A-path from refs.tsv"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    patch:
+      operationId: "patchUserThirdPartyIntegration"
+      tags:
+        - "third-party-integration"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a3188c: static A-path from refs.tsv"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/third-party-integration/fitbit:
+    post:
+      operationId: "postUserThirdPartyIntegrationFitbit"
+      tags:
+        - "third-party-integration"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a31f34: static A-path from refs.tsv"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/third-party-integration/garmin:
+    post:
+      operationId: "postUserThirdPartyIntegrationGarmin"
+      tags:
+        - "third-party-integration"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a32b44: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/ThirdPartyIntegrationDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+    get:
+      operationId: "getUserThirdPartyIntegrationGarmin"
+      tags:
+        - "third-party-integration"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a331a4: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/ThirdPartyIntegrationDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/third-party-integration/google-health:
+    get:
+      operationId: "getUserThirdPartyIntegrationGoogleHealth"
+      tags:
+        - "third-party-integration"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a33770: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/ThirdPartyIntegrationDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/third-party-integration/polar:
+    post:
+      operationId: "postUserThirdPartyIntegrationPolar"
+      tags:
+        - "third-party-integration"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a3253c: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/ThirdPartyIntegrationDTO"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/unlocked-features:
+    get:
+      operationId: "getUserUnlockedFeatures"
+      tags:
+        - "unlocked-features"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102d47a30: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/UnlockedItemDto"
+        - "#/components/schemas/UnlockedItemsDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/wallet:
+    get:
+      operationId: "getUserWallet"
+      tags:
+        - "wallet"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102bb6b54: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/WalletDTO"
+        - "#/components/schemas/WalletDTO.CurrencyEntry"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/water-intake:
+    get:
+      operationId: "getUserWaterIntake"
+      tags:
+        - "water-intake"
+      parameters:
+        - name: "date"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102d33710: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/WaterIntakeDto"
+      security:
+        - oauth2: []
+    post:
+      operationId: "postUserWaterIntake"
+      tags:
+        - "water-intake"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102d3411c: static A-path from refs.tsv (raw 0xc0 artifact dropped)"
+      x-candidate-schemas:
+        - "#/components/schemas/WaterIntakeDto"
+        - "#/components/schemas/WaterIntakePostDto"
+      parameters:
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      security:
+        - oauth2: []
+  /user/water-intake/daily:
+    get:
+      operationId: "getUserWaterIntakeDaily"
+      tags:
+        - "water-intake"
+      parameters:
+        - name: "start"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - name: "end"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102d34ca8: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/WaterIntakeDto"
+        - "#/components/schemas/WaterIntakePostDto"
+      security:
+        - oauth2: []
+  /user/widgets/daily-summary:
+    get:
+      operationId: "getUserWidgetsDailySummary"
+      tags:
+        - "widgets"
+      parameters:
+        - name: "date"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102a5acd0: static A-path from refs.tsv"
+      x-candidate-schemas:
+        - "#/components/schemas/MealsDto"
+      security:
+        - oauth2: []
+  /weight/last:
+    get:
+      operationId: "getWeightLast"
+      tags:
+        - "weight"
+      parameters:
+        - name: "date"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+          description: "Name observed as a literal; query vs body placement inferred"
+        - $ref: "#/components/parameters/XYazioPlatform"
+        - $ref: "#/components/parameters/XYazioAppVersion"
+        - $ref: "#/components/parameters/XYazioLanguage"
+      responses:
+        default:
+          description: "Not recovered by static analysis"
+      x-confidence: "observed"
+      x-evidence:
+        - "0x102cfe1e8: A-array count 2 = [weight,last] used only here; no user/bodyvalues prefix; query date"
+      x-candidate-schemas:
+        - "#/components/schemas/BloodPressureBodyValueEntryDTO"
+        - "#/components/schemas/BloodPressureBodyValueGetDTO"
+        - "#/components/schemas/BodyValuePatchDTO"
+      security:
+        - oauth2: []
+components:
+  securitySchemes:
+    oauth2:
+      type: "oauth2"
+      flows:
+        password:
+          tokenUrl: "https://yzapi.yazio.com/v22/oauth/token"
+          refreshUrl: "https://yzapi.yazio.com/v22/oauth/token"
+          scopes: {}
+  parameters:
+    XYazioPlatform:
+      name: "X-Yazio-Platform"
+      in: "header"
+      required: false
+      schema:
+        type: "string"
+      description: "Header name observed in the binary; values set by the client at runtime"
+    XYazioAppVersion:
+      name: "X-Yazio-App-Version"
+      in: "header"
+      required: false
+      schema:
+        type: "string"
+      description: "Header name observed in the binary; values set by the client at runtime"
+    XYazioBuildNumber:
+      name: "X-Yazio-Build-Number"
+      in: "header"
+      required: false
+      schema:
+        type: "string"
+      description: "Header name observed in the binary; values set by the client at runtime"
+    XYazioOSVersion:
+      name: "X-Yazio-OS-Version"
+      in: "header"
+      required: false
+      schema:
+        type: "string"
+      description: "Header name observed in the binary; values set by the client at runtime"
+    XYazioSessionId:
+      name: "X-Yazio-Session-Id"
+      in: "header"
+      required: false
+      schema:
+        type: "string"
+      description: "Header name observed in the binary; values set by the client at runtime"
+    XYazioTimezone:
+      name: "X-Yazio-Timezone"
+      in: "header"
+      required: false
+      schema:
+        type: "string"
+      description: "Header name observed in the binary; values set by the client at runtime"
+    XYazioCountry:
+      name: "X-Yazio-Country"
+      in: "header"
+      required: false
+      schema:
+        type: "string"
+      description: "Header name observed in the binary; values set by the client at runtime"
+    XYazioLanguage:
+      name: "X-Yazio-Language"
+      in: "header"
+      required: false
+      schema:
+        type: "string"
+      description: "Header name observed in the binary; values set by the client at runtime"
+    XYazioExperiments:
+      name: "X-Yazio-Experiments"
+      in: "header"
+      required: false
+      schema:
+        type: "string"
+      description: "Header name observed in the binary; values set by the client at runtime"
+    XYazioNotificationToken:
+      name: "X-Yazio-Notification-Token"
+      in: "header"
+      required: false
+      schema:
+        type: "string"
+      description: "Header name observed in the binary; values set by the client at runtime"
+    XYazioFeaturesAge:
+      name: "X-Yazio-Features-Age"
+      in: "header"
+      required: false
+      schema:
+        type: "string"
+      description: "Header name observed in the binary; values set by the client at runtime"
+    XYazioTrackingBacklog:
+      name: "X-Yazio-Tracking-Backlog"
+      in: "header"
+      required: false
+      schema:
+        type: "string"
+      description: "Header name observed in the binary; values set by the client at runtime"
+  schemas:
+    Nutrients:
+      type: "object"
+      description: "Observed in live responses. Values are per 1 base unit (per gram): energy.energy 1.87 = 187 kcal/100 g."
+      additionalProperties:
+        type: "number"
+      example:
+        energy.energy: 1.87
+        nutrient.carb: 0.17
+        nutrient.fat: 0.074
+        nutrient.protein: 0.13
+    ProductSearchResult:
+      type: "object"
+      description: "Observed in a live response of GET /products/search."
+      properties:
+        score:
+          type: "number"
+        name:
+          type: "string"
+        product_id:
+          type: "string"
+          format: "uuid"
+        serving:
+          type: "string"
+          example: "each"
+        serving_quantity:
+          type: "number"
+        amount:
+          type: "number"
+          description: "Grams (or base_unit) per serving"
+        base_unit:
+          type: "string"
+          example: "g"
+        producer:
+          type: "string"
+        is_verified:
+          type: "boolean"
+        nutrients:
+          $ref: "#/components/schemas/Nutrients"
+        countries:
+          type: "array"
+          items:
+            type: "string"
+        language:
+          type: "string"
+    ProductDetail:
+      type: "object"
+      description: "Observed in a live response of GET /products/{id}."
+      properties:
+        name:
+          type: "string"
+        is_verified:
+          type: "boolean"
+        is_private:
+          type: "boolean"
+        is_deleted:
+          type: "boolean"
+        has_ean:
+          type: "boolean"
+        category:
+          type: "string"
+          example: "meat"
+        producer:
+          type: "string"
+        nutrients:
+          $ref: "#/components/schemas/Nutrients"
+        updated_at:
+          type: "string"
+          example: "2026-03-20 12:44:48"
+        servings:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              serving:
+                type: "string"
+              amount:
+                type: "number"
+        base_unit:
+          type: "string"
+        eans:
+          type: "array"
+          items:
+            type: "string"
+        language:
+          type: "string"
+        countries:
+          type: "array"
+          items:
+            type: "string"
+    ValidationError:
+      type: "object"
+      description: "Observed in a live 400 response."
+      properties:
+        property_path:
+          type: "string"
+        message:
+          type: "string"
+        invalid_value: {}
+    ActiveFastingDTO:
+      type: "object"
+      x-kotlin-class: "yazio.fasting.api.dto.ActiveFastingDTO"
+      x-evidence: "serial descriptor at 0x1020e74b4"
+      properties:
+        key:
+          x-kotlin-name: "key"
+        start:
+          x-kotlin-name: "start"
+        fasting_periods:
+          x-kotlin-name: "periods"
+        fasting_countdown_id:
+          x-kotlin-name: "countdownId"
+        patches:
+          x-kotlin-name: "patches"
+        skipped_meals:
+          x-kotlin-name: "skippedFoodTimes"
+    AiInsightsDailyTipsRequestDto:
+      type: "object"
+      x-kotlin-class: "yazio.aiinsightsdaily.implementation.network.AiInsightsDailyTipsRequestDto"
+      x-evidence: "serial descriptor at 0x102ac2124"
+      properties:
+        request_uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+          x-kotlin-name: "requestUuid"
+        device_uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+          x-kotlin-name: "deviceUuid"
+        app_version:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "appVersion"
+        platform:
+          x-kotlin-name: "platform"
+        session_id:
+          x-kotlin-name: "sessionId"
+        delivery_mode:
+          x-kotlin-name: "deliveryMode"
+        experiments:
+          x-kotlin-name: "experiments"
+        requested_at:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "requestedAt"
+        language:
+          x-kotlin-name: "language"
+    AiInsightsDailyTipsRequestDto.Experiment:
+      type: "object"
+      x-kotlin-class: "yazio.aiinsightsdaily.implementation.network.AiInsightsDailyTipsRequestDto.Experiment"
+      x-evidence: "serial descriptor at 0x102ac0648"
+      properties:
+        variant:
+          x-kotlin-name: "variant"
+        experiment:
+          x-kotlin-name: "experiment"
+    AiInsightsDailyTipsResponseDto:
+      type: "object"
+      x-kotlin-class: "yazio.aiinsightsdaily.implementation.network.AiInsightsDailyTipsResponseDto"
+      x-evidence: "serial descriptor at 0x102aca12c"
+      properties:
+        summary:
+          x-kotlin-name: "summary"
+        tips:
+          x-kotlin-name: "tips"
+    AiInsightsDailyTipsResponseDto.SummaryDto:
+      type: "object"
+      x-kotlin-class: "yazio.aiinsightsdaily.implementation.network.AiInsightsDailyTipsResponseDto.SummaryDto"
+      x-evidence: "serial descriptor at 0x102ac4acc"
+      properties:
+        days_count:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "daysCount"
+        meals_tracked_count:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "mealsTrackedCount"
+        water_intake_in_ml:
+          x-kotlin-name: "waterIntakeInMl"
+        activities_tracked_count:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "activitiesTrackedCount"
+        goal:
+          x-kotlin-name: "goal"
+    AiInsightsDailyTipsResponseDto.TipItemDto:
+      type: "object"
+      x-kotlin-class: "yazio.aiinsightsdaily.implementation.network.AiInsightsDailyTipsResponseDto.TipItemDto"
+      x-evidence: "serial descriptor at 0x102ac8f04"
+      properties:
+        bold:
+          x-kotlin-name: "bold"
+        text:
+          x-kotlin-name: "text"
+        emoji:
+          x-kotlin-name: "emoji"
+    AiInsightsDailyTipsResponseDto.TipsDto:
+      type: "object"
+      x-kotlin-class: "yazio.aiinsightsdaily.implementation.network.AiInsightsDailyTipsResponseDto.TipsDto"
+      x-evidence: "serial descriptor at 0x102ac76a4"
+      properties:
+        wins:
+          x-kotlin-name: "wins"
+        holding_back:
+          x-kotlin-name: "holdingBack"
+        next:
+          x-kotlin-name: "next"
+    AiTextFoodTrackingRequestDto:
+      type: "object"
+      x-kotlin-class: "yazio.aitextvoicefoodtracking.implementation.network.AiTextFoodTrackingRequestDto"
+      x-evidence: "serial descriptor at 0x102b3a810"
+      properties:
+        request_uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+          x-kotlin-name: "requestUuid"
+        device_uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+          x-kotlin-name: "deviceUuid"
+        delivery_mode:
+          x-kotlin-name: "deliveryMode"
+        experiments:
+          x-kotlin-name: "experiments"
+        requested_at:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "requestedAt"
+        text_query:
+          x-kotlin-name: "textQuery"
+        mealtime:
+          x-kotlin-name: "mealtime"
+        locales:
+          x-kotlin-name: "locales"
+        countries:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "countries"
+        session_id:
+          x-kotlin-name: "sessionId"
+        app_version:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "appVersion"
+        platform:
+          x-kotlin-name: "platform"
+        previous_request_uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+          x-kotlin-name: "previousRequestUuid"
+        previous_ai_output:
+          x-kotlin-name: "previousAiOutput"
+    AiTextFoodTrackingRequestDto.Experiment:
+      type: "object"
+      x-kotlin-class: "yazio.aitextvoicefoodtracking.implementation.network.AiTextFoodTrackingRequestDto.Experiment"
+      x-evidence: "serial descriptor at 0x102b38d34"
+      properties:
+        variant:
+          x-kotlin-name: "variant"
+        experiment:
+          x-kotlin-name: "experiment"
+    AiTextFoodTrackingResponse.Fetched.ResolvedProduct:
+      type: "object"
+      x-kotlin-class: "yazio.aitextvoicefoodtracking.api.AiTextFoodTrackingResponse.Fetched.ResolvedProduct"
+      x-evidence: "serial descriptor at 0x101f9c03c"
+      properties:
+        productId:
+          x-kotlin-name: "productId"
+        amount:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "amount"
+        servingWithQuantity:
+          x-kotlin-name: "servingWithQuantity"
+    AiTextFoodTrackingResponse.Fetched.SimpleProduct:
+      type: "object"
+      x-kotlin-class: "yazio.aitextvoicefoodtracking.api.AiTextFoodTrackingResponse.Fetched.SimpleProduct"
+      x-evidence: "serial descriptor at 0x101f9d46c"
+      properties:
+        name: {}
+        nutritionFacts: {}
+    AiTextFoodTrackingResponseDto:
+      type: "object"
+      x-kotlin-class: "yazio.aitextvoicefoodtracking.implementation.network.AiTextFoodTrackingResponseDto"
+      x-evidence: "serial descriptor at 0x102b41e64"
+      properties:
+        products:
+          x-kotlin-name: "products"
+        simple_products:
+          x-kotlin-name: "simpleProducts"
+        worker_version:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "workerVersion"
+    AiTextFoodTrackingResponseDto.BestServingMatch:
+      type: "object"
+      x-kotlin-class: "yazio.aitextvoicefoodtracking.implementation.network.AiTextFoodTrackingResponseDto.BestServingMatch"
+      x-evidence: "serial descriptor at 0x102b3f544"
+      properties:
+        quantity:
+          x-kotlin-name: "amount"
+        name:
+          x-kotlin-name: "serving"
+    AiTextFoodTrackingResponseDto.ResolvedProduct:
+      type: "object"
+      x-kotlin-class: "yazio.aitextvoicefoodtracking.implementation.network.AiTextFoodTrackingResponseDto.ResolvedProduct"
+      x-evidence: "serial descriptor at 0x102b3e154"
+      properties:
+        product_id:
+          x-kotlin-name: "productId"
+        amount:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "amount"
+        serving:
+          x-kotlin-name: "servingWithQuantity"
+    AiTextFoodTrackingResponseDto.SimpleProduct:
+      type: "object"
+      x-kotlin-class: "yazio.aitextvoicefoodtracking.implementation.network.AiTextFoodTrackingResponseDto.SimpleProduct"
+      x-evidence: "serial descriptor at 0x102b40988"
+      properties:
+        name: {}
+        nutrients: {}
+    AiVoiceMultiTrackingNutrients:
+      type: "object"
+      x-kotlin-class: "yazio.aivoicemultitracking.api.AiVoiceMultiTrackingNutrients"
+      x-evidence: "serial descriptor at 0x10224abc8"
+      properties:
+        calories:
+          x-kotlin-name: "calories"
+        protein:
+          x-kotlin-name: "protein"
+        carbs:
+          x-kotlin-name: "carbs"
+        fat:
+          x-kotlin-name: "fat"
+    AiVoiceMultiTrackingRequestDto:
+      type: "object"
+      x-kotlin-class: "yazio.aivoicemultitracking.implementation.network.AiVoiceMultiTrackingRequestDto"
+      x-evidence: "serial descriptor at 0x1029adc0c"
+      properties:
+        request_uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+          x-kotlin-name: "requestUuid"
+        device_uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+          x-kotlin-name: "deviceUuid"
+        delivery_mode:
+          x-kotlin-name: "deliveryMode"
+        experiments:
+          x-kotlin-name: "experiments"
+        requested_at:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "requestedAt"
+        text_query:
+          x-kotlin-name: "textQuery"
+        locales:
+          x-kotlin-name: "locales"
+        countries:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "countries"
+        user_datetime:
+          x-kotlin-name: "userDatetime"
+        session_id:
+          x-kotlin-name: "sessionId"
+        app_version:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "appVersion"
+        platform:
+          x-kotlin-name: "platform"
+        mode:
+          x-kotlin-name: "mode"
+        previous_request_uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+          x-kotlin-name: "previousRequestUuid"
+        target_item_uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+          x-kotlin-name: "targetItemUuid"
+        items:
+          x-kotlin-name: "items"
+    AiVoiceMultiTrackingRequestDto.Experiment:
+      type: "object"
+      x-kotlin-class: "yazio.aivoicemultitracking.implementation.network.AiVoiceMultiTrackingRequestDto.Experiment"
+      x-evidence: "serial descriptor at 0x1029abf10"
+      properties:
+        variant:
+          x-kotlin-name: "variant"
+        experiment:
+          x-kotlin-name: "experiment"
+    AiVoiceMultiTrackingResponseDto:
+      type: "object"
+      x-kotlin-class: "yazio.aivoicemultitracking.implementation.network.AiVoiceMultiTrackingResponseDto"
+      x-evidence: "serial descriptor at 0x1029b1b88"
+      properties:
+        actions:
+          x-kotlin-name: "actions"
+        actions_status:
+          x-kotlin-name: "actionsStatus"
+    AnswerOption:
+      type: "object"
+      x-kotlin-class: "yazio.configurableflow.api.onboarding.items.AnswerOption"
+      x-evidence: "serial descriptor at 0x102148844"
+      properties:
+        text: {}
+    AppStoreReceiptRequestDto:
+      type: "object"
+      x-kotlin-class: "yazio.subscription.implementation.purchase.AppStoreReceiptRequestDto"
+      x-evidence: "serial descriptor at 0x102b28818"
+      properties:
+        receipt:
+          x-kotlin-name: "receipt"
+    AppsFlyerIdDTO:
+      type: "object"
+      x-kotlin-class: "yazio.user.implementation.dto.AppsFlyerIdDTO"
+      x-evidence: "serial descriptor at 0x102a82310"
+      properties:
+        appsflyer_id:
+          x-kotlin-name: "appsFlyerId"
+    AuthorizationResponseDTO:
+      type: "object"
+      x-kotlin-class: "yazio.user.implementation.account.AuthorizationResponseDTO"
+      x-evidence: "serial descriptor at 0x102a7347c"
+      properties:
+        access_token: {}
+        expires_in: {}
+        refresh_token: {}
+        token_type: {}
+    AutoClaimPostDto:
+      type: "object"
+      x-kotlin-class: "yazio.claimables.implementation.network.model.AutoClaimPostDto"
+      x-evidence: "serial descriptor at 0x102bc9758"
+      properties:
+        user_date:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "userDate"
+        type:
+          x-kotlin-name: "type"
+    BloodPressureBodyValueEntryDTO:
+      type: "object"
+      x-kotlin-class: "yazio.bodyvalue.implementation.data.dto.BloodPressureBodyValueEntryDTO"
+      x-evidence: "serial descriptor at 0x102cff0d8"
+      properties:
+        systolic: {}
+        diastolic: {}
+        date:
+          type: "string"
+          x-type-inferred: true
+        source: {}
+        gateway: {}
+    BloodPressureBodyValueGetDTO:
+      type: "object"
+      x-kotlin-class: "yazio.bodyvalue.implementation.data.dto.BloodPressureBodyValueGetDTO"
+      x-evidence: "serial descriptor at 0x102d00f54"
+      properties:
+        date:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "dateTime"
+        systolic:
+          x-kotlin-name: "systolic"
+        diastolic:
+          x-kotlin-name: "diastolic"
+    BodyValuePatchDTO:
+      type: "object"
+      x-kotlin-class: "yazio.bodyvalue.implementation.data.dto.BodyValuePatchDTO"
+      x-evidence: "serial descriptor at 0x102d0256c"
+      properties:
+        value:
+          x-kotlin-name: "value"
+        systolic:
+          x-kotlin-name: "systolic"
+        diastolic:
+          x-kotlin-name: "diastolic"
+    BuddyDto:
+      type: "object"
+      x-kotlin-class: "yazio.buddy.implementation.data.dto.BuddyDto"
+      x-evidence: "serial descriptor at 0x10293cb6c"
+      properties:
+        user_uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+          x-kotlin-name: "id"
+        profile_image:
+          x-kotlin-name: "profileImageUrl"
+        is_premium:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "isPremium"
+        name:
+          x-kotlin-name: "name"
+        energy_goal:
+          x-kotlin-name: "energyGoal"
+        consumed_energy:
+          x-kotlin-name: "consumedEnergy"
+        consumed_protein:
+          x-kotlin-name: "consumedProtein"
+        protein_goal:
+          x-kotlin-name: "proteinGoal"
+        consumed_carb:
+          x-kotlin-name: "consumedCarb"
+        carb_goal:
+          x-kotlin-name: "carbGoal"
+        consumed_fat:
+          x-kotlin-name: "consumedFat"
+        fat_goal:
+          x-kotlin-name: "fatGoal"
+        water_intake:
+          x-kotlin-name: "waterIntake"
+        water_intake_goal:
+          x-kotlin-name: "waterIntakeGoal"
+        goal:
+          x-kotlin-name: "goal"
+        start_weight:
+          x-kotlin-name: "startWeight"
+        weight_goal:
+          x-kotlin-name: "weightGoal"
+        weight:
+          x-kotlin-name: "weight"
+        date_of_birth:
+          x-kotlin-name: "dateOfBirth"
+        city:
+          x-kotlin-name: "city"
+        dietary_preference:
+          x-kotlin-name: "diet"
+        fasting_countdown:
+          x-kotlin-name: "fastingCountDown"
+        favorite_recipes:
+          x-kotlin-name: "favoriteRecipes"
+        exercises:
+          x-kotlin-name: "trainings"
+        weight_change_per_week:
+          x-kotlin-name: "weightChangePerWeekInKiloGrams"
+        sex:
+          x-kotlin-name: "sex"
+        consume_activity_calories:
+          x-kotlin-name: "accountTrainingEnergy"
+        streak:
+          x-kotlin-name: "streak"
+    BuddyInteractionDataDto:
+      type: "object"
+      x-kotlin-class: "yazio.buddy.implementation.data.dto.BuddyInteractionDataDto"
+      x-evidence: "serial descriptor at 0x10294b130"
+      properties:
+        title_translation_key:
+          x-kotlin-name: "title"
+        body_translation_key:
+          x-kotlin-name: "body"
+        pictogram_key:
+          x-kotlin-name: "pictogram"
+        sender_name:
+          x-kotlin-name: "senderName"
+    BuddyReactionRequestDto:
+      type: "object"
+      x-kotlin-class: "yazio.buddy.implementation.data.dto.BuddyReactionRequestDto"
+      x-evidence: "serial descriptor at 0x102943ce4"
+      properties:
+        title_translation_key:
+          x-kotlin-name: "title"
+        body_translation_key:
+          x-kotlin-name: "body"
+        pictogram_key:
+          x-kotlin-name: "pictogram"
+    BuddyStreakDayEntryDto:
+      type: "object"
+      x-kotlin-class: "yazio.buddy.implementation.data.dto.BuddyStreakDayEntryDto"
+      x-evidence: "serial descriptor at 0x102945398"
+      properties:
+        daytimes:
+          x-kotlin-name: "daytimes"
+        streak_count:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "streakCount"
+        freeze_count:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "freezeCount"
+        origin_of_recovery:
+          x-kotlin-name: "originOfRecovery"
+    BuddyTrainingDto:
+      type: "object"
+      x-kotlin-class: "yazio.buddy.implementation.data.dto.BuddyTrainingDto"
+      x-evidence: "serial descriptor at 0x102946f54"
+      properties:
+        calories:
+          x-kotlin-name: "calories"
+        steps:
+          x-kotlin-name: "steps"
+        name:
+          x-kotlin-name: "name"
+    CacheableSearchApi.Dto:
+      type: "object"
+      x-kotlin-class: "yazio.foodsearch.implementation.CacheableSearchApi.Dto"
+      x-evidence: "serial descriptor at 0x1028d2a3c"
+      properties:
+        product_id:
+          x-kotlin-name: "id"
+        score:
+          x-kotlin-name: "score"
+        amount:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "amount"
+        is_verified:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "isVerified"
+        name:
+          x-kotlin-name: "name"
+        nutrients:
+          x-kotlin-name: "nutrients"
+        producer:
+          x-kotlin-name: "producer"
+        serving:
+          x-kotlin-name: "serving"
+        serving_quantity:
+          x-kotlin-name: "servingQuantity"
+        base_unit:
+          x-kotlin-name: "baseUnit"
+    CalorieGoalOverrideModeApi.GetCalorieGoalOverrideModeDto:
+      type: "object"
+      x-kotlin-class: "yazio.goal.implementation.CalorieGoalOverrideModeApi.GetCalorieGoalOverrideModeDto"
+      x-evidence: "serial descriptor at 0x1028b517c"
+      properties:
+        calorie_goal_override_mode:
+          x-kotlin-name: "calorieOverrideMode"
+    CalorieGoalOverrideModeApi.SetCalorieGoalOverrideModeDto:
+      type: "object"
+      x-kotlin-class: "yazio.goal.implementation.CalorieGoalOverrideModeApi.SetCalorieGoalOverrideModeDto"
+      x-evidence: "serial descriptor at 0x1028b6128"
+      properties:
+        calorie_goal_override_mode:
+          x-kotlin-name: "calorieOverrideMode"
+        valid_from_date:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "validFromDate"
+    ChangePasswordRequest:
+      type: "object"
+      x-kotlin-class: "yazio.user.implementation.account.ChangePasswordRequest"
+      x-evidence: "serial descriptor at 0x102a74650"
+      properties:
+        current_password: {}
+        new_password: {}
+    ChangesIndicatorDTO:
+      type: "object"
+      x-kotlin-class: "com.yazio.shared.changesIndicator.ChangesIndicatorDTO"
+      x-evidence: "serial descriptor at 0x102ae3a3c"
+      properties:
+        exercises:
+          x-kotlin-name: "exercises"
+        body_values:
+          x-kotlin-name: "bodyValues"
+        consumed_items:
+          x-kotlin-name: "consumedItems"
+    ClaimableCreateDTO:
+      type: "object"
+      x-kotlin-class: "yazio.claimables.implementation.network.model.ClaimableCreateDTO"
+      x-evidence: "serial descriptor at 0x102bca854"
+      properties:
+        uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+          x-kotlin-name: "id"
+        collectable_type:
+          x-kotlin-name: "collectableType"
+    ClaimableDTO:
+      type: "object"
+      x-kotlin-class: "yazio.claimables.implementation.network.model.ClaimableDTO"
+      x-evidence: "serial descriptor at 0x102bcbee4"
+      properties:
+        uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+          x-kotlin-name: "id"
+        type:
+          x-kotlin-name: "type"
+        claimed:
+          x-kotlin-name: "claimed"
+        expires:
+          x-kotlin-name: "expires"
+        rewards:
+          x-kotlin-name: "rewards"
+    ClaimableListDTO:
+      type: "object"
+      x-kotlin-class: "yazio.claimables.implementation.network.model.ClaimableListDTO"
+      x-evidence: "serial descriptor at 0x102bcdfc4"
+      properties:
+        claimables:
+          x-kotlin-name: "claimables"
+    ConsumedProductDTO:
+      type: "object"
+      x-kotlin-class: "yazio.consumedfooditem.implementation.network.dto.ConsumedProductDTO"
+      x-evidence: "serial descriptor at 0x10270fb18"
+      properties:
+        products:
+          x-kotlin-name: "regular"
+        simple_products:
+          x-kotlin-name: "simple"
+        recipe_portions:
+          x-kotlin-name: "recipe"
+    CreateProductApi.CreateProductDto:
+      type: "object"
+      x-kotlin-class: "yazio.foodcreation.implementation.create.CreateProductApi.CreateProductDto"
+      x-evidence: "serial descriptor at 0x102bfa32c"
+      properties:
+        name: {}
+        category: {}
+        base_unit: {}
+        is_private:
+          type: "boolean"
+          x-type-inferred: true
+        nutrients: {}
+        servings: {}
+        producer: {}
+        ean: {}
+        country:
+          type: "integer"
+          x-type-inferred: true
+    CreateProductApi.CreateServingDto:
+      type: "object"
+      x-kotlin-class: "yazio.foodcreation.implementation.create.CreateProductApi.CreateServingDto"
+      x-evidence: "serial descriptor at 0x102bfda9c"
+      properties:
+        serving:
+          x-kotlin-name: "serving"
+        amount:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "amountOfBaseUnit"
+    CreateUserDTO:
+      type: "object"
+      x-kotlin-class: "yazio.registration.api.CreateUserDTO"
+      x-evidence: "serial descriptor at 0x102188ae4"
+      properties:
+        uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+        sex: {}
+        unit_length: {}
+        unit_mass: {}
+        unit_energy: {}
+        unit_glucose: {}
+        unit_serving: {}
+        goal: {}
+        start_weight: {}
+        energy_goal: {}
+        weight_goal: {}
+        body_height: {}
+        date_of_birth: {}
+        weight_change_per_week: {}
+        language: {}
+        registration_device: {}
+        country:
+          type: "integer"
+          x-type-inferred: true
+        timezone_offset: {}
+        activity_degree: {}
+        food_database_country: {}
+        auth: {}
+        calorie_goal_override_mode: {}
+    CurrencyRatesDto:
+      type: "object"
+      x-kotlin-class: "yazio.currency.implementation.CurrencyRatesDto"
+      x-evidence: "serial descriptor at 0x102c19ec8"
+      properties:
+        rates:
+          x-kotlin-name: "rates"
+    CustomTrainingDto:
+      type: "object"
+      x-kotlin-class: "com.yazio.shared.diary.exercises.data.dto.CustomTrainingDto"
+      x-evidence: "serial descriptor at 0x102a1b5bc"
+      properties:
+        name: {}
+        date:
+          type: "string"
+          x-type-inferred: true
+        duration: {}
+        distance: {}
+        energy: {}
+        note: {}
+        steps: {}
+        gateway: {}
+        source: {}
+    DefaultProductDetailApi.ProductDto:
+      type: "object"
+      x-kotlin-class: "yazio.product.implementation.detail.DefaultProductDetailApi.ProductDto"
+      x-evidence: "serial descriptor at 0x1028eb314"
+      properties:
+        base_unit:
+          x-kotlin-name: "baseUnit"
+        name:
+          x-kotlin-name: "name"
+        producer:
+          x-kotlin-name: "producer"
+        servings:
+          x-kotlin-name: "servings"
+        nutrients:
+          x-kotlin-name: "nutrients"
+        is_verified:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "verified"
+        is_private:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "private"
+        category:
+          x-kotlin-name: "category"
+        is_deleted:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "deleted"
+        countries:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "countries"
+        eans:
+          x-kotlin-name: "barcodes"
+    DefaultProductDetailApi.ServingDto:
+      type: "object"
+      x-kotlin-class: "yazio.product.implementation.detail.DefaultProductDetailApi.ServingDto"
+      x-evidence: "serial descriptor at 0x1028ee0f0"
+      properties:
+        serving:
+          x-kotlin-name: "name"
+        amount:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "amount"
+    DietResponseDTO:
+      type: "object"
+      x-kotlin-class: "yazio.common.diet.data.DietResponseDTO"
+      x-evidence: "serial descriptor at 0x10272a8ec"
+      properties:
+        restriction:
+          x-kotlin-name: "restriction"
+    DisconnectSignInWithAppleDTO:
+      type: "object"
+      x-kotlin-class: "yazio.user.implementation.dto.DisconnectSignInWithAppleDTO"
+      x-evidence: "serial descriptor at 0x102a83110"
+      properties:
+        email:
+          x-kotlin-name: "email"
+        password:
+          x-kotlin-name: "password"
+    EditConsumedProductDTO:
+      type: "object"
+      x-kotlin-class: "yazio.consumedfooditem.implementation.network.dto.EditConsumedProductDTO"
+      x-evidence: "serial descriptor at 0x1027117f8"
+      properties:
+        daytime:
+          x-kotlin-name: "foodTime"
+        amount:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "amountOfBaseUnit"
+        serving:
+          x-kotlin-name: "serving"
+        serving_quantity:
+          x-kotlin-name: "servingQuantity"
+    EditConsumedRecipePortionDTO:
+      type: "object"
+      x-kotlin-class: "yazio.consumedfooditem.implementation.network.dto.EditConsumedRecipePortionDTO"
+      x-evidence: "serial descriptor at 0x102713520"
+      properties:
+        daytime:
+          x-kotlin-name: "foodTime"
+        portion_count:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "portionCount"
+    EnergyDistributionPlanDTO:
+      type: "object"
+      x-kotlin-class: "yazio.user.implementation.dto.EnergyDistributionPlanDTO"
+      x-evidence: "serial descriptor at 0x102a84d08"
+      properties:
+        name:
+          x-kotlin-name: "name"
+    FastingParticipantsDTO:
+      type: "object"
+      x-kotlin-class: "yazio.fasting.api.template.dto.FastingParticipantsDTO"
+      x-evidence: "serial descriptor at 0x10210ac04"
+      properties:
+        initial_number_of_participants:
+          x-kotlin-name: "initial"
+        growth_per_year:
+          x-kotlin-name: "growthPerYear"
+        growth_start:
+          x-kotlin-name: "start"
+    FastingPatchDTO:
+      type: "object"
+      x-kotlin-class: "yazio.fasting.api.dto.FastingPatchDTO"
+      x-evidence: "serial descriptor at 0x1020ea2bc"
+      properties:
+        start:
+          x-kotlin-name: "start"
+        end:
+          x-kotlin-name: "end"
+        period_index:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "periodIndex"
+    FastingPeriodDTO:
+      type: "object"
+      x-kotlin-class: "yazio.fasting.api.dto.FastingPeriodDTO"
+      x-evidence: "serial descriptor at 0x1020eba94"
+      properties:
+        start:
+          x-kotlin-name: "start"
+        end:
+          x-kotlin-name: "end"
+    FastingPointDTO:
+      type: "object"
+      x-kotlin-class: "yazio.fasting.api.dto.FastingPointDTO"
+      x-evidence: "serial descriptor at 0x1020ece40"
+      properties:
+        day:
+          x-kotlin-name: "day"
+        time:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "time"
+    FastingTemplateCategoryDTO:
+      type: "object"
+      x-kotlin-class: "yazio.fasting.api.template.dto.FastingTemplateCategoryDTO"
+      x-evidence: "serial descriptor at 0x10210c300"
+      properties:
+        name:
+          x-kotlin-name: "name"
+        groups:
+          x-kotlin-name: "groups"
+    FastingTemplateGroupDTO:
+      type: "object"
+      x-kotlin-class: "yazio.fasting.api.template.dto.FastingTemplateGroupDTO"
+      x-evidence: "serial descriptor at 0x10210e50c"
+      properties:
+        group_name:
+          x-kotlin-name: "key"
+        type:
+          x-kotlin-name: "type"
+        title:
+          x-kotlin-name: "title"
+        teaser:
+          x-kotlin-name: "teaser"
+        subtitle:
+          x-kotlin-name: "subTitle"
+        emoji:
+          x-kotlin-name: "emoji"
+        free:
+          x-kotlin-name: "free"
+        cycle_duration_in_days:
+          x-kotlin-name: "cycleDurationInDays"
+        participants:
+          x-kotlin-name: "participants"
+        goals:
+          x-kotlin-name: "goals"
+        templates:
+          x-kotlin-name: "templateVariants"
+        teaser_position:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "teaserPosition"
+        flexibility:
+          x-kotlin-name: "flexibility"
+        difficulty:
+          x-kotlin-name: "difficulty"
+    FastingTemplatePresetDTO:
+      type: "object"
+      x-kotlin-class: "yazio.fasting.api.template.dto.FastingTemplatePresetDTO"
+      x-evidence: "serial descriptor at 0x1021156f4"
+      properties:
+        title:
+          x-kotlin-name: "title"
+        icon:
+          x-kotlin-name: "icon"
+    FastingTemplateVariantDTO:
+      type: "object"
+      x-kotlin-class: "yazio.fasting.api.template.dto.FastingTemplateVariantDTO"
+      x-evidence: "serial descriptor at 0x102117288"
+      properties:
+        key:
+          x-kotlin-name: "key"
+        fasting_periods:
+          x-kotlin-name: "periods"
+        fasting_days:
+          x-kotlin-name: "days"
+        preset:
+          x-kotlin-name: "preset"
+        fasting_tips:
+          x-kotlin-name: "tips"
+    FastingTemplatesDTO:
+      type: "object"
+      x-kotlin-class: "yazio.fasting.api.template.dto.FastingTemplatesDTO"
+      x-evidence: "serial descriptor at 0x102119524"
+      properties:
+        templates:
+          x-kotlin-name: "templates"
+    FastingTipDTO:
+      type: "object"
+      x-kotlin-class: "yazio.fasting.api.template.dto.FastingTipDTO"
+      x-evidence: "serial descriptor at 0x10211affc"
+      properties:
+        emoji:
+          x-kotlin-name: "emoji"
+        text:
+          x-kotlin-name: "text"
+    FeelingDTO:
+      type: "object"
+      x-kotlin-class: "yazio.feelings.implementation.model.FeelingDTO"
+      x-evidence: "serial descriptor at 0x102d580a4"
+      properties:
+        note:
+          x-kotlin-name: "note"
+        tags:
+          x-kotlin-name: "tags"
+    FinalizeAccountDTO:
+      type: "object"
+      x-kotlin-class: "yazio.user.implementation.dto.FinalizeAccountDTO"
+      x-evidence: "serial descriptor at 0x102a85ccc"
+      properties:
+        email:
+          x-kotlin-name: "email"
+        password:
+          x-kotlin-name: "password"
+    FlowScreenIdentifier:
+      type: "object"
+      x-kotlin-class: "yazio.configurableflow.api.identifier.FlowScreenIdentifier"
+      x-evidence: "serial descriptor at 0x102146da8"
+      properties:
+        identifier:
+          x-kotlin-name: "identifier"
+    Goal:
+      type: "object"
+      x-kotlin-class: "yazio.goal.api.model.Goal"
+      x-evidence: "serial descriptor at 0x101fac720"
+      properties:
+        date:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "date"
+        energy:
+          x-kotlin-name: "energy"
+        fat:
+          x-kotlin-name: "fat"
+        protein:
+          x-kotlin-name: "protein"
+        carb:
+          x-kotlin-name: "carb"
+        weight:
+          x-kotlin-name: "weight"
+        water:
+          x-kotlin-name: "water"
+        steps:
+          x-kotlin-name: "steps"
+    GoalRequestDTO:
+      type: "object"
+      x-kotlin-class: "yazio.goal.implementation.model.GoalRequestDTO"
+      x-evidence: "serial descriptor at 0x1028bf350"
+      properties:
+        goals:
+          x-kotlin-name: "apiGoal"
+        date:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "date"
+    GooglePlayPurchaseRequestDto:
+      type: "object"
+      x-kotlin-class: "yazio.subscription.implementation.purchase.GooglePlayPurchaseRequestDto"
+      x-evidence: "serial descriptor at 0x102b27298"
+      properties:
+        sku:
+          x-kotlin-name: "sku"
+        sku_type:
+          x-kotlin-name: "skuType"
+        token:
+          x-kotlin-name: "token"
+        order_id:
+          x-kotlin-name: "orderId"
+    LatestWeightEntryForDateDTO:
+      type: "object"
+      x-kotlin-class: "yazio.bodyvalue.implementation.data.dto.LatestWeightEntryForDateDTO"
+      x-evidence: "serial descriptor at 0x102d08e40"
+      properties:
+        date:
+          type: "string"
+          x-type-inferred: true
+        value: {}
+        source: {}
+        gateway: {}
+    LocalOfferDTO:
+      type: "object"
+      x-kotlin-class: "yazio.paywall.implementation.diaryoffer.activeuser.LocalOfferDTO"
+      x-evidence: "serial descriptor at 0x102b570d4"
+      properties:
+        ends:
+          x-kotlin-name: "ends"
+        offerId:
+          x-kotlin-name: "offerId"
+    LongestStreakRecoveryDTO:
+      type: "object"
+      x-kotlin-class: "yazio.streak.implementation.recovery.repository.LongestStreakRecoveryDTO"
+      x-evidence: "serial descriptor at 0x10288fed0"
+      properties:
+        startedOn:
+          x-kotlin-name: "startedOn"
+        windowDays:
+          x-kotlin-name: "windowDays"
+        targetStreak:
+          x-kotlin-name: "targetStreak"
+        minStreakGap:
+          x-kotlin-name: "minStreakGap"
+        successScreenShown:
+          x-kotlin-name: "successScreenShown"
+    MealDto:
+      type: "object"
+      x-kotlin-class: "yazio.dailysummary.implementation.model.MealDto"
+      x-evidence: "serial descriptor at 0x102a67944"
+      properties:
+        energy_goal: {}
+        nutrients: {}
+    MealIdeasRequestDto:
+      type: "object"
+      x-kotlin-class: "yazio.mealideas.implementation.network.MealIdeasRequestDto"
+      x-evidence: "serial descriptor at 0x102cac360"
+      properties:
+        request_uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+          x-kotlin-name: "requestUuid"
+        device_uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+          x-kotlin-name: "deviceUuid"
+        app_version:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "appVersion"
+        platform:
+          x-kotlin-name: "platform"
+        session_id:
+          x-kotlin-name: "sessionId"
+        delivery_mode:
+          x-kotlin-name: "deliveryMode"
+        requested_at:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "requestedAt"
+        set:
+          x-kotlin-name: "set"
+        min_kcal:
+          x-kotlin-name: "minKcal"
+        max_kcal:
+          x-kotlin-name: "maxKcal"
+        lightest:
+          x-kotlin-name: "lightest"
+        local_time:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "localTime"
+        recent_ideas:
+          x-kotlin-name: "recentIdeas"
+    MealIdeasResponseDto:
+      type: "object"
+      x-kotlin-class: "yazio.mealideas.implementation.network.MealIdeasResponseDto"
+      x-evidence: "serial descriptor at 0x102cb0a0c"
+      properties:
+        ideas:
+          x-kotlin-name: "ideas"
+    MealIdeasResponseDto.Idea:
+      type: "object"
+      x-kotlin-class: "yazio.mealideas.implementation.network.MealIdeasResponseDto.Idea"
+      x-evidence: "serial descriptor at 0x102caf70c"
+      properties:
+        name:
+          x-kotlin-name: "name"
+        kcal:
+          x-kotlin-name: "kcal"
+        protein_g:
+          x-kotlin-name: "proteinGrams"
+    MealRecipePortionDTO:
+      type: "object"
+      x-kotlin-class: "yazio.meal.implementation.api.MealRecipePortionDTO"
+      x-evidence: "serial descriptor at 0x10290b428"
+      properties:
+        recipe_id:
+          x-kotlin-name: "recipeId"
+        portion_count:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "portionCount"
+    MealRegularProductDTO:
+      type: "object"
+      x-kotlin-class: "yazio.meal.implementation.api.MealRegularProductDTO"
+      x-evidence: "serial descriptor at 0x10290c518"
+      properties:
+        product_id:
+          x-kotlin-name: "productId"
+        amount:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "amountOfBaseUnit"
+        serving:
+          x-kotlin-name: "serving"
+        serving_quantity:
+          x-kotlin-name: "servingQuantity"
+    MealRequestDto:
+      type: "object"
+      x-kotlin-class: "yazio.meal.implementation.api.MealRequestDto"
+      x-evidence: "serial descriptor at 0x102904664"
+      properties:
+        name: {}
+        products: {}
+        simple_products: {}
+        recipe_portions: {}
+    MealSimpleProductDTO:
+      type: "object"
+      x-kotlin-class: "yazio.meal.implementation.api.MealSimpleProductDTO"
+      x-evidence: "serial descriptor at 0x10290e3c4"
+      properties:
+        name:
+          x-kotlin-name: "name"
+        nutrients:
+          x-kotlin-name: "nutrients"
+        isAiGenerated:
+          x-kotlin-name: "isAiGenerated"
+    MealSimpleProductRequestDto:
+      type: "object"
+      x-kotlin-class: "yazio.meal.implementation.api.MealSimpleProductRequestDto"
+      x-evidence: "serial descriptor at 0x102907a5c"
+      properties:
+        name:
+          x-kotlin-name: "name"
+        nutrients:
+          x-kotlin-name: "nutrients"
+    MealsDto:
+      type: "object"
+      x-kotlin-class: "yazio.dailysummary.implementation.model.MealsDto"
+      x-evidence: "serial descriptor at 0x102a5fd48"
+      properties:
+        breakfast:
+          x-kotlin-name: "breakfast"
+        lunch:
+          x-kotlin-name: "lunch"
+        dinner:
+          x-kotlin-name: "dinner"
+        snack:
+          x-kotlin-name: "snack"
+    NutriMindImageContextDTO:
+      type: "object"
+      x-kotlin-class: "yazio.aifoodtracking.implementation.nutrimind.data.NutriMindImageContextDTO"
+      x-evidence: "serial descriptor at 0x102c9b624"
+      properties:
+        user_language:
+          x-kotlin-name: "userLanguage"
+        user_dietary_preference:
+          x-kotlin-name: "userDietaryPreference"
+        experiments:
+          x-kotlin-name: "experiments"
+    NutriMindSearch.SearchResult.ResolvedProduct:
+      type: "object"
+      x-kotlin-class: "yazio.aifoodtracking.api.nutrimind.data.NutriMindSearch.SearchResult.ResolvedProduct"
+      x-evidence: "serial descriptor at 0x10277c650"
+      properties:
+        productId:
+          x-kotlin-name: "productId"
+        amount:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "amount"
+        servingWithQuantity:
+          x-kotlin-name: "servingWithQuantity"
+    NutriMindSearch.SearchResult.SimpleProduct:
+      type: "object"
+      x-kotlin-class: "yazio.aifoodtracking.api.nutrimind.data.NutriMindSearch.SearchResult.SimpleProduct"
+      x-evidence: "serial descriptor at 0x10277da80"
+      properties:
+        name: {}
+        nutritionFacts: {}
+    NutriMindSearchResultDTO:
+      type: "object"
+      x-kotlin-class: "yazio.aifoodtracking.implementation.nutrimind.data.NutriMindSearchResultDTO"
+      x-evidence: "serial descriptor at 0x102ca0c54"
+      properties:
+        products:
+          x-kotlin-name: "products"
+        simple_products:
+          x-kotlin-name: "simpleProducts"
+        worker_version:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "workerVersion"
+    NutriMindSearchResultDTO.BestServingMatch:
+      type: "object"
+      x-kotlin-class: "yazio.aifoodtracking.implementation.nutrimind.data.NutriMindSearchResultDTO.BestServingMatch"
+      x-evidence: "serial descriptor at 0x102c9e338"
+      properties:
+        quantity:
+          x-kotlin-name: "amount"
+        name:
+          x-kotlin-name: "serving"
+    NutriMindSearchResultDTO.ResolvedProduct:
+      type: "object"
+      x-kotlin-class: "yazio.aifoodtracking.implementation.nutrimind.data.NutriMindSearchResultDTO.ResolvedProduct"
+      x-evidence: "serial descriptor at 0x102c9cf48"
+      properties:
+        product_id:
+          x-kotlin-name: "productId"
+        amount:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "amount"
+        serving:
+          x-kotlin-name: "servingWithQuantity"
+    NutriMindSearchResultDTO.SimpleProduct:
+      type: "object"
+      x-kotlin-class: "yazio.aifoodtracking.implementation.nutrimind.data.NutriMindSearchResultDTO.SimpleProduct"
+      x-evidence: "serial descriptor at 0x102c9f778"
+      properties:
+        name: {}
+        nutrients: {}
+    NutrientsDto:
+      type: "object"
+      x-kotlin-class: "yazio.aivoicemultitracking.implementation.network.NutrientsDto"
+      x-evidence: "serial descriptor at 0x1029bd52c"
+      properties:
+        kcal:
+          x-kotlin-name: "kcal"
+        protein:
+          x-kotlin-name: "protein"
+        carb:
+          x-kotlin-name: "carb"
+        fat:
+          x-kotlin-name: "fat"
+    NutritionalSummaryPerDayDTO:
+      type: "object"
+      x-kotlin-class: "yazio.consumedfooditem.implementation.network.dto.NutritionalSummaryPerDayDTO"
+      x-evidence: "serial descriptor at 0x102715ba0"
+      properties:
+        date:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "date"
+        energy:
+          x-kotlin-name: "energy"
+        energy_goal:
+          x-kotlin-name: "energyGoal"
+        carb:
+          x-kotlin-name: "carb"
+        protein:
+          x-kotlin-name: "protein"
+        fat:
+          x-kotlin-name: "fat"
+    OnboardingQuestionAnswerDTO:
+      type: "object"
+      x-kotlin-class: "yazio.configurableflow.api.onboarding.questionanswer.OnboardingQuestionAnswerDTO"
+      x-evidence: "serial descriptor at 0x102153454"
+      properties:
+        date:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "date"
+        language:
+          x-kotlin-name: "language"
+        onboarding:
+          x-kotlin-name: "onboarding"
+    OnboardingQuestionAnswerDTO.Answer:
+      type: "object"
+      x-kotlin-class: "yazio.configurableflow.api.onboarding.questionanswer.OnboardingQuestionAnswerDTO.Answer"
+      x-evidence: "serial descriptor at 0x102152114"
+      properties:
+        answer:
+          x-kotlin-name: "answer"
+        key:
+          x-kotlin-name: "key"
+        selected:
+          x-kotlin-name: "selected"
+    OnboardingQuestionAnswerDTO.OnboardingItem:
+      type: "object"
+      x-kotlin-class: "yazio.configurableflow.api.onboarding.questionanswer.OnboardingQuestionAnswerDTO.OnboardingItem"
+      x-evidence: "serial descriptor at 0x10214fed8"
+      properties:
+        sequence: {}
+        type: {}
+        question: {}
+        answers: {}
+        headline: {}
+        text: {}
+    PasswordResetRequest:
+      type: "object"
+      x-kotlin-class: "yazio.user.implementation.account.PasswordResetRequest"
+      x-evidence: "serial descriptor at 0x102a80314"
+      properties:
+        email: {}
+    PastFastingDTO:
+      type: "object"
+      x-kotlin-class: "yazio.fasting.implementation.dto.PastFastingDTO"
+      x-evidence: "serial descriptor at 0x102a4e34c"
+      properties:
+        key:
+          x-kotlin-name: "key"
+        start:
+          x-kotlin-name: "start"
+        end:
+          x-kotlin-name: "end"
+        fasting_periods:
+          x-kotlin-name: "periods"
+        patches:
+          x-kotlin-name: "patches"
+    PatchUserDTO:
+      type: "object"
+      x-kotlin-class: "yazio.user.implementation.dto.PatchUserDTO"
+      x-evidence: "serial descriptor at 0x102a8914c"
+      properties:
+        sex:
+          x-kotlin-name: "sex"
+        email:
+          x-kotlin-name: "mail"
+        unit_length:
+          x-kotlin-name: "lengthUnit"
+        unit_mass:
+          x-kotlin-name: "weightUnit"
+        unit_energy:
+          x-kotlin-name: "energyUnit"
+        unit_glucose:
+          x-kotlin-name: "glucoseUnit"
+        unit_serving:
+          x-kotlin-name: "servingUnit"
+        goal:
+          x-kotlin-name: "goal"
+        activity_degree:
+          x-kotlin-name: "activityDegree"
+        start_weight:
+          x-kotlin-name: "startWeight"
+        body_height:
+          x-kotlin-name: "bodyHeight"
+        date_of_birth:
+          x-kotlin-name: "birthDate"
+        weight_change_per_week:
+          x-kotlin-name: "weightChangePerWeek"
+        first_name:
+          x-kotlin-name: "firstName"
+        last_name:
+          x-kotlin-name: "lastName"
+        city:
+          x-kotlin-name: "city"
+        diet_name:
+          x-kotlin-name: "energyDistributionPlanName"
+        timezone_offset:
+          x-kotlin-name: "timeZoneOffsetInMinutes"
+        food_database_country:
+          x-kotlin-name: "foodDatabaseCountry"
+        language:
+          x-kotlin-name: "languageCode"
+    PendingNotificationItemDto:
+      type: "object"
+      x-kotlin-class: "yazio.buddy.implementation.data.dto.PendingNotificationItemDto"
+      x-evidence: "serial descriptor at 0x1029498b0"
+      properties:
+        correlation_id: {}
+        type: {}
+        recipient: {}
+        data: {}
+    PendingNotificationsFlushDto:
+      type: "object"
+      x-kotlin-class: "yazio.buddy.implementation.data.dto.PendingNotificationsFlushDto"
+      x-evidence: "serial descriptor at 0x1029486c8"
+      properties:
+        items:
+          x-kotlin-name: "items"
+    PostFastingPatchDTO:
+      type: "object"
+      x-kotlin-class: "yazio.fasting.implementation.dto.PostFastingPatchDTO"
+      x-evidence: "serial descriptor at 0x102a50354"
+      properties:
+        start:
+          x-kotlin-name: "start"
+        end:
+          x-kotlin-name: "end"
+        fasting_countdown_id:
+          x-kotlin-name: "countdownId"
+        period_index:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "periodIndex"
+    ProQuestsDTO:
+      type: "object"
+      x-kotlin-class: "yazio.proquests.implementation.dto.ProQuestsDTO"
+      x-evidence: "serial descriptor at 0x102be4798"
+      properties:
+        quest_steps:
+          x-kotlin-name: "questSteps"
+    ProducerSearchResultDto:
+      type: "object"
+      x-kotlin-class: "yazio.foodcreation.implementation.producer.ProducerSearchResultDto"
+      x-evidence: "serial descriptor at 0x102c0279c"
+      properties:
+        name:
+          x-kotlin-name: "name"
+        products:
+          x-kotlin-name: "amountOfProducts"
+    Product:
+      type: "object"
+      x-kotlin-class: "yazio.product.api.model.Product"
+      x-evidence: "serial descriptor at 0x101f94280"
+      properties:
+        name: {}
+        producer: {}
+        servings: {}
+        nutritionFacts: {}
+        verified: {}
+        category: {}
+        isPrivate: {}
+        deleted: {}
+        baseServingUnit: {}
+        eTag: {}
+        countries:
+          type: "integer"
+          x-type-inferred: true
+        barcodes: {}
+    ProductFavoriteDto:
+      type: "object"
+      x-kotlin-class: "yazio.product.implementation.favorite.ProductFavoriteDto"
+      x-evidence: "serial descriptor at 0x1028f6830"
+      properties:
+        product_id: {}
+        amount:
+          type: "integer"
+          x-type-inferred: true
+        serving_quantity: {}
+        serving: {}
+    PromotionalOfferSignatureDto:
+      type: "object"
+      x-kotlin-class: "yazio.subscription.implementation.offer.promotional.PromotionalOfferSignatureDto"
+      x-evidence: "serial descriptor at 0x102b2266c"
+      properties:
+        jws:
+          x-kotlin-name: "jws"
+        nonce:
+          x-kotlin-name: "nonce"
+        productId:
+          x-kotlin-name: "productId"
+        transactionId:
+          x-kotlin-name: "transactionId"
+    PromotionalOfferSignatureRequestDto:
+      type: "object"
+      x-kotlin-class: "yazio.subscription.implementation.offer.promotional.PromotionalOfferSignatureRequestDto"
+      x-evidence: "serial descriptor at 0x102b23ae8"
+      properties:
+        productId:
+          x-kotlin-name: "productId"
+        offerIdentifier:
+          x-kotlin-name: "offerIdentifier"
+        transactionId:
+          x-kotlin-name: "transactionId"
+        nonce:
+          x-kotlin-name: "nonce"
+    PurchaseItemDto:
+      type: "object"
+      x-kotlin-class: "yazio.shop.implementation.network.dto.PurchaseItemDto"
+      x-evidence: "serial descriptor at 0x102b14b9c"
+      properties:
+        uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+          x-kotlin-name: "id"
+        shop_item_type:
+          x-kotlin-name: "type"
+    QuestStepDTO:
+      type: "object"
+      x-kotlin-class: "yazio.proquests.implementation.dto.QuestStepDTO"
+      x-evidence: "serial descriptor at 0x102be6504"
+      properties:
+        status: {}
+    RecipeDTO:
+      type: "object"
+      x-kotlin-class: "yazio.recipe.implementation.dto.RecipeDTO"
+      x-evidence: "serial descriptor at 0x102ce6b80"
+      properties:
+        yazio_id: {}
+        servings: {}
+        description: {}
+        instructions: {}
+        difficulty: {}
+        is_yazio_recipe:
+          type: "boolean"
+          x-type-inferred: true
+        is_pro_recipe:
+          type: "boolean"
+          x-type-inferred: true
+        name: {}
+        nutrients: {}
+        image: {}
+        portion_count:
+          type: "integer"
+          x-type-inferred: true
+        tags: {}
+        preparation_time:
+          type: "string"
+          x-type-inferred: true
+        available_since: {}
+    RecipeFavRequest:
+      type: "object"
+      x-kotlin-class: "yazio.recipe.implementation.favorite.RecipeFavRequest"
+      x-evidence: "serial descriptor at 0x102af82f8"
+      properties:
+        portion_count:
+          type: "integer"
+          x-type-inferred: true
+        recipe_id: {}
+    RecipeFavoriteDto:
+      type: "object"
+      x-kotlin-class: "yazio.recipe.implementation.favorite.RecipeFavoriteDto"
+      x-evidence: "serial descriptor at 0x102af5398"
+      properties:
+        recipe_id: {}
+        portion_count:
+          type: "integer"
+          x-type-inferred: true
+    RecipeRequestDto:
+      type: "object"
+      x-kotlin-class: "yazio.recipe.implementation.dto.RecipeRequestDto"
+      x-evidence: "serial descriptor at 0x102ceb678"
+      properties:
+        name: {}
+        portion_count:
+          type: "integer"
+          x-type-inferred: true
+        instructions: {}
+        nutrients: {}
+        servings: {}
+    RecipeServingDTO:
+      type: "object"
+      x-kotlin-class: "yazio.recipe.implementation.dto.RecipeServingDTO"
+      x-evidence: "serial descriptor at 0x102ceddc4"
+      properties:
+        name:
+          x-kotlin-name: "name"
+        amount:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "amountOfBaseUnit"
+        serving:
+          x-kotlin-name: "serving"
+        serving_quantity:
+          x-kotlin-name: "servingQuantity"
+        base_unit:
+          x-kotlin-name: "baseUnit"
+        note:
+          x-kotlin-name: "note"
+        product_id:
+          x-kotlin-name: "id"
+        producer:
+          x-kotlin-name: "producer"
+    RedeemCouponCodeDto:
+      type: "object"
+      x-kotlin-class: "yazio.subscription.implementation.coupon.RedeemCouponCodeDto"
+      x-evidence: "serial descriptor at 0x102b1c9e4"
+      properties:
+        coupon_code:
+          x-kotlin-name: "couponCode"
+    RefreshTokenRequestDTO:
+      type: "object"
+      x-kotlin-class: "yazio.user.implementation.account.RefreshTokenRequestDTO"
+      x-evidence: "serial descriptor at 0x102a80f4c"
+      properties:
+        client_id: {}
+        client_secret: {}
+        refresh_token: {}
+        grant_type: {}
+    RegularBodyValueEntryDTO:
+      type: "object"
+      x-kotlin-class: "yazio.bodyvalue.implementation.data.dto.RegularBodyValueEntryDTO"
+      x-evidence: "serial descriptor at 0x102d0aa80"
+      properties:
+        value: {}
+        date:
+          type: "string"
+          x-type-inferred: true
+        source: {}
+        gateway: {}
+    RegularBodyValueGetDTO:
+      type: "object"
+      x-kotlin-class: "yazio.bodyvalue.implementation.data.dto.RegularBodyValueGetDTO"
+      x-evidence: "serial descriptor at 0x102d0c6c8"
+      properties:
+        date:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "dateTime"
+        value:
+          x-kotlin-name: "value"
+    RegularTrainingDto:
+      type: "object"
+      x-kotlin-class: "com.yazio.shared.diary.exercises.data.dto.RegularTrainingDto"
+      x-evidence: "serial descriptor at 0x102a1e14c"
+      properties:
+        name: {}
+        date:
+          type: "string"
+          x-type-inferred: true
+        duration: {}
+        distance: {}
+        energy: {}
+        steps: {}
+        note: {}
+        gateway: {}
+        source: {}
+    RewardAdViewModel.Args:
+      type: "object"
+      x-kotlin-class: "yazio.ad.api.reward.RewardAdViewModel.Args"
+      x-evidence: "serial descriptor at 0x101f5a438"
+      properties:
+        reward: {}
+        claimType: {}
+        adConsentOrigin: {}
+    RewardDTO:
+      type: "object"
+      x-kotlin-class: "yazio.claimables.implementation.network.model.RewardDTO"
+      x-evidence: "serial descriptor at 0x102bd2124"
+      properties:
+        type:
+          x-kotlin-name: "type"
+        contents:
+          x-kotlin-name: "contents"
+    RewardDTO.Contents:
+      type: "object"
+      x-kotlin-class: "yazio.claimables.implementation.network.model.RewardDTO.Contents"
+      x-evidence: "serial descriptor at 0x102bd0ffc"
+      properties:
+        currency:
+          x-kotlin-name: "currency"
+        quantity:
+          x-kotlin-name: "quantity"
+    ShopItemDto:
+      type: "object"
+      x-kotlin-class: "yazio.shop.implementation.network.dto.ShopItemDto"
+      x-evidence: "serial descriptor at 0x102b16e7c"
+      properties:
+        shop_item_type:
+          x-kotlin-name: "typeDto"
+        currency_type:
+          x-kotlin-name: "currencyType"
+        currency_quantity:
+          x-kotlin-name: "currencyQuantity"
+    ShopItemEntity:
+      type: "object"
+      x-kotlin-class: "yazio.shop.implementation.data.ShopItemEntity"
+      x-evidence: "serial descriptor at 0x102b0766c"
+      properties:
+        kind:
+          x-kotlin-name: "kind"
+        currencyType:
+          x-kotlin-name: "currencyType"
+        currencyQuantity:
+          x-kotlin-name: "currencyQuantity"
+    ShopItemsDto:
+      type: "object"
+      x-kotlin-class: "yazio.shop.implementation.network.dto.ShopItemsDto"
+      x-evidence: "serial descriptor at 0x102b18678"
+      properties:
+        items:
+          x-kotlin-name: "items"
+    SignUpWithAppleDTO:
+      type: "object"
+      x-kotlin-class: "yazio.user.implementation.dto.SignUpWithAppleDTO"
+      x-evidence: "serial descriptor at 0x102a91138"
+      properties:
+        jwt:
+          x-kotlin-name: "jwt"
+    SignUpWithGoogleDTO:
+      type: "object"
+      x-kotlin-class: "yazio.user.implementation.dto.SignUpWithGoogleDTO"
+      x-evidence: "serial descriptor at 0x102a91f38"
+      properties:
+        id_token:
+          x-kotlin-name: "idToken"
+    StartFastingDTO:
+      type: "object"
+      x-kotlin-class: "yazio.fasting.implementation.dto.StartFastingDTO"
+      x-evidence: "serial descriptor at 0x102a52150"
+      properties:
+        key:
+          x-kotlin-name: "key"
+        fasting_periods:
+          x-kotlin-name: "periods"
+        start:
+          x-kotlin-name: "start"
+        fasting_countdown_id:
+          x-kotlin-name: "id"
+    StepEntryDto:
+      type: "object"
+      x-kotlin-class: "com.yazio.shared.diary.exercises.data.dto.StepEntryDto"
+      x-evidence: "serial descriptor at 0x102a20bb0"
+      properties:
+        date:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "dateTime"
+        energy:
+          x-kotlin-name: "calories"
+        steps:
+          x-kotlin-name: "steps"
+        distance:
+          x-kotlin-name: "distanceInMeter"
+        gateway:
+          x-kotlin-name: "gateway"
+        source:
+          x-kotlin-name: "source"
+    StopSubscriptionRenewalDTO:
+      type: "object"
+      x-kotlin-class: "yazio.user.implementation.dto.StopSubscriptionRenewalDTO"
+      x-evidence: "serial descriptor at 0x102a92d38"
+      properties:
+        payment_provider_transaction_id:
+          x-kotlin-name: "paymentProviderTransactionId"
+    StreakDayEntryDTO:
+      type: "object"
+      x-kotlin-class: "yazio.streak.implementation.data.networking.StreakDayEntryDTO"
+      x-evidence: "serial descriptor at 0x102b7f39c"
+      properties:
+        daytimes:
+          x-kotlin-name: "foodTimes"
+        streak_count:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "streakCount"
+        freeze_count:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "freezeCount"
+        origin_of_recovery:
+          x-kotlin-name: "originOfRecovery"
+    StreakRepairsDTO:
+      type: "object"
+      x-kotlin-class: "yazio.streak.implementation.repair.repository.StreakRepairsDTO"
+      x-evidence: "serial descriptor at 0x10289b51c"
+      properties:
+        repairs:
+          x-kotlin-name: "repairs"
+    StreakRepairsDTO.Repair:
+      type: "object"
+      x-kotlin-class: "yazio.streak.implementation.repair.repository.StreakRepairsDTO.Repair"
+      x-evidence: "serial descriptor at 0x10289a1c4"
+      properties:
+        datetime:
+          x-kotlin-name: "datetime"
+        ignored:
+          x-kotlin-name: "ignored"
+    Subscription:
+      type: "object"
+      x-kotlin-class: "yazio.subscription.api.Subscription"
+      x-evidence: "serial descriptor at 0x101ef1250"
+      properties:
+        start:
+          x-kotlin-name: "start"
+        end:
+          x-kotlin-name: "end"
+        gateway:
+          x-kotlin-name: "gateway"
+        status:
+          x-kotlin-name: "status"
+        stockKeepingUnit:
+          x-kotlin-name: "stockKeepingUnit"
+        paymentProviderTransactionId:
+          x-kotlin-name: "paymentProviderTransactionId"
+    SubscriptionDTO:
+      type: "object"
+      x-kotlin-class: "yazio.subscription.implementation.dto.SubscriptionDTO"
+      x-evidence: "serial descriptor at 0x102c05f6c"
+      properties:
+        start:
+          x-kotlin-name: "start"
+        end:
+          x-kotlin-name: "end"
+        gateway:
+          x-kotlin-name: "gateway"
+        status:
+          x-kotlin-name: "status"
+        type:
+          x-kotlin-name: "type"
+        base_plan_id:
+          x-kotlin-name: "basePlanId"
+        payment_provider_transaction_id:
+          x-kotlin-name: "paymentProviderTransactionId"
+    SuccessStory:
+      type: "object"
+      x-kotlin-class: "yazio.stories.presenter.data.success.SuccessStory"
+      x-evidence: "serial descriptor at 0x1026c345c"
+      properties:
+        sex: {}
+        teaser: {}
+        items: {}
+        shareUrl: {}
+    SuccessStoryDto:
+      type: "object"
+      x-kotlin-class: "yazio.stories.presenter.data.success.SuccessStoryDto"
+      x-evidence: "serial descriptor at 0x1026b6e7c"
+      properties:
+        sex:
+          x-kotlin-name: "sex"
+        teaser:
+          x-kotlin-name: "teaser"
+        items:
+          x-kotlin-name: "items"
+        website_url:
+          x-kotlin-name: "shareUrl"
+    SuccessStoryTeaser:
+      type: "object"
+      x-kotlin-class: "yazio.stories.presenter.data.success.SuccessStoryTeaser"
+      x-evidence: "serial descriptor at 0x1026c51b0"
+      properties:
+        image_before:
+          x-kotlin-name: "imageBefore"
+        image_after:
+          x-kotlin-name: "imageAfter"
+        title:
+          x-kotlin-name: "title"
+    SuggestedMealDto:
+      type: "object"
+      x-kotlin-class: "yazio.meal.implementation.api.SuggestedMealDto"
+      x-evidence: "serial descriptor at 0x10290fd60"
+      properties:
+        last_used_date:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "lastUsed"
+        last_used_daytime:
+          x-kotlin-name: "lastUsedFoodTime"
+        products:
+          x-kotlin-name: "regularProducts"
+    SuggestedProductDto:
+      type: "object"
+      x-kotlin-class: "yazio.meal.implementation.product.SuggestedProductDto"
+      x-evidence: "serial descriptor at 0x10292c954"
+      properties:
+        amount:
+          type: "integer"
+          x-type-inferred: true
+          x-kotlin-name: "amountOfBaseUnit"
+        product_id:
+          x-kotlin-name: "productId"
+        serving:
+          x-kotlin-name: "serving"
+        serving_quantity:
+          x-kotlin-name: "servingQuantity"
+    ThirdPartyIntegrationDTO:
+      type: "object"
+      x-kotlin-class: "yazio.thirdparty.implementation.data.dto.ThirdPartyIntegrationDTO"
+      x-evidence: "serial descriptor at 0x102a38328"
+      properties:
+        required_actions:
+          x-kotlin-name: "requiredActions"
+        active_gateway:
+          x-kotlin-name: "activeGateway"
+    ThirdPartyPatchDTO:
+      type: "object"
+      x-kotlin-class: "yazio.thirdparty.implementation.data.dto.ThirdPartyPatchDTO"
+      x-evidence: "serial descriptor at 0x102a3abf4"
+      properties:
+        active_gateway:
+          x-kotlin-name: "activeGateway"
+    TokenRequest:
+      type: "object"
+      x-type-inferred: true
+      description: "Fields inferred from literals near the token request (grant_type password / refresh_token)."
+      properties:
+        client_id:
+          type: "string"
+          description: "<redacted> (embedded in the app)"
+        client_secret:
+          type: "string"
+          description: "<redacted> (embedded in the app)"
+        grant_type:
+          type: "string"
+          enum:
+            - "password"
+            - "refresh_token"
+        username:
+          type: "string"
+        password:
+          type: "string"
+        refresh_token:
+          type: "string"
+    TrainingCollectionDto:
+      type: "object"
+      x-kotlin-class: "com.yazio.shared.diary.exercises.data.dto.TrainingCollectionDto"
+      x-evidence: "serial descriptor at 0x102a23490"
+      properties:
+        activity:
+          x-kotlin-name: "stepEntries"
+        training:
+          x-kotlin-name: "regularTrainings"
+        custom_training:
+          x-kotlin-name: "customTrainings"
+    TrainingSummaryDto:
+      type: "object"
+      x-kotlin-class: "com.yazio.shared.diary.exercises.data.dto.TrainingSummaryDto"
+      x-evidence: "serial descriptor at 0x102a24e90"
+      properties:
+        date:
+          type: "string"
+          x-type-inferred: true
+        energy: {}
+        duration: {}
+        steps: {}
+    TrainingsForDateDto:
+      type: "object"
+      x-kotlin-class: "com.yazio.shared.diary.exercises.data.dto.TrainingsForDateDto"
+      x-evidence: "serial descriptor at 0x102a269dc"
+      properties:
+        training:
+          x-kotlin-name: "regularTrainings"
+        custom_training:
+          x-kotlin-name: "customTrainings"
+        activity:
+          x-kotlin-name: "stepEntry"
+    UnitsDto:
+      type: "object"
+      x-kotlin-class: "yazio.dailysummary.implementation.model.UnitsDto"
+      x-evidence: "serial descriptor at 0x102a65d68"
+      properties:
+        unit_energy:
+          x-kotlin-name: "energyUnit"
+        unit_mass:
+          x-kotlin-name: "massUnit"
+        unit_length:
+          x-kotlin-name: "lengthUnit"
+        unit_serving:
+          x-kotlin-name: "servingUnit"
+    UnlockedItemDto:
+      type: "object"
+      x-kotlin-class: "yazio.unlockeditems.implementation.UnlockedItemDto"
+      x-evidence: "serial descriptor at 0x102d4bd64"
+      properties:
+        feature:
+          x-kotlin-name: "featureDto"
+        expire_date_time_utc:
+          x-kotlin-name: "expireDateTimeUtc"
+        origin:
+          x-kotlin-name: "originDto"
+    UnlockedItemsDto:
+      type: "object"
+      x-kotlin-class: "yazio.unlockeditems.implementation.UnlockedItemsDto"
+      x-evidence: "serial descriptor at 0x102d48d28"
+      properties:
+        unlocked_features:
+          x-kotlin-name: "unlockedItems"
+    UserDTO:
+      type: "object"
+      x-kotlin-class: "yazio.user.implementation.dto.UserDTO"
+      x-evidence: "serial descriptor at 0x102a952f4"
+      properties:
+        sex:
+          x-kotlin-name: "sex"
+        email:
+          x-kotlin-name: "mail"
+        unit_length:
+          x-kotlin-name: "lengthUnit"
+        unit_mass:
+          x-kotlin-name: "weightUnit"
+        unit_energy:
+          x-kotlin-name: "energyUnit"
+        unit_glucose:
+          x-kotlin-name: "glucoseUnit"
+        unit_serving:
+          x-kotlin-name: "servingUnit"
+        activity_degree:
+          x-kotlin-name: "activityDegree"
+        start_weight:
+          x-kotlin-name: "startWeight"
+        body_height:
+          x-kotlin-name: "bodyHeight"
+        date_of_birth:
+          x-kotlin-name: "dateOfBirth"
+        weight_change_per_week:
+          x-kotlin-name: "weightChangePerWeek"
+        first_name:
+          x-kotlin-name: "firstName"
+        last_name:
+          x-kotlin-name: "lastName"
+        city:
+          x-kotlin-name: "city"
+        registration_date:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "registrationDate"
+        reset_date:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "resetDate"
+        diet:
+          x-kotlin-name: "energyDistributionPlanDTO"
+        profile_image:
+          x-kotlin-name: "profileImage"
+        user_token:
+          x-kotlin-name: "userToken"
+        email_confirmation_status:
+          x-kotlin-name: "emailConfirmationStatus"
+        timezone_offset:
+          x-kotlin-name: "timezoneOffsetFromUtcInMinutes"
+        login_type:
+          x-kotlin-name: "loginType"
+        newsletter_opt_in:
+          x-kotlin-name: "newsLetterOptIn"
+        uuid:
+          type: "string"
+          format: "uuid"
+          x-type-inferred: true
+          x-kotlin-name: "uuid"
+        premium_type:
+          x-kotlin-name: "premiumType"
+        siwa_user_id:
+          x-kotlin-name: "siwaUserId"
+        food_database_country:
+          x-kotlin-name: "foodDatabaseCountry"
+        goal:
+          x-kotlin-name: "goal"
+        language:
+          x-kotlin-name: "languageCode"
+    UserInfoDto:
+      type: "object"
+      x-kotlin-class: "yazio.dailysummary.implementation.model.UserInfoDto"
+      x-evidence: "serial descriptor at 0x102a63ab8"
+      properties:
+        start_weight:
+          x-kotlin-name: "startWeight"
+        current_weight:
+          x-kotlin-name: "currentWeight"
+        goal:
+          x-kotlin-name: "goal"
+        sex:
+          x-kotlin-name: "sex"
+    UserSettings:
+      type: "object"
+      x-kotlin-class: "yazio.usersettings.api.UserSettings"
+      x-evidence: "serial descriptor at 0x101f2a140"
+      properties:
+        showFoodNotification:
+          x-kotlin-name: "showFoodNotification"
+        showWaterNotification:
+          x-kotlin-name: "showWaterNotification"
+        showTipNotification:
+          x-kotlin-name: "showTipNotification"
+        accountTrainingEnergy:
+          x-kotlin-name: "accountTrainingEnergy"
+        showWeightNotification:
+          x-kotlin-name: "showWeightNotification"
+        showFoodTips:
+          x-kotlin-name: "showDiaryTips"
+        useWaterTracker:
+          x-kotlin-name: "showWaterTracker"
+        showFeelings:
+          x-kotlin-name: "showFeelings"
+        showFastingCounterNotification:
+          x-kotlin-name: "showFastingCounterNotification"
+        showFastingStageNotification:
+          x-kotlin-name: "showFastingStageNotification"
+        weightReminderFrequency:
+          x-kotlin-name: "weightReminderFrequency"
+    UserSettingsDTO:
+      type: "object"
+      x-kotlin-class: "yazio.user.implementation.dto.UserSettingsDTO"
+      x-evidence: "serial descriptor at 0x102a9e6b4"
+      properties:
+        has_meal_reminders:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showFoodNotification"
+        has_water_reminders:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showWaterNotification"
+        has_usage_reminders:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showTipNotification"
+        has_water_tracker:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showWaterTracker"
+        consume_activity_calories:
+          x-kotlin-name: "accountTrainingEnergy"
+        has_weight_reminders:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showWeightNotification"
+        has_diary_tipps:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showDiaryTips"
+        has_feelings:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showFeelings"
+        has_fasting_tracker_reminders:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showFastingCounterNotification"
+        has_fasting_stage_reminders:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showFastingStageNotification"
+        weight_reminder_frequency:
+          x-kotlin-name: "weightReminderFrequency"
+    UserSettingsPatch:
+      type: "object"
+      x-kotlin-class: "yazio.usersettings.api.UserSettingsPatch"
+      x-evidence: "serial descriptor at 0x101f2cac0"
+      properties:
+        showFoodNotification:
+          x-kotlin-name: "showFoodNotification"
+        showWaterNotification:
+          x-kotlin-name: "showWaterNotification"
+        showTipNotification:
+          x-kotlin-name: "showTipNotification"
+        accountTrainingEnergy:
+          x-kotlin-name: "accountTrainingEnergy"
+        showWeightNotification:
+          x-kotlin-name: "showWeightNotification"
+        useWaterTracker:
+          x-kotlin-name: "showWaterTracker"
+        showFeelings:
+          x-kotlin-name: "showFeelings"
+        showDiaryTips:
+          x-kotlin-name: "showDiaryTips"
+        showFastingCounterNotification:
+          x-kotlin-name: "showFastingCounterNotification"
+        showFastingStageNotification:
+          x-kotlin-name: "showFastingStageNotification"
+        weightReminderFrequency:
+          x-kotlin-name: "weightReminderFrequency"
+    UserSettingsPatchDTO:
+      type: "object"
+      x-kotlin-class: "yazio.user.implementation.dto.UserSettingsPatchDTO"
+      x-evidence: "serial descriptor at 0x102aa0b08"
+      properties:
+        has_meal_reminders:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showFoodNotification"
+        has_water_reminders:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showWaterNotification"
+        has_usage_reminders:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showTipNotification"
+        has_water_tracker:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showWaterTracker"
+        consume_activity_calories:
+          x-kotlin-name: "accountTrainingEnergy"
+        has_weight_reminders:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showWeightNotification"
+        has_diary_tipps:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showDiaryTips"
+        has_feelings:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showFeelings"
+        has_fasting_tracker_reminders:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showFastingCounterNotification"
+        has_fasting_stage_reminders:
+          type: "boolean"
+          x-type-inferred: true
+          x-kotlin-name: "showFastingStageNotification"
+        weight_reminder_frequency:
+          x-kotlin-name: "weightReminderFrequency"
+    VoucherPriceSegmentDto:
+      type: "object"
+      x-kotlin-class: "yazio.subscription.implementation.coupon.VoucherPriceSegmentDto"
+      x-evidence: "serial descriptor at 0x102b1d7e4"
+      properties:
+        segment:
+          x-kotlin-name: "segment"
+    WalletDTO:
+      type: "object"
+      x-kotlin-class: "yazio.wallet.implementation.network.model.WalletDTO"
+      x-evidence: "serial descriptor at 0x102bb9718"
+      properties:
+        currencies:
+          x-kotlin-name: "currencies"
+    WalletDTO.CurrencyEntry:
+      type: "object"
+      x-kotlin-class: "yazio.wallet.implementation.network.model.WalletDTO.CurrencyEntry"
+      x-evidence: "serial descriptor at 0x102bb84c8"
+      properties:
+        currency:
+          x-kotlin-name: "currency"
+        quantity:
+          x-kotlin-name: "quantity"
+    WaterIntakeDto:
+      type: "object"
+      x-kotlin-class: "yazio.water.implementation.dto.WaterIntakeDto"
+      x-evidence: "serial descriptor at 0x102d38548"
+      properties:
+        water_intake:
+          x-kotlin-name: "intake"
+        gateway:
+          x-kotlin-name: "gateway"
+        source:
+          x-kotlin-name: "source"
+    WaterIntakePostDto:
+      type: "object"
+      x-kotlin-class: "yazio.water.implementation.dto.WaterIntakePostDto"
+      x-evidence: "serial descriptor at 0x102d399e8"
+      properties:
+        date:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "dateTime"
+        water_intake:
+          x-kotlin-name: "intake"
+        gateway:
+          x-kotlin-name: "gateWay"
+        source:
+          x-kotlin-name: "source"
+    WaterIntakeSummaryDto:
+      type: "object"
+      x-kotlin-class: "yazio.water.implementation.dto.WaterIntakeSummaryDto"
+      x-evidence: "serial descriptor at 0x102d3b308"
+      properties:
+        date:
+          type: "string"
+          x-type-inferred: true
+          x-kotlin-name: "date"
+        water_intake:
+          x-kotlin-name: "intakeInMl"
+    YettieProPageContentConfig:
+      type: "object"
+      x-kotlin-class: "yazio.paywall.presenter.propage.config.YettieProPageContentConfig"
+      x-evidence: "serial descriptor at 0x101ff6cb0"
+      properties:
+        titleOptions: {}
+        titleFallback: {}
+        image: {}
+        colorPriceBoxBackground: {}
+        colorPriceBoxFrameStrikeThroughPrice: {}
+        suggestedPlanBadgeText: {}
+        colorSuggestedPlanBadgeText: {}
+    yazio.meal.implementation.api.MealDto:
+      type: "object"
+      x-kotlin-class: "yazio.meal.implementation.api.MealDto"
+      x-evidence: "serial descriptor at 0x102909488"
+      properties:
+        name: {}
+        recipe_portions: {}
+        products: {}
+        simple_products: {}
+x-unresolved:
+  - "0x1028f1978 OPTIONS K products (x2) + If-Match; OPTIONS constant in function, method probably PATCH-like update; id from arg (OPTIONS constant; see evidence)"
+  - "0x1028f45d8 GET,POST static A-path from refs.tsv (two methods in one function)"
+  - "0x102c18980 GET full URL literal; external host, not YAZIO API"
+  - "0x102c87650 GET GET; no literals; wrapper not yet resolved; all callers pass the same static descriptor object 0x106a12a18 as x1; the function has only ldr globals, no literal "
+  - "0x102cfbf5c PUT PUT; no literals; wrapper not yet resolved; all callers pass the same static descriptor object 0x106a12a18 as x1; the function has only ldr globals, no literal "
+  - "0x102cfc708 DELETE DELETE; no literals; wrapper not yet resolved; all callers pass the same static descriptor object 0x106a12a18 as x1; the function has only ldr globals, no liter"
+  - "0x102cfcd7c GET GET; query start,end; no path literal; wrapper not yet resolved; all callers pass the same static descriptor object 0x106a12a18 as x1; the function has only ldr"
+  - "0x102d3c400 GET GET; no literals; wrapper not yet resolved; all callers pass the same static descriptor object 0x106a12a18 as x1; the function has only ldr globals, no literal "
+  - "0x102d5f484 GET RemoteFileCache downloader: URL comes from a runtime argument, host not in binary literals"
+  - "0x102d730ac POST POST; Content-Type application/vnd.yazio.events+protobuf; no path literal found yet; no path literal; protobuf body; wrapper with ldr globals only"

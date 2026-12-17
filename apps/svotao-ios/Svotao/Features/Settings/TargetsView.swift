@@ -12,7 +12,7 @@ struct TargetsView: View {
     @State private var waterMl = 2000
     @State private var source: TargetSource = .computed
     @State private var canRestore = false
-    @State private var message: String?
+    @State private var feedback: InlineFeedback?
     @State private var confirmBelowFloor = false
 
     private var repo: TargetRepository { TargetRepository(context: context) }
@@ -31,11 +31,11 @@ struct TargetsView: View {
                 LabeledContent("Origine", value: sourceName)
             }
             Section {
-                intField("Calorie", value: $kcal, unit: "kcal")
-                intField("Proteine", value: $proteinG, unit: "g")
-                intField("Carboidrati", value: $carbsG, unit: "g")
-                intField("Grassi", value: $fatG, unit: "g")
-                intField("Acqua", value: $waterMl, unit: "ml")
+                intField("Calorie", value: $kcal, unit: "kcal", minimum: 0)
+                intField("Proteine", value: $proteinG, unit: "g", minimum: 0)
+                intField("Carboidrati", value: $carbsG, unit: "g", minimum: 0)
+                intField("Grassi", value: $fatG, unit: "g", minimum: 0)
+                intField("Acqua", value: $waterMl, unit: "ml", minimum: 1)
             } header: {
                 Text("Obiettivi giornalieri")
             } footer: {
@@ -45,9 +45,17 @@ struct TargetsView: View {
             }
             if !macrosConsistent {
                 Section {
-                    Label("Le calorie dei macronutrienti non corrispondono alle calorie totali (tolleranza ±5%).",
-                          systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
+                    HStack {
+                        Label {
+                            Text("Macronutrienti non in linea con le calorie.")
+                                .foregroundStyle(.primary)
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle")
+                                .foregroundStyle(Color("Warning"))
+                        }
+                        Spacer()
+                        InfoButton("Le calorie dei macronutrienti non corrispondono alle calorie totali (tolleranza ±5%).")
+                    }
                 }
             }
             Section {
@@ -55,12 +63,9 @@ struct TargetsView: View {
                     .disabled(!valuesAreValid)
                 Button("Ripristina calcolo automatico") { restoreAutomatic() }
                     .disabled(!canRestore || source == .computed)
-            } footer: {
-                if let message {
-                    Text(message)
-                }
             }
         }
+        .inlineFeedback($feedback)
         .navigationTitle("Obiettivi")
         .onAppear(perform: load)
         .alert("Obiettivo sotto \(TargetSet.kcalFloor) kcal", isPresented: $confirmBelowFloor) {
@@ -79,7 +84,8 @@ struct TargetsView: View {
         }
     }
 
-    private func intField(_ title: LocalizedStringKey, value: Binding<Int>, unit: String) -> some View {
+    @ViewBuilder
+    private func intField(_ title: LocalizedStringKey, value: Binding<Int>, unit: String, minimum: Int) -> some View {
         LabeledContent(title) {
             HStack {
                 TextField(title, value: value, format: .number)
@@ -88,6 +94,9 @@ struct TargetsView: View {
                 Text(unit).foregroundStyle(.secondary)
             }
         }
+        FieldError(value.wrappedValue < minimum
+                   ? "Inserisci un valore di almeno \(minimum) \(unit)."
+                   : nil)
     }
 
     private func load() {
@@ -102,7 +111,7 @@ struct TargetsView: View {
             }
             canRestore = try repo.profile() != nil && repo.latestWeight() != nil
         } catch {
-            message = error.localizedDescription
+            feedback = InlineFeedback(message: error.localizedDescription)
         }
     }
 
@@ -123,10 +132,10 @@ struct TargetsView: View {
         do {
             try repo.save(targets, source: .manual, from: .now,
                           belowFloorConfirmed: belowFloorConfirmed, waterMl: waterMl)
-            message = String(localized: "Obiettivi salvati.")
+            feedback = InlineFeedback(message: String(localized: "Obiettivi salvati."), kind: .info)
             load()
         } catch {
-            message = error.localizedDescription
+            feedback = InlineFeedback(message: error.localizedDescription)
         }
     }
 
@@ -142,10 +151,10 @@ struct TargetsView: View {
                 goal: Goal(rawValue: profile.goalRaw) ?? .maintain, weeklyRateKg: profile.weeklyRateKg)
             try repo.save(TargetCalculator.compute(input, now: .now), source: .computed, from: .now,
                           waterMl: waterMl)
-            message = String(localized: "Calcolo automatico ripristinato.")
+            feedback = InlineFeedback(message: String(localized: "Calcolo automatico ripristinato."), kind: .info)
             load()
         } catch {
-            message = error.localizedDescription
+            feedback = InlineFeedback(message: error.localizedDescription)
         }
     }
 }

@@ -88,7 +88,7 @@ struct OnboardingFlow: View {
             Section {
                 RangedNumberField(title: "Peso attuale", unit: "kg", value: $weightKg, range: WeightLog.kgRange)
             } footer: {
-                Text("Da 25 a 350 kg. È il primo peso del diario; i valori successivi si registrano dalla scheda Progressi.")
+                Text("Da 25 a 350 kg.")
             }
         case .activity: activityStep
         case .goal: goalStep
@@ -125,7 +125,7 @@ struct OnboardingFlow: View {
             }
             .pickerStyle(.inline)
         } footer: {
-            Text("Il fabbisogno è il metabolismo basale moltiplicato per questo fattore.")
+            Text("Moltiplica il metabolismo basale.")
         }
     }
 
@@ -166,23 +166,26 @@ struct OnboardingFlow: View {
                 LabeledContent("Carboidrati", value: "\(targets.carbsG) g")
                 LabeledContent("Grassi", value: "\(targets.fatG) g")
                 if targets.flooredAt1200 {
-                    Text("Il calcolo risulta sotto 1200 kcal e viene portato a 1200. Puoi cambiarlo in Impostazioni, Obiettivi.")
+                    Text("Sotto 1200 kcal il target viene portato a 1200. Lo cambi in Impostazioni, Obiettivi.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }
-            Section("Come è calcolato") {
-                Text("Metabolismo basale con la formula Mifflin-St Jeor: 10 × peso + 6,25 × altezza − 5 × età + 5 per gli uomini, e la stessa cifra − 161 per le donne.")
-                Text("Con i tuoi dati (età \(age), \(Int(heightCm.rounded())) cm, \(weightKg.formatted(.number.precision(.fractionLength(0...1)))) kg): \(Int(targets.bmr.rounded())) kcal al giorno.")
-                Text("Fabbisogno = metabolismo basale × fattore di attività: \(Int(targets.tdee.rounded())) kcal al giorno.")
+            Section {
+                LabeledContent("Dati", value: "età \(age), \(Int(heightCm.rounded())) cm, \(weightKg.formatted(.number.precision(.fractionLength(0...1)))) kg")
+                LabeledContent("Metabolismo basale", value: "\(Int(targets.bmr.rounded())) kcal")
+                LabeledContent("Fabbisogno", value: "\(Int(targets.tdee.rounded())) kcal")
                 if goal != .maintain {
-                    Text("Per \(goal == .lose ? "perdere" : "aumentare") \(rateKg.formatted(.number.precision(.fractionLength(1)))) kg a settimana si \(goal == .lose ? "sottraggono" : "aggiungono") circa \(Int(dailyDelta.rounded())) kcal al giorno (7700 kcal per kg).")
+                    LabeledContent(goal == .lose ? "Deficit" : "Surplus", value: "\(Int(dailyDelta.rounded())) kcal al giorno")
                 }
-                Text("Proteine: 1,6 g per kg se perdi peso, 1,2 g altrimenti. Grassi: 30% delle kcal. Carboidrati: il resto.")
+            } header: {
+                HStack {
+                    Text("Come è calcolato")
+                    InfoButton("Metabolismo basale con la formula Mifflin-St Jeor: 10 × peso + 6,25 × altezza − 5 × età + 5 per gli uomini, e la stessa cifra − 161 per le donne. Fabbisogno = metabolismo basale × fattore di attività. Per perdere o aumentare peso si usano 7700 kcal per kg. Proteine: 1,6 g per kg se perdi peso, 1,2 g altrimenti. Grassi: 30% delle kcal. Carboidrati: il resto.")
+                }
             }
-            .font(.callout)
             if let errorMessage {
-                Section { Text(errorMessage).foregroundStyle(.red) }
+                Section { FieldError(errorMessage) }
             }
         }
     }
@@ -254,10 +257,8 @@ private struct RangedNumberField: View {
                 Text(unit).foregroundStyle(.secondary)
             }
         }
-        if !range.contains(value) {
-            Text("Inserisci un valore tra \(range.lowerBound.formatted()) e \(range.upperBound.formatted()) \(unit).")
-                .font(.footnote)
-                .foregroundStyle(.red)
-        }
+        FieldError(range.contains(value)
+                   ? nil
+                   : "Inserisci un valore tra \(range.lowerBound.formatted()) e \(range.upperBound.formatted()) \(unit).")
     }
 }

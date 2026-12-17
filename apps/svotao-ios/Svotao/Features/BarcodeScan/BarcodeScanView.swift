@@ -3,49 +3,23 @@ import FoodLookup
 import NutritionCore
 import SwiftData
 import SwiftUI
-import UIKit
 import VisionKit
 
-/// Barcode scanner (T046). On the first recognised code: the personal library first (personal version wins),
-/// then Open Food Facts, then, when the product is unknown or the device is offline, the label scan.
+/// Barcode scanner (T039). On the first recognised code the result view takes over: the library, then
+/// Open Food Facts and YAZIO, then the logging screen or the not-found state (`BarcodeResultView`).
 struct BarcodeScanView: View {
     let day: Date
     let slot: MealSlot
     var onDone: () -> Void
 
-    @Environment(\.modelContext) private var context
-    @Environment(\.appDependencies) private var dependencies
     @State private var scannedCode: String?
-    @State private var route: ScanRoute?
     @State private var cameraChecked = false
     @State private var scannerReady = false
     @State private var scannerUnavailable = false
 
-    /// Where the scan leads. Popping a pushed view clears the route and re-arms the scanner.
-    private enum ScanRoute: Identifiable, Hashable {
-        case library(Food)
-        case remote(RemoteProduct)
-        case fallback(ScanFallback)
-
-        var id: String {
-            switch self {
-            case .library(let food): "library-\(food.id)"
-            case .remote(let product): "remote-\(product.barcode)"
-            case .fallback(let info): "fallback-\(info.barcode)"
-            }
-        }
-
-        // Identity is the id: RemoteProduct and LookupOutcome are not Hashable.
-        static func == (lhs: ScanRoute, rhs: ScanRoute) -> Bool { lhs.id == rhs.id }
-        func hash(into hasher: inout Hasher) { hasher.combine(id) }
-    }
-
     var body: some View {
         Group {
-            if let scannedCode {
-                ProgressView("Cerco il prodotto \(scannedCode)…")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if !cameraChecked {
+            if !cameraChecked {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if scannerUnavailable || !scannerReady {
@@ -57,8 +31,11 @@ struct BarcodeScanView: View {
                     labelScanLink
                         .buttonStyle(.borderedProminent)
                 }
-            } else {
+            } else if scannedCode == nil {
                 scanner
+            } else {
+                // While the result is pushed the scanner is removed, so popping back builds a fresh one.
+                Color(.systemBackground)
             }
         }
         .navigationTitle("Codice a barre")
@@ -71,15 +48,8 @@ struct BarcodeScanView: View {
             scannerReady = BarcodeScannerRepresentable.isAvailable
             cameraChecked = true
         }
-        .navigationDestination(item: routeBinding) { route in
-            switch route {
-            case .library(let food):
-                LogFoodView(food: food, day: day, slot: slot, origin: .barcode, onDone: onDone)
-            case .remote(let product):
-                RemoteProductView(product: product, day: day, slot: slot, origin: .barcode, onDone: onDone)
-            case .fallback(let info):
-                ScanFallbackView(info: info, day: day, slot: slot, onDone: onDone)
-            }
+        .navigationDestination(isPresented: resultBinding) {
+            BarcodeResultView(code: scannedCode ?? "", day: day, slot: slot, onDone: onDone)
         }
     }
 
@@ -92,6 +62,7 @@ struct BarcodeScanView: View {
             VStack(spacing: 10) {
                 Text("Inquadra il codice a barre")
                     .font(.headline)
+                    .lineLimit(1)
                 labelScanLink
                     .buttonStyle(.bordered)
             }
@@ -109,91 +80,16 @@ struct BarcodeScanView: View {
         }
     }
 
-    private var routeBinding: Binding<ScanRoute?> {
+    /// Pushed while a code is being resolved. Popping it clears the code and re-arms the scanner.
+    private var resultBinding: Binding<Bool> {
         Binding(
-            get: { route },
-            set: { newValue in
-                route = newValue
-                if newValue == nil { scannedCode = nil }
-            })
+            get: { scannedCode != nil },
+            set: { if !$0 { scannedCode = nil } })
     }
 
     private func handle(_ code: String) {
         guard scannedCode == nil else { return }
         scannedCode = code
-        Task { await resolve(code) }
-    }
-
-    private func resolve(_ code: String) async {
-        if let food = try? FoodRepository(context: context).food(barcode: code) {
-            route = .library(food)
-            return
-        }
-        switch await dependencies.lookup(barcode: code) {
-        case .found(let product):
-            route = .remote(product)
-        case let other:
-            route = .fallback(ScanFallback(barcode: code, reason: other))
-        }
-    }
-}
-
-/// Scan result that did not reach a product: the barcode and why it was not found.
-struct ScanFallback: Equatable {
-    let barcode: String
-    let reason: LookupOutcome
-}
-
-/// Explains why the product was not found and offers the label scan. The barcode is copied to the
-/// pasteboard on tap. The label scan gets the barcode prefilled, so the new food is linked to it (FR-012).
-private struct ScanFallbackView: View {
-    let info: ScanFallback
-    let day: Date
-    let slot: MealSlot
-    var onDone: () -> Void
-    @State private var copied = false
-
-    var body: some View {
-        Form {
-            Section {
-                Label(message, systemImage: "questionmark.circle")
-                LabeledContent("Codice a barre", value: info.barcode)
-            } footer: {
-                Text("Puoi leggere l'etichetta del prodotto per registrarlo.")
-            }
-            Section {
-                Button {
-                    UIPasteboard.general.string = info.barcode
-                    copied = true
-                } label: {
-                    Label(copied ? "Codice copiato" : "Copia il codice", systemImage: "doc.on.doc")
-                }
-                NavigationLink {
-                    LabelScanFlow(day: day, slot: slot, onDone: onDone, prefilledBarcode: info.barcode)
-                } label: {
-                    Label("Scansiona l'etichetta", systemImage: "text.viewfinder")
-                }
-            } footer: {
-                if copied {
-                    Text("Codice copiato negli appunti: incollalo nella scansione dell'etichetta se serve.")
-                }
-            }
-        }
-        .navigationTitle("Prodotto non trovato")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var message: String {
-        switch info.reason {
-        case .notFound:
-            String(localized: "Questo prodotto non è su Open Food Facts.")
-        case .offline:
-            String(localized: "Sei offline: non posso cercare il prodotto online.")
-        case .failed(let error):
-            error.userMessage
-        case .found:
-            ""
-        }
     }
 }
 
