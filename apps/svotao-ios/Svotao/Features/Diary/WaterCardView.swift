@@ -98,7 +98,11 @@ struct WaterCardView: View {
         Button { add(250) } label: {
             HStack(spacing: 4) {
                 Image(systemName: "plus")
-                Image(systemName: "waterbottle.fill")
+                Image("foodicon-glass-water")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 18)
             }
             .fixedSize()
             .frame(minHeight: 44)
