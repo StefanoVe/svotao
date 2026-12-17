@@ -24,7 +24,7 @@ L'IPA è **non firmato**: lo firma l'app che lo installa (SideStore o LiveContai
 
 **IPA diretto:** https://github.com/StefanoVe/svotao/releases/latest/download/Svotao.ipa (se `latest` non punta a una release Svotao, usa la pagina Releases e scegli il tag `svotao-v*`).
 
-#### SideStore
+### SideStore
 
 1. Su iPhone apri SideStore, tab **Sources**.
 2. Tocca **+** in alto e incolla l'URL della sorgente, poi **Add**.
@@ -33,7 +33,7 @@ L'IPA è **non firmato**: lo firma l'app che lo installa (SideStore o LiveContai
 
 Con un Apple ID gratuito l'app scade dopo 7 giorni e SideStore la rinnova da solo quando è connesso alla VPN di SideStore. Il widget è un'app extension e conta nel limite di App ID gratuiti.
 
-#### LiveContainer
+### LiveContainer
 
 LiveContainer esegue l'IPA dentro di sé e lo firma con il certificato di LiveContainer stesso.
 
@@ -48,7 +48,7 @@ Metodo B, IPA diretto:
 
 Se la tua versione di LiveContainer supporta le sorgenti AltStore, puoi anche incollare lì l'URL della sorgente.
 
-#### Limiti noti
+### Limiti noti
 
 - Richiede iOS 27 o successivo.
 - Dentro LiveContainer widget e App Intents possono non funzionare, perché dipendono da un'app extension installata dal sistema.
