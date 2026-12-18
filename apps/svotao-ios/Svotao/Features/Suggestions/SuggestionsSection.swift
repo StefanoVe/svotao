@@ -20,11 +20,14 @@ struct SuggestionsSection: View {
     }
 
     /// One suggestion with the entry whose quantity is the usual one for it in that slot.
+    /// `name` and `quantityText` are copied from the entry when the row is built, so `body` never reads the SwiftData
+    /// model. `usual` is kept only for `log(_:)`, which reads it at tap time.
     private struct Row: Identifiable {
         let id: String
         let slot: MealSlot
         let usual: DiaryEntry
-        var name: String { usual.displayName }
+        let name: String
+        let quantityText: String
     }
 
     private var rows: [Row] {
@@ -47,7 +50,9 @@ struct SuggestionsSection: View {
         return top.compactMap { pattern in
             let id = "\(pattern.key)|\(pattern.mealSlot.rawValue)"
             guard let usual = latest[id] else { return nil }
-            return Row(id: id, slot: pattern.mealSlot, usual: usual)
+            return Row(
+                id: id, slot: pattern.mealSlot, usual: usual,
+                name: usual.displayName, quantityText: usual.quantityDescription)
         }
     }
 
@@ -60,7 +65,7 @@ struct SuggestionsSection: View {
                         HStack {
                             VStack(alignment: .leading) {
                                 Text(row.name)
-                                Text(row.usual.quantityDescription)
+                                Text(row.quantityText)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }

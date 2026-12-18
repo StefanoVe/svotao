@@ -167,24 +167,38 @@ struct DiaryDayView: View {
 }
 
 struct EntryRow: View {
-    let entry: DiaryEntry
+    /// Plain values copied from the entry when the parent builds the row. The body never touches the
+    /// SwiftData model, so a row SwiftUI re-renders after the entry was deleted and saved cannot crash.
+    private let categoryKey: String
+    private let name: String
+    private let quantityText: String
+    private let isEstimate: Bool
+    private let kcal: Int
+
+    init(entry: DiaryEntry) {
+        categoryKey = entry.food?.categoryKey ?? FoodCategoryIcon.fallback
+        name = entry.displayName
+        quantityText = entry.quantityDescription
+        isEstimate = entry.isEstimate
+        kcal = Int(entry.nutrientsSnapshot.kcal.rounded())
+    }
 
     var body: some View {
         HStack(spacing: 12) {
-            FoodCategoryIconView(name: entry.food?.categoryKey ?? FoodCategoryIcon.fallback)
+            FoodCategoryIconView(name: categoryKey)
             VStack(alignment: .leading) {
-                Text(entry.displayName)
-                Text(entry.quantityDescription)
+                Text(name)
+                Text(quantityText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            if entry.isEstimate {
+            if isEstimate {
                 Image(systemName: "questionmark.circle")
                     .foregroundStyle(.orange)
                     .accessibilityLabel("Stima")
             }
-            Text("\(Int(entry.nutrientsSnapshot.kcal.rounded())) kcal").monospacedDigit()
+            Text("\(kcal) kcal").monospacedDigit()
         }
         .contentShape(Rectangle())
     }

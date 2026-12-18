@@ -473,7 +473,7 @@ final class DiaryRedesignUITests: XCTestCase {
         XCTAssertTrue(scrollTo(app, fatAfter), "fat tile not on screen after delete")
         XCTAssertTrue(waitUntil {
             let label = fatAfter.label
-            return label.hasPrefix("Grassi,") && label.contains("grammi rimasti")
+            return label.hasPrefix("Grassi,") && label.contains("grammi registrati")
         }, "fat tile label was \"\(fatAfter.label)\"")
 
         // Expanded cards (breakfast and lunch) keep their state when the user switches tab and comes back.
@@ -490,6 +490,34 @@ final class DiaryRedesignUITests: XCTestCase {
         XCTAssertTrue(scrollTo(app, lunchAgain, requireHittable: false))
         XCTAssertEqual(headerValue(lunchAgain), "espanso", "lunch lost its expanded state")
         XCTAssertTrue(scrollToEntryRow(app).waitForExistence(timeout: 3), "entry rows gone after the tab switch")
+
+        // Regression (crash on the second delete through the edit sheet): two "Elimina voce" deletes in a row. The app
+        // must keep running, and the goal card's eaten total must drop.
+        XCTAssertTrue(scrollToTop(app), "week strip not on screen before the sheet deletes")
+        XCTAssertTrue(goal.waitForExistence(timeout: 5))
+        let eatenBeforeSheetDeletes = goalEaten(in: goal.label) ?? Int.max
+        for pass in 1...2 {
+            let row = scrollToEntryRow(app)
+            XCTAssertTrue(row.isHittable, "no hittable entry row for sheet delete \(pass)")
+            row.tap()
+            XCTAssertTrue(app.navigationBars["Modifica"].waitForExistence(timeout: 5),
+                          "editor did not open for sheet delete \(pass)")
+            let sheetDelete = app.buttons["Elimina voce"]
+            // The button sits at the bottom of the form, below the Valori section, so swipe the sheet up to reach it.
+            var swipes = 0
+            while !(sheetDelete.exists && sheetDelete.isHittable) && swipes < 4 {
+                app.swipeUp()
+                swipes += 1
+            }
+            XCTAssertTrue(sheetDelete.isHittable, "Elimina voce not hittable for sheet delete \(pass)")
+            sheetDelete.tap()
+            XCTAssertTrue(waitUntil { !app.navigationBars["Modifica"].exists },
+                          "editor still open after sheet delete \(pass)")
+        }
+        XCTAssertEqual(app.state, .runningForeground, "app is not running after two sheet deletes")
+        XCTAssertTrue(scrollToTop(app), "week strip not on screen after the sheet deletes")
+        XCTAssertTrue(waitUntil { (goalEaten(in: goal.label) ?? Int.max) < eatenBeforeSheetDeletes },
+                      "goal card eaten total did not drop after two sheet deletes: \"\(goal.label)\"")
 
         // US4-6, FR-018: changing the day collapses every card. Yesterday's breakfast has an entry and starts collapsed.
         XCTAssertTrue(scrollToTop(app), "week strip not on screen before changing the day")
