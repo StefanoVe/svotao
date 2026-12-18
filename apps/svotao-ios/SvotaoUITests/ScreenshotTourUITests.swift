@@ -135,9 +135,17 @@ final class ScreenshotTourUITests: XCTestCase {
             || app.menuItems["Inserisci a mano"].waitForExistence(timeout: 2)
     }
 
-    /// Tab bar item. The tab bar is the only place with these labels at the root.
+    /// Custom tab bar item (SvotaoTabBar), addressed by identifier.
+    private static func tabIdentifier(_ name: String) -> String {
+        switch name {
+        case "Diario": "tab.diary"
+        case "Progressi": "tab.progress"
+        default: "tab.settings"
+        }
+    }
+
     private static func selectTab(_ name: String, in app: XCUIApplication) -> Bool {
-        let tab = app.tabBars.buttons[name]
+        let tab = app.buttons[Self.tabIdentifier(name)]
         guard tab.waitForExistence(timeout: 6) else { return false }
         tab.tap()
         return true

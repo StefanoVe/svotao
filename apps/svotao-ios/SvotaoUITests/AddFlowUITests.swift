@@ -19,12 +19,10 @@ final class AddFlowUITests: XCTestCase {
 
     func testTabBarHasThreeTabs() {
         let app = launchApp()
-        let tabBar = app.tabBars.firstMatch
-        XCTAssertTrue(tabBar.waitForExistence(timeout: 5))
-        XCTAssertEqual(tabBar.buttons.count, 3)
-        XCTAssertTrue(tabBar.buttons["Diario"].exists)
-        XCTAssertTrue(tabBar.buttons["Progressi"].exists)
-        XCTAssertTrue(tabBar.buttons["Impostazioni"].exists)
+        XCTAssertTrue(app.buttons["tab.diary"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["tab.progress"].exists)
+        XCTAssertTrue(app.buttons["tab.settings"].exists)
+        XCTAssertTrue(app.buttons["diary.addFood"].exists)
     }
 
     func testToolbarAddOpensSearchWithFocusAndActions() {

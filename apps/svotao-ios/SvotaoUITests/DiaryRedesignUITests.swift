@@ -120,15 +120,15 @@ final class DiaryRedesignUITests: XCTestCase {
 
         let protein = element(app, "diary.macro.protein")
         XCTAssertTrue(protein.waitForExistence(timeout: 10))
-        XCTAssertEqual(protein.label, "Proteine, 4 grammi rimasti")
+        XCTAssertEqual(protein.label, "Proteine, 74 grammi registrati")
 
         let carbs = element(app, "diary.macro.carbs")
         XCTAssertTrue(carbs.waitForExistence(timeout: 10))
-        XCTAssertEqual(carbs.label, "Carboidrati, 2 grammi oltre l'obiettivo")
+        XCTAssertEqual(carbs.label, "Carboidrati, 305 grammi registrati, 2 oltre l'obiettivo")
 
         let fat = element(app, "diary.macro.fat")
         XCTAssertTrue(fat.waitForExistence(timeout: 10))
-        XCTAssertEqual(fat.label, "Grassi, 4 grammi oltre l'obiettivo")
+        XCTAssertEqual(fat.label, "Grassi, 76 grammi registrati, 4 oltre l'obiettivo")
     }
 
     // MARK: - Helpers for US2–US6
@@ -331,7 +331,6 @@ final class DiaryRedesignUITests: XCTestCase {
             let card = element(app, "diary.meal.\(slot)")
             XCTAssertTrue(scrollTo(app, card, requireHittable: false), "missing meal card \(slot)")
             XCTAssertTrue(card.label.contains("0 kcal"), "\(slot) label: \(card.label)")
-            XCTAssertTrue(scrollTo(app, element(app, "diary.meal.\(slot).menu"), requireHittable: false))
             XCTAssertTrue(scrollTo(app, element(app, "diary.addMeal.\(slot)"), requireHittable: false))
         }
         XCTAssertEqual(entryRowCount(app), 0, "an empty day should show no entry rows")
@@ -381,9 +380,10 @@ final class DiaryRedesignUITests: XCTestCase {
         XCTAssertTrue(scrollTo(app, lunch))
         XCTAssertTrue(lunch.label.hasSuffix("5 alimenti"), "lunch label: \(lunch.label)")
 
-        let menu = element(app, "diary.meal.breakfast.menu")
-        XCTAssertTrue(scrollTo(app, menu))
-        menu.tap()
+        // At the default text size the copy action lives in the card's context menu (long press).
+        let breakfast = element(app, "diary.meal.breakfast")
+        XCTAssertTrue(scrollTo(app, breakfast))
+        breakfast.press(forDuration: 1.0)
         XCTAssertTrue(app.buttons["Copia da un altro giorno"].waitForExistence(timeout: 3))
     }
 
@@ -478,8 +478,8 @@ final class DiaryRedesignUITests: XCTestCase {
 
         // Expanded cards (breakfast and lunch) keep their state when the user switches tab and comes back.
         XCTAssertTrue(scrollToEntryRow(app).isHittable, "no hittable entry row after expanding")
-        app.tabBars.buttons["Progressi"].tap()
-        app.tabBars.buttons["Diario"].tap()
+        app.buttons["tab.progress"].tap()
+        app.buttons["tab.diary"].tap()
         // The list keeps its scroll position across the tab switch, so the goal card above may not be realised yet.
         XCTAssertTrue(scrollToTop(app), "week strip not on screen after the tab switch")
         XCTAssertTrue(element(app, "diary.goalCard").waitForExistence(timeout: 10))
@@ -691,7 +691,7 @@ final class DiaryRedesignUITests: XCTestCase {
         let protein = element(app, "diary.macro.protein")
         XCTAssertTrue(protein.waitForExistence(timeout: 10))
         XCTAssertTrue(protein.label.hasPrefix("Protein,"), "protein label: \(protein.label)")
-        XCTAssertTrue(protein.label.contains("grams left"), "protein label: \(protein.label)")
+        XCTAssertTrue(protein.label.contains("grams logged"), "protein label: \(protein.label)")
 
         // "Today" appears only after another day is selected, and then reads "Today".
         let yesterday = revealDayChip(app, offset: -1)
