@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 
 /// One diary day (T021, R4 view ownership; T033, R5). This view keeps what must survive a day change: the toolbar
-/// (the "Oggi" button, the calendar and the 002 "+" entry point), the active energy of the day, and the week strip's
+/// (the "Oggi" button and the calendar; the 002 "+" entry point is now the add tab in RootView's tab bar), the active energy of the day, and the week strip's
 /// state (`today`, `anchorWeekStart`, `visibleWeekOffset`), which is passed down as bindings. The list is
 /// `DiaryDayContent`, rebuilt for each day with `.id(day)`, so its queries, expanded cards and sheets reset on a day change.
 struct DiaryDayView: View {
@@ -12,7 +12,6 @@ struct DiaryDayView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.scenePhase) private var scenePhase
     @State private var activeEnergyKcal: Double = 0
-    @State private var showingAddFood = false
     /// Start of today. Refreshed on appear, on scene activation and on `.NSCalendarDayChanged`. A midnight rollover
     /// changes only this value, never `day` (R5).
     @State private var today = Day.today()
@@ -65,18 +64,11 @@ struct DiaryDayView: View {
                 .labelsHidden()
                 .accessibilityIdentifier("diary.calendar")
             }
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            ToolbarItem(placement: .topBarTrailing) {
-                SvotaoButton(.add) { showingAddFood = true }
-                    .accessibilityLabel("Aggiungi alimento")
-                    .accessibilityIdentifier("diary.addFood")
-            }
         }
         .onChange(of: day) { _, new in
             let start = Day.start(of: new)
             if start != new { day = start }
         }
-        .sheet(isPresented: $showingAddFood) { AddFoodSheet(day: day) }
     }
 
     /// The compact calendar's binding. A pick selects the date and pages the strip to its week (no range limit, FR-013).

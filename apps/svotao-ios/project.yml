@@ -12,7 +12,7 @@ settings:
     TARGETED_DEVICE_FAMILY: "1"
     BUNDLE_PREFIX: com.svotao
     DEVELOPMENT_TEAM: ""            # set your Apple team id to run on device
-    MARKETING_VERSION: "0.1.5"
+    MARKETING_VERSION: "0.1.6"
     CURRENT_PROJECT_VERSION: "2"
     # Provisional, non-personal contact for the Open Food Facts User-Agent (research R5).
     # T089 confirms the final value. Never put user data here.

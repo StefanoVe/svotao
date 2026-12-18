@@ -2,28 +2,47 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// Root navigation: Diario, Progressi, Impostazioni (T017, spec 002 T027).
+/// Root navigation: Diario, Progressi, Impostazioni and, as a separate search-role item on the right, Aggiungi (T017, spec 002 T027).
+/// The Aggiungi tab opens `AddFoodSheet` instead of changing the selected tab.
 struct RootView: View {
     @Query private var profiles: [Profile]
-    @State private var selection: Tab = .diary
+    @State private var selection: RootTab = .diary
     @State private var selectedDay = Day.today()
     @State private var pendingScan: ScanMode?
     @State private var openedBackup: OpenedBackup?
+    @State private var showingAddFood = false
     @Environment(\.scenePhase) private var scenePhase
 
-    enum Tab: Hashable { case diary, progress, settings }
+    enum RootTab: Hashable { case diary, progress, settings, add }
+
+    /// Selecting the add tab opens the sheet and keeps the previous tab selected.
+    private var tabSelection: Binding<RootTab> {
+        Binding(
+            get: { selection },
+            set: { newValue in
+                if newValue == .add {
+                    showingAddFood = true
+                } else {
+                    selection = newValue
+                }
+            })
+    }
 
     var body: some View {
-        TabView(selection: $selection) {
-            NavigationStack { DiaryDayView(day: $selectedDay) }
-                .tabItem { Label("Diario", systemImage: "book.fill") }
-                .tag(Tab.diary)
-            NavigationStack { ProgressScreen() }
-                .tabItem { Label("Progressi", systemImage: "chart.xyaxis.line") }
-                .tag(Tab.progress)
-            NavigationStack { SettingsView() }
-                .tabItem { Label("Impostazioni", systemImage: "gearshape.fill") }
-                .tag(Tab.settings)
+        TabView(selection: tabSelection) {
+            Tab("Diario", systemImage: "book.fill", value: RootTab.diary) {
+                NavigationStack { DiaryDayView(day: $selectedDay) }
+            }
+            Tab("Progressi", systemImage: "chart.xyaxis.line", value: RootTab.progress) {
+                NavigationStack { ProgressScreen() }
+            }
+            Tab("Impostazioni", systemImage: "gearshape.fill", value: RootTab.settings) {
+                NavigationStack { SettingsView() }
+            }
+            Tab("Aggiungi", systemImage: "plus", value: RootTab.add, role: .search) {
+                Color.clear
+            }
+            .accessibilityIdentifier("diary.addFood")
         }
         // OpenScannerIntent stores the requested scanner; open it when the app becomes active.
         .onChange(of: scenePhase, initial: true) { _, phase in
@@ -40,6 +59,7 @@ struct RootView: View {
                 }
             }
         }
+        .sheet(isPresented: $showingAddFood) { AddFoodSheet(day: selectedDay) }
         // A .svotao file opened from Files or AirDrop goes to the import preview (export-format.md).
         .onOpenURL { url in
             if url.isFileURL { openedBackup = OpenedBackup(url: url) }
