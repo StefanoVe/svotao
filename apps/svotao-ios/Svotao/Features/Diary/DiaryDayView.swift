@@ -65,6 +65,7 @@ struct DiaryDayView: View {
                 .labelsHidden()
                 .accessibilityIdentifier("diary.calendar")
             }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
             ToolbarItem(placement: .topBarTrailing) {
                 SvotaoButton(.add) { showingAddFood = true }
                     .accessibilityLabel("Aggiungi alimento")
