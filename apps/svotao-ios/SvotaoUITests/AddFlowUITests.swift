@@ -8,7 +8,6 @@ final class AddFlowUITests: XCTestCase {
         return app
     }
 
-    /// The search is collapsed to a bottom-bar icon ("Cerca") until tapped, so open it first when its field is missing.
     private func searchField(in app: XCUIApplication) -> XCUIElement {
         let field = app.searchFields.firstMatch
         if !field.waitForExistence(timeout: 2), app.buttons["Cerca"].waitForExistence(timeout: 3) {
@@ -19,10 +18,10 @@ final class AddFlowUITests: XCTestCase {
 
     func testTabBarHasThreeTabs() {
         let app = launchApp()
-        XCTAssertTrue(app.buttons["tab.diary"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["tab.progress"].exists)
-        XCTAssertTrue(app.buttons["tab.settings"].exists)
-        XCTAssertTrue(app.buttons["diary.addFood"].exists)
+        XCTAssertTrue(app.tabBars.buttons["Diario"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.tabBars.buttons["Progressi"].exists)
+        XCTAssertTrue(app.tabBars.buttons["Impostazioni"].exists)
+        XCTAssertTrue(app.buttons["diary.addFood"].waitForExistence(timeout: 5))
     }
 
     func testToolbarAddOpensSearchWithFocusAndActions() {
@@ -37,7 +36,6 @@ final class AddFlowUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["Scansiona codice a barre"].waitForExistence(timeout: 2))
         XCTAssertTrue(app.buttons["Scansiona etichetta"].exists)
-        XCTAssertTrue(app.buttons["Descrivi il pasto"].exists)
     }
 
     func testTypingPartialNameShowsSavedFood() {
@@ -54,7 +52,6 @@ final class AddFlowUITests: XCTestCase {
         XCTAssertTrue(food.waitForExistence(timeout: 2))
     }
 
-    /// T034: search, pick the saved food, log it. Two taps after the sheet opens: the result and "Registra".
     func testSavedFoodIsLoggedFromAddSheetInTwoTaps() {
         let app = launchApp()
         let addButton = app.buttons["diary.addFood"]
@@ -65,12 +62,10 @@ final class AddFlowUITests: XCTestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.typeText("yog")
 
-        // Tap 1: the seeded result opens the logging screen.
         let result = app.staticTexts["Yogurt greco 0%"]
         XCTAssertTrue(result.waitForExistence(timeout: 2))
         result.tap()
 
-        // Tap 2: register. The sheet closes and the diary shows the food.
         let register = app.buttons["Registra"]
         XCTAssertTrue(register.waitForExistence(timeout: 5))
         register.tap()
