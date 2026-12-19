@@ -1,8 +1,6 @@
 name: Svotao iOS source
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -20,14 +18,14 @@ concurrency:
 
 jobs:
   source:
-    if: startsWith(github.event.release.tag_name || inputs.tag, 'svotao-v')
+    if: startsWith(inputs.tag, 'svotao-v')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.d.outputs.page_url }}
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/checkout@v4
 
