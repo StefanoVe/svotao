@@ -1,18 +1,15 @@
 import SwiftUI
 
-struct AssistantDraftEditor: View {
+struct AssistantMessageField: View {
     @Binding var text: String
     var isFocused: FocusState<Bool>.Binding
     let isBusy: Bool
     let onSend: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 0)
-            field
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
-        }
+        field
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
     }
 
     private var field: some View {
@@ -56,5 +53,5 @@ struct AssistantDraftEditor: View {
 #Preview {
     @Previewable @State var text = ""
     @Previewable @FocusState var isFocused: Bool
-    AssistantDraftEditor(text: $text, isFocused: $isFocused, isBusy: false, onSend: {})
+    AssistantMessageField(text: $text, isFocused: $isFocused, isBusy: false, onSend: {})
 }

@@ -164,12 +164,15 @@ struct AddFoodSheet: View {
     @ViewBuilder
     private var content: some View {
         if isClaudeMode, let assistant, isDraftingForClaude {
-            AssistantDraftEditor(
-                text: $text,
-                isFocused: $isComposerFocused,
-                isBusy: assistant.isBusy,
-                onSend: sendToClaude
-            )
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                AssistantMessageField(
+                    text: $text,
+                    isFocused: $isComposerFocused,
+                    isBusy: assistant.isBusy,
+                    onSend: sendToClaude
+                )
+            }
             .background { DiaryHeaderBackground() }
         } else if isClaudeMode, let assistant {
             VStack(spacing: 0) {
@@ -187,13 +190,11 @@ struct AddFoodSheet: View {
                 .safeAreaInset(edge: .bottom) {
                     AssistantLogBar(session: assistant)
                 }
-                AssistantComposer(
+                AssistantMessageField(
                     text: $text,
                     isFocused: $isComposerFocused,
                     isBusy: assistant.isBusy,
-                    onSend: sendToClaude,
-                    onCamera: presentCamera,
-                    onExitClaudeMode: exitClaudeMode
+                    onSend: sendToClaude
                 )
             }
             .background { DiaryHeaderBackground() }
