@@ -5,6 +5,8 @@ struct AssistantContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appDependencies) private var deps
     @ScaledMetric(relativeTo: .title) private var introTopPadding: CGFloat = 80
+    @ScaledMetric(relativeTo: .title) private var introIconSize: CGFloat = 30
+    @ScaledMetric(relativeTo: .title) private var introIconFrame: CGFloat = 72
     private let session: AssistantSession
     private let onSearchManually: () -> Void
     private let onSearchManuallyWithText: ((String) -> Void)?
@@ -27,7 +29,7 @@ struct AssistantContentView: View {
 
     var body: some View {
         if let request = session.request, isActive(request.stage) {
-            VStack(spacing: 12) {
+            VStack(spacing: 14) {
                 content(for: request)
             }
         } else {
@@ -43,10 +45,12 @@ struct AssistantContentView: View {
     }
 
     private var intro: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 14) {
             Image(systemName: "text.bubble.fill")
-                .font(.system(size: 44))
+                .font(.system(size: introIconSize, weight: .semibold))
                 .foregroundStyle(.tint)
+                .frame(width: introIconFrame, height: introIconFrame)
+                .background(.quaternary, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .accessibilityHidden(true)
             Text("Chiedi a Claude")
                 .font(.title2.bold())
@@ -88,7 +92,7 @@ struct AssistantContentView: View {
                 onDismiss: { session.cancel() })
         case .understanding, .lookingAtPhoto, .searching, .choosing, .estimating, .logging:
             if session.hasFoodsOnScreen {
-                VStack(spacing: 12) {
+                VStack(spacing: 14) {
                     proposals(for: request)
                     cancelRow
                 }
@@ -103,7 +107,7 @@ struct AssistantContentView: View {
     @ViewBuilder
     private func proposals(for request: AssistantRequest) -> some View {
         if let food = request.foods.first, request.foods.count == 1 {
-            VStack(spacing: 12) {
+            VStack(spacing: 14) {
                 ProposalCardView(
                     food: food,
                     diaryDay: request.diaryDay,
@@ -120,8 +124,10 @@ struct AssistantContentView: View {
                     onManualSearch: { searchManually(for: food) },
                     onRetry: { session.retryFood(food.index) })
                 if food.state == .busy {
-                    FoodBusyIndicator(index: food.index, label: thinkingLabel(for: request.stage))
-                        .padding(.horizontal, 30)
+                    GroupedSection {
+                        FoodBusyIndicator(index: food.index, label: thinkingLabel(for: request.stage))
+                    }
+                    .padding(.horizontal, 16)
                 }
             }
         } else {
@@ -173,34 +179,28 @@ struct AssistantContentView: View {
     private var cancelRow: some View {
         HStack {
             Spacer(minLength: 0)
-            Button("Annulla") { session.cancel() }
-                .buttonStyle(.bordered)
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("assistant.cancel")
+            cancelButton
         }
         .padding(.horizontal, 16)
     }
 
     private func thinkingRow(for stage: RequestStage) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                thinkingIndicator
-                thinkingText(for: stage)
-                cancelButton
-            }
-            VStack(alignment: .leading, spacing: 10) {
+        GroupedSection {
+            ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
                     thinkingIndicator
                     thinkingText(for: stage)
+                    cancelButton
                 }
-                cancelButton
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 12) {
+                        thinkingIndicator
+                        thinkingText(for: stage)
+                    }
+                    cancelButton
+                }
             }
         }
-        .padding(14)
-        .background(
-            Color(uiColor: .secondarySystemGroupedBackground),
-            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-        )
         .padding(.horizontal, 16)
         .accessibilityElement(children: .contain)
     }
@@ -210,13 +210,15 @@ struct AssistantContentView: View {
             .font(.subheadline)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.updatesFrequently)
             .accessibilityIdentifier("assistant.thinking")
     }
 
     private var cancelButton: some View {
         Button("Annulla") { session.cancel() }
             .buttonStyle(.bordered)
-            .frame(minHeight: 44)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
             .accessibilityIdentifier("assistant.cancel")
     }
 

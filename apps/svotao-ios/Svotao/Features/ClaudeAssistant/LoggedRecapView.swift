@@ -35,18 +35,23 @@ struct LoggedRecapView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(items) { item in
-                LoggedRecapRow(item: item)
+        VStack(alignment: .leading, spacing: 14) {
+            GroupedSection("Registrato") {
+                ForEach(Array(items.enumerated()), id: \.element.id) { position, item in
+                    if position > 0 {
+                        Divider()
+                    }
+                    LoggedRecapRow(item: item)
+                }
+                if !kcalLeftDays.isEmpty {
+                    Divider()
+                    kcalLeftLines
+                }
             }
-            kcalLeftLines
-            actions
+            GroupedSection {
+                actions
+            }
         }
-        .padding(14)
-        .background(
-            Color(uiColor: .secondarySystemGroupedBackground),
-            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-        )
         .padding(.horizontal, 16)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(accessibilityLabel)
@@ -89,29 +94,35 @@ struct LoggedRecapView: View {
     }
 
     private var actions: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
-                actionButtons
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                actionButtons
+        VStack(spacing: 10) {
+            Button("Fatto", action: onDone)
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("assistant.recap.done")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    secondaryButtons
+                }
+                VStack(spacing: 10) {
+                    secondaryButtons
+                }
             }
         }
     }
 
-    private var actionButtons: some View {
+    private var secondaryButtons: some View {
         Group {
-            Button("Annulla", action: onUndo)
+            Button("Annulla registrazione", action: onUndo)
                 .accessibilityIdentifier("assistant.recap.undo")
-            Spacer(minLength: 0)
             Button("Aggiungi altro", action: onAddMore)
                 .accessibilityIdentifier("assistant.recap.addMore")
-            Button("Fatto", action: onDone)
-                .buttonStyle(.borderedProminent)
-                .accessibilityIdentifier("assistant.recap.done")
         }
         .buttonStyle(.bordered)
-        .frame(minHeight: 44)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -137,6 +148,7 @@ private struct LoggedRecapRow: View {
                 .foregroundStyle(.secondary)
             figures
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(item.accessibilityLabel)
     }
@@ -202,7 +214,6 @@ private struct LoggedRecapRow: View {
     private var dayName: String {
         recapDayName(item.day)
     }
-
 }
 
 private extension LoggedRecapItem {

@@ -55,40 +55,42 @@ struct ProposalCardView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            FoodSummaryView(
-                figures: FoodFigures(food: food, isAIEstimateFood: isAIEstimateFood),
-                index: food.index
-            )
-            if let estimateNote {
-                Text(estimateNote)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("assistant.card.\(food.index).estimateNote")
+        let figures = FoodFigures(food: food, isAIEstimateFood: isAIEstimateFood)
+        VStack(spacing: 14) {
+            GroupedSection {
+                FoodSummaryView(figures: figures, index: food.index)
+                if let estimateNote {
+                    Text(estimateNote)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("assistant.card.\(food.index).estimateNote")
+                }
             }
-            FoodPortionControl(
-                portion: food.portion,
-                candidate: food.chosen,
-                index: food.index,
-                onChange: onPortionChange
-            )
-            FoodWhenControl(
-                meal: food.meal,
-                day: food.day,
-                diaryDay: diaryDay,
-                latestDay: latestDay,
-                index: food.index,
-                onMealChange: onMealChange,
-                onDayChange: onDayChange
-            )
+            GroupedSection("Quantità") {
+                FoodPortionControl(
+                    portion: food.portion,
+                    candidate: food.chosen,
+                    index: food.index,
+                    onChange: onPortionChange
+                )
+            }
+            GroupedSection("Pasto") {
+                FoodWhenControl(
+                    meal: food.meal,
+                    day: food.day,
+                    diaryDay: diaryDay,
+                    latestDay: latestDay,
+                    index: food.index,
+                    onMealChange: onMealChange,
+                    onDayChange: onDayChange
+                )
+            }
+            GroupedSection("Valori") {
+                FoodValuesView(nutrients: figures.nutrients)
+            }
             decisionSection
         }
-        .padding(14)
-        .background(
-            Color(uiColor: .secondarySystemGroupedBackground),
-            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-        )
         .padding(.horizontal, 16)
         .accessibilityElement(children: .contain)
     }
@@ -97,56 +99,79 @@ struct ProposalCardView: View {
     private var decisionSection: some View {
         switch food.state {
         case .alternatives:
-            AlternativesView(
-                foodName: FoodFigures(food: food).name,
-                index: food.index,
-                grams: food.portion.grams,
-                candidates: alternatives,
-                onPick: onPickAlternative,
-                onSearchAgain: onSearchAgain,
-                onEstimateAnyway: onEstimateAnyway,
-                onManualSearch: onManualSearch
-            )
+            GroupedSection {
+                AlternativesView(
+                    foodName: FoodFigures(food: food).name,
+                    index: food.index,
+                    grams: food.portion.grams,
+                    candidates: alternatives,
+                    onPick: onPickAlternative,
+                    onSearchAgain: onSearchAgain,
+                    onEstimateAnyway: onEstimateAnyway,
+                    onManualSearch: onManualSearch
+                )
+            }
         case .error:
-            errorSection
+            GroupedSection {
+                errorSection
+            }
         case .proposed:
-            VStack(alignment: .leading, spacing: 8) {
-                decisionRow
+            GroupedSection {
+                decisionButtons
                 estimateAnywayButton
             }
         default:
-            decisionRow
+            GroupedSection {
+                decisionButtons
+            }
         }
     }
 
-    private var decisionRow: some View {
-        HStack(spacing: 12) {
-            Button("No", action: onReject)
-                .buttonStyle(.bordered)
-                .frame(minHeight: 44)
-                .disabled(!canLog)
-                .accessibilityIdentifier("assistant.card.\(food.index).no")
-            Spacer(minLength: 0)
-            Button("OK", action: onLog)
-                .buttonStyle(.borderedProminent)
-                .frame(minHeight: 44)
-                .disabled(!canLog)
-                .accessibilityIdentifier("assistant.card.\(food.index).ok")
+    private var decisionButtons: some View {
+        VStack(spacing: 10) {
+            logButton
+            rejectButton
         }
+    }
+
+    private var logButton: some View {
+        Button(action: onLog) {
+            Label("Registra", systemImage: "checkmark.circle.fill")
+                .font(.headline)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 28)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .disabled(!canLog)
+        .accessibilityIdentifier("assistant.card.\(food.index).ok")
+    }
+
+    private var rejectButton: some View {
+        Button("No", action: onReject)
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .frame(maxWidth: .infinity)
+            .disabled(!canLog)
+            .accessibilityLabel("Scarta proposta")
+            .accessibilityIdentifier("assistant.card.\(food.index).no")
     }
 
     private var estimateAnywayButton: some View {
-        HStack {
-            Button("Stima comunque", action: onEstimateAnyway)
-                .buttonStyle(.bordered)
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("assistant.card.\(food.index).estimate")
-            Spacer(minLength: 0)
+        Button(action: onEstimateAnyway) {
+            Text("Stima comunque")
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.borderless)
+        .accessibilityIdentifier("assistant.card.\(food.index).estimate")
     }
 
     private var errorSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Una fonte non ha risposto: niente stima automatica.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -156,7 +181,7 @@ struct ProposalCardView: View {
                 HStack(spacing: 8) {
                     errorActionButtons
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 8) {
                     errorActionButtons
                 }
             }
@@ -167,16 +192,24 @@ struct ProposalCardView: View {
     private var errorActionButtons: some View {
         Button("Riprova", action: onRetry)
             .buttonStyle(.borderedProminent)
-            .frame(minHeight: 44)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .frame(maxWidth: .infinity)
             .accessibilityIdentifier("assistant.card.\(food.index).retry")
-        Button("Stima comunque", action: onEstimateAnyway)
-            .buttonStyle(.bordered)
-            .frame(minHeight: 44)
-            .accessibilityIdentifier("assistant.card.\(food.index).estimate")
-        Button("Cerca a mano", action: onManualSearch)
-            .buttonStyle(.bordered)
-            .frame(minHeight: 44)
-            .accessibilityIdentifier("assistant.card.\(food.index).manual")
+        Button(action: onEstimateAnyway) {
+            Text("Stima comunque")
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityIdentifier("assistant.card.\(food.index).estimate")
+        Button(action: onManualSearch) {
+            Text("Cerca a mano")
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityIdentifier("assistant.card.\(food.index).manual")
     }
 
     private var estimateNote: LocalizedStringKey? {
@@ -203,6 +236,7 @@ struct FoodFigures {
     let showsEstimate: Bool
     let portion: RequestedPortion
     let nutrients: Nutrients?
+    let categoryKey: String?
 
     init(food: RequestedFood, isAIEstimateFood: Bool = false) {
         portion = food.portion
@@ -212,18 +246,21 @@ struct FoodFigures {
             provider = nil
             showsEstimate = true
             nutrients = estimate.per100.forAmount(food.portion.grams)
+            categoryKey = nil
         } else if let chosen = food.chosen {
             name = chosen.name
             brand = chosen.brand
             provider = chosen.provider
             showsEstimate = isAIEstimateFood
             nutrients = chosen.nutrients.forAmount(food.portion.grams)
+            categoryKey = chosen.categoryKey
         } else {
             name = food.displayName
             brand = nil
             provider = nil
             showsEstimate = isAIEstimateFood
             nutrients = nil
+            categoryKey = nil
         }
     }
 
@@ -281,20 +318,22 @@ struct FoodSummaryView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(figures.name)
-                .font(.headline)
-                .fixedSize(horizontal: false, vertical: true)
-            brandAndBadgeLayout {
-                if let brand = figures.brand {
-                    Text(brand)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .center, spacing: 12) {
+            FoodCategoryIconView(name: figures.categoryKey ?? FoodCategoryIcon.fallback)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(figures.name)
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                brandAndBadgeLayout {
+                    if let brand = figures.brand {
+                        Text(brand)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    badge
                 }
-                badge
             }
-            nutrientsView
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -319,38 +358,19 @@ struct FoodSummaryView: View {
             SourceBadge(provider: provider)
         }
     }
+}
 
-    @ViewBuilder
-    private var nutrientsView: some View {
-        if let nutrients = figures.nutrients {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(nutrients.kcal, format: .number.precision(.fractionLength(0))) kcal")
-                    .font(.title3.weight(.semibold))
-                    .monospacedDigit()
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) {
-                        macros(nutrients)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        macros(nutrients)
-                    }
-                }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-            }
+struct FoodValuesView: View {
+    let nutrients: Nutrients?
+
+    var body: some View {
+        if let nutrients {
+            LogValuesView(nutrients: nutrients)
         } else {
             Text("—")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
-    }
-
-    @ViewBuilder
-    private func macros(_ nutrients: Nutrients) -> some View {
-        Text("P \(nutrients.protein, format: .number.precision(.fractionLength(0...1))) g")
-        Text("C \(nutrients.carbs, format: .number.precision(.fractionLength(0...1))) g")
-        Text("G \(nutrients.fat, format: .number.precision(.fractionLength(0...1))) g")
     }
 }
 
@@ -358,6 +378,7 @@ struct FoodPortionControl: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isEditing = false
     @State private var quantity: Double
+    @FocusState private var isQuantityFocused: Bool
     private let portion: RequestedPortion
     private let candidate: Candidate?
     private let index: Int
@@ -377,23 +398,28 @@ struct FoodPortionControl: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Button {
                 withAnimation(reduceMotion ? nil : .snappy) {
                     isEditing.toggle()
                 }
             } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     Text(portionTitle)
+                        .font(.title3.weight(.semibold))
+                        .monospacedDigit()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: isEditing ? "chevron.down" : "chevron.right")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }
-                .frame(minHeight: 44, alignment: .leading)
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Porzione: \(portionTitle), modifica")
+            .accessibilityValue(isEditing ? "espanso" : "compresso")
+            .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("assistant.card.\(index).portion")
             if portion.portionAssumed {
                 Text("Porzione ipotizzata")
@@ -427,6 +453,14 @@ struct FoodPortionControl: View {
                 stepper
             }
         }
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Fine") {
+                    isQuantityFocused = false
+                }
+            }
+        }
     }
 
     private var quantityField: some View {
@@ -434,6 +468,7 @@ struct FoodPortionControl: View {
             TextField("Quantità", value: $quantity, format: .number)
                 .keyboardType(.decimalPad)
                 .textFieldStyle(.roundedBorder)
+                .focused($isQuantityFocused)
                 .frame(minWidth: 96, minHeight: 44)
             Text(FoodFigures.unitTitle(portion.unit))
                 .font(.body)
@@ -492,9 +527,10 @@ struct FoodWhenControl: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
                 mealMenu
+                Spacer(minLength: 0)
                 dayPicker
             }
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 8) {
                 mealMenu
                 dayPicker
             }
@@ -512,9 +548,16 @@ struct FoodWhenControl: View {
                 }
             }
         } label: {
-            Label(mealTitle, systemImage: "chevron.up.chevron.down")
-                .frame(minHeight: 44, alignment: .leading)
+            HStack(spacing: 4) {
+                Text(mealTitle)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption2)
+                    .accessibilityHidden(true)
+            }
         }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
         .accessibilityLabel("Pasto: \(mealTitle)")
     }
 

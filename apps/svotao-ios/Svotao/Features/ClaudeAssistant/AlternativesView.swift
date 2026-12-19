@@ -36,14 +36,16 @@ struct AlternativesView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Altre proposte per \"\(foodName)\"")
                 .font(.subheadline.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             ForEach(Array(candidates.enumerated()), id: \.element.id) { position, candidate in
                 alternativeRow(candidate, position: position)
-                Divider()
+                if position < candidates.count - 1 {
+                    Divider()
+                }
             }
             if candidates.count < 3 {
                 Text("Nessun'altra proposta")
@@ -63,7 +65,7 @@ struct AlternativesView: View {
         return Button {
             onPick(candidate)
         } label: {
-            HStack(alignment: .center, spacing: 8) {
+            HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(candidate.name)
                         .font(.body)
@@ -91,7 +93,14 @@ struct AlternativesView: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "\(candidate.name), \(FoodFigures.sourceTitle(candidate.provider)), \(kcal.formatted(.number.precision(.fractionLength(0)))) kcal"
+            [
+                candidate.name,
+                candidate.brand,
+                FoodFigures.sourceTitle(candidate.provider),
+                "\(kcal.formatted(.number.precision(.fractionLength(0)))) kcal",
+            ]
+            .compactMap { $0 }
+            .joined(separator: ", ")
         )
         .accessibilityIdentifier("assistant.card.\(index).alt.\(position)")
     }
@@ -107,10 +116,11 @@ struct AlternativesView: View {
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("assistant.card.\(index).refine")
                 HStack {
-                    Spacer()
+                    Spacer(minLength: 0)
                     Button("Cerca", action: runSearchAgain)
-                        .buttonStyle(.borderedProminent)
-                        .frame(minHeight: 44)
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.large)
                         .accessibilityIdentifier("assistant.card.\(index).searchAgain.go")
                 }
             }
@@ -124,7 +134,7 @@ struct AlternativesView: View {
                 estimateButton
                 manualButton
             }
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 8) {
                 searchAgainButton
                 estimateButton
                 manualButton
@@ -137,22 +147,30 @@ struct AlternativesView: View {
             isRefining = true
         }
         .buttonStyle(.bordered)
-        .frame(minHeight: 44)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .frame(maxWidth: .infinity)
         .accessibilityIdentifier("assistant.card.\(index).searchAgain")
     }
 
     private var estimateButton: some View {
-        Button("Stima comunque", action: onEstimateAnyway)
-            .buttonStyle(.bordered)
-            .frame(minHeight: 44)
-            .accessibilityIdentifier("assistant.card.\(index).estimate")
+        Button(action: onEstimateAnyway) {
+            Text("Stima comunque")
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityIdentifier("assistant.card.\(index).estimate")
     }
 
     private var manualButton: some View {
-        Button("Cerca a mano", action: onManualSearch)
-            .buttonStyle(.bordered)
-            .frame(minHeight: 44)
-            .accessibilityIdentifier("assistant.card.\(index).manual")
+        Button(action: onManualSearch) {
+            Text("Cerca a mano")
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityIdentifier("assistant.card.\(index).manual")
     }
 
     private func runSearchAgain() {

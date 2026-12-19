@@ -20,13 +20,16 @@ struct AssistantFailureNote: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             messageRow
             actions
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            Color(uiColor: .secondarySystemGroupedBackground),
+            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+        )
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
         .accessibilityElement(children: .contain)
@@ -37,13 +40,15 @@ struct AssistantFailureNote: View {
     }
 
     private var messageRow: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        HStack(alignment: .top, spacing: 10) {
             Image(systemName: feedback.systemImage)
                 .foregroundStyle(Color("Warning"))
+                .padding(.top, 12)
                 .accessibilityHidden(true)
             Text(messageResource)
                 .font(.subheadline)
                 .foregroundStyle(.primary)
+                .padding(.top, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             SvotaoButton(.close, perform: onDismiss)
@@ -68,12 +73,19 @@ struct AssistantFailureNote: View {
     private var actionButtons: some View {
         Group {
             Button("Riprova", action: onRetry)
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                .frame(maxWidth: .infinity)
                 .accessibilityIdentifier("assistant.retry")
-            Button("Cerca a mano", action: onSearchManually)
-                .accessibilityIdentifier("assistant.note.manual")
+            Button(action: onSearchManually) {
+                Text("Cerca a mano")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("assistant.note.manual")
         }
-        .buttonStyle(.bordered)
-        .frame(minHeight: 44)
     }
 
     private var feedback: InlineFeedback {

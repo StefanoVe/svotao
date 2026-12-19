@@ -64,71 +64,83 @@ struct MultiFoodRecapView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 14) {
             header
-            ForEach(foods) { food in
-                Divider()
-                row(for: food)
+            VStack(alignment: .leading, spacing: 28) {
+                ForEach(foods) { food in
+                    row(for: food)
+                }
             }
-            Divider()
             footer
         }
-        .background(
-            Color(uiColor: .secondarySystemGroupedBackground),
-            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-        )
         .padding(.horizontal, 16)
         .accessibilityElement(children: .contain)
     }
 
     private var header: some View {
-        Text("\(remainingFoods.count) alimenti · \(totalKcal) kcal")
+        Text("\(foodCountTitle) · \(totalKcal) kcal")
             .font(.headline)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
+            .padding(.horizontal, 20)
+            .accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder
     private func row(for food: RequestedFood) -> some View {
         if isRemoved(food) {
-            removedRow(for: food)
+            GroupedSection {
+                removedRow(for: food)
+            }
         } else {
-            VStack(alignment: .leading, spacing: 12) {
-                FoodSummaryView(
-                    figures: FoodFigures(
-                        food: food,
-                        isAIEstimateFood: aiEstimateFoodIndices.contains(food.index)
-                    ),
-                    index: food.index
-                )
-                FoodPortionControl(
-                    portion: food.portion,
-                    candidate: food.chosen,
-                    index: food.index,
-                    onChange: { onPortionChange(food.index, $0) }
-                )
-                FoodWhenControl(
-                    meal: food.meal,
-                    day: food.day,
-                    diaryDay: diaryDay,
-                    latestDay: latestDay,
-                    index: food.index,
-                    onMealChange: { onMealChange(food.index, $0) },
-                    onDayChange: { onDayChange(food.index, $0) }
-                )
+            let figures = FoodFigures(food: food, isAIEstimateFood: aiEstimateFoodIndices.contains(food.index))
+            VStack(alignment: .leading, spacing: 14) {
+                GroupedSection {
+                    FoodSummaryView(figures: figures, index: food.index)
+                }
+                GroupedSection("Quantità") {
+                    FoodPortionControl(
+                        portion: food.portion,
+                        candidate: food.chosen,
+                        index: food.index,
+                        onChange: { onPortionChange(food.index, $0) }
+                    )
+                }
+                GroupedSection("Pasto") {
+                    FoodWhenControl(
+                        meal: food.meal,
+                        day: food.day,
+                        diaryDay: diaryDay,
+                        latestDay: latestDay,
+                        index: food.index,
+                        onMealChange: { onMealChange(food.index, $0) },
+                        onDayChange: { onDayChange(food.index, $0) }
+                    )
+                }
+                GroupedSection("Valori") {
+                    FoodValuesView(nutrients: figures.nutrients)
+                }
                 if food.state == .alternatives {
-                    alternatives(for: food)
+                    GroupedSection {
+                        alternatives(for: food)
+                    }
                 }
                 if food.state == .error {
-                    errorSection(for: food)
+                    GroupedSection {
+                        errorSection(for: food)
+                    }
                 }
                 if food.state == .busy {
-                    FoodBusyIndicator(index: food.index, label: busyLabel)
+                    GroupedSection {
+                        FoodBusyIndicator(index: food.index, label: busyLabel)
+                    }
                 } else {
-                    rowActions(for: food)
+                    GroupedSection {
+                        rowActions(for: food)
+                    }
                 }
             }
-            .padding(14)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(figures.name)
         }
     }
 
@@ -144,7 +156,6 @@ struct MultiFoodRecapView: View {
                 restoreButton(for: food)
             }
         }
-        .padding(14)
     }
 
     private var removedLabel: some View {
@@ -158,7 +169,8 @@ struct MultiFoodRecapView: View {
             onRestore(food.index)
         }
         .buttonStyle(.bordered)
-        .frame(minHeight: 44)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
         .accessibilityIdentifier("assistant.card.\(food.index).restore")
     }
 
@@ -176,7 +188,7 @@ struct MultiFoodRecapView: View {
     }
 
     private func errorSection(for food: RequestedFood) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("Una fonte non ha risposto: niente stima automatica.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -186,7 +198,7 @@ struct MultiFoodRecapView: View {
                 HStack(spacing: 8) {
                     errorActionButtons(for: food)
                 }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 8) {
                     errorActionButtons(for: food)
                 }
             }
@@ -199,33 +211,34 @@ struct MultiFoodRecapView: View {
             onRetry(food.index)
         }
         .buttonStyle(.borderedProminent)
-        .frame(minHeight: 44)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .frame(maxWidth: .infinity)
         .accessibilityIdentifier("assistant.card.\(food.index).retry")
-        Button("Stima comunque") {
+        Button {
             onEstimateAnyway(food.index)
+        } label: {
+            Text("Stima comunque")
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.bordered)
-        .frame(minHeight: 44)
+        .buttonStyle(.borderless)
         .accessibilityIdentifier("assistant.card.\(food.index).estimate")
-        Button("Cerca a mano") {
+        Button {
             onManualSearch(food.index)
+        } label: {
+            Text("Cerca a mano")
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.bordered)
-        .frame(minHeight: 44)
+        .buttonStyle(.borderless)
         .accessibilityIdentifier("assistant.card.\(food.index).manual")
     }
 
     private func rowActions(for food: RequestedFood) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                rejectButton(for: food)
-                Spacer(minLength: 0)
-                removeButton(for: food)
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                rejectButton(for: food)
-                removeButton(for: food)
-            }
+        VStack(spacing: 10) {
+            rejectButton(for: food)
+            removeButton(for: food)
         }
     }
 
@@ -236,36 +249,49 @@ struct MultiFoodRecapView: View {
                 onReject(food.index)
             }
             .buttonStyle(.bordered)
-            .frame(minHeight: 44)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .frame(maxWidth: .infinity)
+            .accessibilityLabel("Scarta proposta")
             .accessibilityIdentifier("assistant.card.\(food.index).no")
         }
     }
 
     private func removeButton(for food: RequestedFood) -> some View {
-        Button("Rimuovi") {
+        Button {
             onRemove(food.index)
+        } label: {
+            Text("Rimuovi")
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.bordered)
-        .frame(minHeight: 44)
+        .buttonStyle(.plain)
+        .foregroundStyle(.secondary)
         .accessibilityIdentifier("assistant.card.\(food.index).remove")
     }
 
     private var footer: some View {
-        HStack {
-            Spacer()
-            Button(action: onLog) {
-                Text("OK, registra \(remainingFoods.count)")
-            }
-            .buttonStyle(.borderedProminent)
-            .frame(minHeight: 44)
-            .disabled(!canLog)
-            .accessibilityIdentifier("assistant.multi.ok")
+        Button(action: onLog) {
+            Label("Registra \(remainingFoods.count)", systemImage: "checkmark.circle.fill")
+                .font(.headline)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 28)
         }
-        .padding(14)
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .disabled(!canLog)
+        .accessibilityLabel("Registra \(foodCountTitle)")
+        .accessibilityIdentifier("assistant.multi.ok")
     }
 
     private var remainingFoods: [RequestedFood] {
         foods.filter { !isRemoved($0) }
+    }
+
+    private var foodCountTitle: String {
+        remainingFoods.count == 1 ? "1 alimento" : "\(remainingFoods.count) alimenti"
     }
 
     private var totalKcal: Int {
