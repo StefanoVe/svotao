@@ -3,13 +3,11 @@ import Testing
 import NutritionCore
 @testable import FoodLookup
 
-/// Loads a recorded response from `Tests/Fixtures/off`.
 func offFixture(_ name: String) throws -> Data {
     let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "off"))
     return try Data(contentsOf: url)
 }
 
-/// Serves one fixed response and records the requests it receives.
 actor MockTransport: HTTPTransport {
     struct Reply: Sendable {
         var status: Int
@@ -77,7 +75,6 @@ struct OFFDecodingTests {
     }
 
     @Test func italianNameIsPreferredOverProductName() throws {
-        // The Coca-Cola fixture has product_name "Coca-Cola Original" and product_name_it "Coca-Cola".
         let response = try JSONDecoder().decode(OFFProductResponse.self, from: offFixture("product-found"))
         let product = try #require(response.found(barcode: "5449000000996"))
         #expect(product.name == "Coca-Cola")

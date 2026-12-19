@@ -3,19 +3,15 @@ import SwiftData
 import SwiftUI
 
 extension Recipe {
-    /// Ingredient values for the nutrition math (data-model.md `Recipe.ingredients`).
     var ingredientValues: [RecipeIngredientValue] {
         ingredients.compactMap { ingredient in
             ingredient.food.map { RecipeIngredientValue(nutrientsPer100: $0.nutrients, grams: ingredient.grams) }
         }
     }
 
-    /// Nutrition of one serving, derived and never stored (RecipeMath, T055).
     var perServing: Nutrients { RecipeMath.perServing(ingredientValues, servings: servings) }
 }
 
-/// Recipes: list with per-serving kcal, create, edit, and log (T059, FR-014).
-/// Pushed inside the Add sheet's navigation stack, so it does not wrap its own stack.
 struct RecipeListView: View {
     let day: Date
     let slot: MealSlot

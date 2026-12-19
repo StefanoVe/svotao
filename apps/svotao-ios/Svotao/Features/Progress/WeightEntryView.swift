@@ -2,8 +2,6 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// Logs one Svotao body weight for a day (T035, FR-005). `logWeight` keeps one Svotao weight per day
-/// and recomputes the automatic targets.
 struct WeightEntryView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -49,7 +47,6 @@ struct WeightEntryView: View {
         }
     }
 
-    /// Starts from the latest weight so small corrections are quick.
     private func prefill() {
         if let latest = try? TargetRepository(context: context).latestWeight() {
             kg = latest.kg
@@ -58,7 +55,6 @@ struct WeightEntryView: View {
 
     private func save() {
         do {
-            // Today uses the current instant so the measurement sorts after earlier ones that day.
             let when = Calendar.current.isDateInToday(day) ? Date.now : day
             try TargetRepository(context: context).logWeight(kg: kg, on: when)
             dismiss()

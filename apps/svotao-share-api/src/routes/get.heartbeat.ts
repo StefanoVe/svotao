@@ -1,6 +1,5 @@
 import { Router } from 'express';
 
-//boilderplate for a post request to create an agent
 const router = Router();
 
 router.get('/', async (req, res) => {

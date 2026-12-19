@@ -1,0 +1,19 @@
+{
+  "kind": "foods",
+  "photoKind": "food",
+  "barcode": null,
+  "foods": [
+    {
+      "displayName": "Pasta al pomodoro",
+      "query": "pasta al pomodoro",
+      "altQueries": ["spaghetti al pomodoro"],
+      "quantity": 1,
+      "unit": "serving",
+      "grams": 320,
+      "portionAssumed": true,
+      "meal": null,
+      "day": { "kind": "none" },
+      "description": "Piatto fondo di spaghetti al sugo di pomodoro con basilico, porzione abbondante."
+    }
+  ]
+}

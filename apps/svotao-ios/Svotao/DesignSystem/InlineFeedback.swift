@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// A short message shown at the bottom of a screen, for save failures and similar feedback (FR-032, R11).
 struct InlineFeedback: Equatable, Identifiable, Sendable {
     enum Kind: Equatable, Sendable {
         case error
@@ -26,8 +25,6 @@ struct InlineFeedback: Equatable, Identifiable, Sendable {
 }
 
 extension View {
-    /// Shows `binding`'s feedback as a banner in the bottom safe area. It disappears after 4 seconds
-    /// or when closed, and VoiceOver announces it when it appears.
     func inlineFeedback(_ binding: Binding<InlineFeedback?>) -> some View {
         modifier(InlineFeedbackModifier(feedback: binding))
     }
@@ -90,7 +87,6 @@ private struct InlineFeedbackBanner: View {
     }
 }
 
-/// A footnote row under a field with a validation message. Renders nothing when `message` is nil (FR-032).
 struct FieldError: View {
     private let message: String?
 

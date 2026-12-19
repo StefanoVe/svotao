@@ -2,12 +2,7 @@ import SwiftData
 import SwiftUI
 import UserNotifications
 
-/// "Cancella tutti i dati" (T075, FR-029, US6-2). Two confirmations; the second one asks about Health
-/// when the Health integration is on.
 struct EraseAllView: View {
-    /// Deletes Svotao's meal correlations and weights in Health by their sync identifiers (T081, T082).
-    /// Provided by the Health feature. It runs only when the user agrees, before the local store is
-    /// deleted, because it may need the entries' sync data.
     var eraseHealthData: (() async -> Void)?
 
     @Environment(\.modelContext) private var context
@@ -61,7 +56,6 @@ struct EraseAllView: View {
         }
     }
 
-    /// Two alerts presented one after the other need a short pause, or SwiftUI drops the second.
     private func openSecondStep() {
         Task {
             try? await Task.sleep(for: .milliseconds(400))
@@ -85,10 +79,8 @@ struct EraseAllView: View {
         }
     }
 
-    /// Deletes the store, pending notifications and the `svotao.` settings.
     private func wipe() throws {
         do {
-            // Dependents first: Food and Recipe refuse deletion while diary entries reference them.
             for entry in try context.fetch(FetchDescriptor<DiaryEntry>()) {
                 context.delete(entry)
             }
@@ -111,6 +103,11 @@ struct EraseAllView: View {
         }
 
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+
+        BridgeCredentialStore().delete()
+        let sharedDefaults = UserDefaults(suiteName: PersistenceController.appGroupIdentifier)
+        sharedDefaults?.removeObject(forKey: AppDependencies.assistantEnabledKey)
+        sharedDefaults?.removeObject(forKey: AppDependencies.bridgeAddressKey)
 
         let defaults = UserDefaults.standard
         for key in defaults.dictionaryRepresentation().keys where key.hasPrefix("svotao.") {

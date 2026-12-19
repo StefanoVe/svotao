@@ -8,6 +8,14 @@ final class AddFlowUITests: XCTestCase {
         return app
     }
 
+    private func addFoodButton(in app: XCUIApplication) -> XCUIElement {
+        let identified = app.buttons["diary.addFood"]
+        if identified.waitForExistence(timeout: 2) {
+            return identified
+        }
+        return app.buttons["Aggiungi"]
+    }
+
     private func searchField(in app: XCUIApplication) -> XCUIElement {
         let field = app.searchFields.firstMatch
         if !field.waitForExistence(timeout: 2), app.buttons["Cerca"].waitForExistence(timeout: 3) {
@@ -16,17 +24,34 @@ final class AddFlowUITests: XCTestCase {
         return field
     }
 
+    private func closeSearch(in app: XCUIApplication) {
+        let close = app.buttons["chiudi"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        close.tap()
+        XCTAssertTrue(waitUntilKeyboardGone(app))
+    }
+
+    private func waitUntilKeyboardGone(_ app: XCUIApplication) -> Bool {
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.keyboards.firstMatch)
+        return XCTWaiter().wait(for: [gone], timeout: 5) == .completed
+    }
+
+    private func waitUntilHittable(_ element: XCUIElement) -> Bool {
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: element)
+        return XCTWaiter().wait(for: [hittable], timeout: 5) == .completed
+    }
+
     func testTabBarHasThreeTabs() {
         let app = launchApp()
         XCTAssertTrue(app.tabBars.buttons["Diario"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.tabBars.buttons["Progressi"].exists)
         XCTAssertTrue(app.tabBars.buttons["Impostazioni"].exists)
-        XCTAssertTrue(app.buttons["diary.addFood"].waitForExistence(timeout: 5))
+        XCTAssertTrue(addFoodButton(in: app).waitForExistence(timeout: 5))
     }
 
     func testToolbarAddOpensSearchWithFocusAndActions() {
         let app = launchApp()
-        let addButton = app.buttons["diary.addFood"]
+        let addButton = addFoodButton(in: app)
         XCTAssertTrue(addButton.waitForExistence(timeout: 5))
         addButton.tap()
 
@@ -34,13 +59,19 @@ final class AddFlowUITests: XCTestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
 
-        XCTAssertTrue(app.buttons["Scansiona codice a barre"].waitForExistence(timeout: 2))
-        XCTAssertTrue(app.buttons["Scansiona etichetta"].exists)
+        closeSearch(in: app)
+
+        let meal = app.buttons["addFood.meal"]
+        let camera = app.buttons["addFood.camera"]
+        XCTAssertTrue(meal.waitForExistence(timeout: 5))
+        XCTAssertTrue(camera.waitForExistence(timeout: 5))
+        XCTAssertTrue(waitUntilHittable(meal))
+        XCTAssertTrue(waitUntilHittable(camera))
     }
 
     func testTypingPartialNameShowsSavedFood() {
         let app = launchApp()
-        let addButton = app.buttons["diary.addFood"]
+        let addButton = addFoodButton(in: app)
         XCTAssertTrue(addButton.waitForExistence(timeout: 5))
         addButton.tap()
 
@@ -54,7 +85,7 @@ final class AddFlowUITests: XCTestCase {
 
     func testSavedFoodIsLoggedFromAddSheetInTwoTaps() {
         let app = launchApp()
-        let addButton = app.buttons["diary.addFood"]
+        let addButton = addFoodButton(in: app)
         XCTAssertTrue(addButton.waitForExistence(timeout: 5))
         addButton.tap()
 

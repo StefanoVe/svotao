@@ -1,0 +1,6 @@
+{
+  "choices": [
+    { "foodIndex": 0, "candidateId": "yazio:abc123", "alternativeIds": [] },
+    { "foodIndex": 0, "candidateId": null, "alternativeIds": [] }
+  ]
+}

@@ -3,11 +3,9 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// Weekday bitmask helpers (data-model.md `RecurringMeal.weekdays`: bit 0 = Monday … bit 6 = Sunday).
 enum RecurringWeekdays {
     static let names = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"]
 
-    /// Bit index for the weekday of `date`. Calendar weekday 1 is Sunday, 2 is Monday.
     static func bit(for date: Date, calendar: Calendar = .current) -> Int {
         (calendar.component(.weekday, from: date) + 5) % 7
     }
@@ -18,7 +16,6 @@ enum RecurringWeekdays {
     }
 }
 
-/// Resolution of recurring items against the library (items store ids, not relationships).
 enum RecurringLogging {
     @MainActor
     static func resolve(_ item: RecurringItem, in context: ModelContext) -> (food: Food?, recipe: Recipe?) {
@@ -42,8 +39,6 @@ enum RecurringLogging {
     }
 }
 
-/// "Da confermare" cards for the active recurring meals of `day` (T058, FR-019).
-/// Nothing is logged automatically: "Conferma" logs the items, "Salta" only marks the day.
 struct RecurringCardsSection: View {
     let day: Date
     @Environment(\.modelContext) private var context
@@ -51,7 +46,6 @@ struct RecurringCardsSection: View {
     private var meals: [RecurringMeal]
     @State private var error: String?
 
-    /// Meals scheduled on this weekday and not yet confirmed or skipped for this day.
     private var due: [RecurringMeal] {
         let start = Day.start(of: day)
         let bit = RecurringWeekdays.bit(for: start)

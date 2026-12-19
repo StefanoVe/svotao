@@ -1,14 +1,11 @@
 import Foundation
 import NutritionCore
 
-/// Day type a habit is grouped by.
 public enum WeekdayType: String, Codable, Sendable, CaseIterable {
     case weekday, weekend
 }
 
-/// One logged item as seen by the habit engine. The app maps its diary entries into this value.
 public struct LoggedItem: Sendable, Equatable {
-    /// Food or recipe id, or a hash of the meal group.
     public var key: String
     public var mealSlot: MealSlot
     public var loggedAt: Date
@@ -20,7 +17,6 @@ public struct LoggedItem: Sendable, Equatable {
     }
 }
 
-/// A derived habit (data-model.md `HabitPattern`). Can be rebuilt at any time.
 public struct HabitPattern: Sendable, Equatable {
     public var key: String
     public var mealSlot: MealSlot
@@ -55,8 +51,6 @@ public enum HabitEngine {
         var lastSeen: Date = .distantPast
     }
 
-    /// Scores every (key, meal slot, weekday type) group over the last `windowDays` days.
-    /// Each occurrence adds `0.5^(ageDays / halfLifeDays)` to the score of its group.
     public static func patterns(
         from items: [LoggedItem], now: Date, calendar: Calendar,
         windowDays: Int = 28, halfLifeDays: Double = 7
@@ -86,8 +80,6 @@ public enum HabitEngine {
         }
     }
 
-    /// Top patterns for the meal slot and weekday type of `now`, by score; ties go to the
-    /// pattern whose median time is closer to the current time.
     public static func suggestions(
         patterns: [HabitPattern], now: Date, calendar: Calendar, limit: Int = 5
     ) -> [HabitPattern] {
@@ -108,9 +100,7 @@ public enum HabitEngine {
     }
 }
 
-/// Calendar helpers shared by the habit types. All of them take the calendar explicitly.
 enum HabitTime {
-    /// Whole calendar days from the day of `start` to the day of `end`.
     static func dayDifference(from start: Date, to end: Date, calendar: Calendar) -> Int {
         calendar.dateComponents(
             [.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: end)
@@ -123,12 +113,10 @@ enum HabitTime {
     }
 
     static func weekdayType(of date: Date, calendar: Calendar) -> WeekdayType {
-        // Gregorian numbering: 1 = Sunday, 7 = Saturday.
         let weekday = calendar.component(.weekday, from: date)
         return weekday == 1 || weekday == 7 ? .weekend : .weekday
     }
 
-    /// Median of integers; for an even count, the lower-middle average rounded down.
     static func median(_ values: [Int]) -> Int? {
         guard !values.isEmpty else { return nil }
         let sorted = values.sorted()

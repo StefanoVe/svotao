@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Build the unsigned Svotao IPA locally and attach it to a GitHub release.
-# The "Svotao iOS source" workflow then publishes apps.json on GitHub Pages.
 set -euo pipefail
 cd "$(dirname "$0")/../apps/svotao-ios"
 
@@ -22,6 +20,5 @@ else
   gh release create "$TAG" "$OUT/Svotao.ipa" --title "Svotao $VERSION" \
     --notes "Unsigned IPA for LiveContainer / SideStore."
 fi
-# always regenerate apps.json and redeploy Pages for this tag
 gh workflow run svotao-ios-source.yml -f tag="$TAG"
 echo "Source: https://stefanove.github.io/svotao/apps.json"

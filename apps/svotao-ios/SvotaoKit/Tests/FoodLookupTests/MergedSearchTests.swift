@@ -3,9 +3,6 @@ import NutritionCore
 import Testing
 @testable import FoodLookup
 
-// MARK: - Test clock
-
-/// A clock that only moves when the test advances it. Sleepers resume when their deadline passes.
 final class TestClock: Clock, @unchecked Sendable {
     struct Instant: InstantProtocol, Hashable {
         var offset: Duration
@@ -58,9 +55,7 @@ final class TestClock: Clock, @unchecked Sendable {
         }
     }
 
-    /// Moves time forward, wakes the sleepers that are due and lets the woken tasks run.
     func advance(by duration: Duration) async {
-        // Tasks started since the last call must register their sleeps before time moves.
         await settle()
         let due: [Sleeper] = lock.withLock {
             current = current.advanced(by: duration)
@@ -72,7 +67,6 @@ final class TestClock: Clock, @unchecked Sendable {
         await settle()
     }
 
-    /// Woken tasks hop between the main actor and background actors, so give them real time to finish.
     private func settle() async {
         for _ in 0..<30 {
             await Task.yield()
@@ -81,9 +75,6 @@ final class TestClock: Clock, @unchecked Sendable {
     }
 }
 
-// MARK: - Stubs
-
-/// A provider that answers from canned pages, optionally after a delay on the test clock. It records every call.
 actor StubProvider: SearchProvider {
     nonisolated let id: ProviderID
     nonisolated let debounce: Duration
@@ -92,14 +83,12 @@ actor StubProvider: SearchProvider {
 
     private let clock: TestClock
     private let latency: Duration
-    /// When true the latency is not cancelled with the caller: the stub answers late, like a slow network.
     private let ignoresCancellation: Bool
     private let pages: [String: SearchPage]
     private let failure: LookupError?
     private var budget = true
     private(set) var calls: [String] = []
 
-    /// `pages` is keyed by `"<folded query>#<page>"`. Missing keys answer an empty page.
     init(
         id: ProviderID, debounce: Duration, clock: TestClock, timeout: Duration = .seconds(5),
         minimumCharacters: Int = 2, latency: Duration = .zero, ignoresCancellation: Bool = false,
@@ -140,8 +129,6 @@ actor StubProvider: SearchProvider {
     }
 }
 
-// MARK: - Helpers
-
 func candidate(
     _ provider: ProviderID, _ name: String, kcal: Double = 500, brand: String? = nil, barcode: String? = nil,
     productId: String? = nil, complete: Bool = true, verified: Bool = false, score: Double = 0,
@@ -165,8 +152,6 @@ func makeSearch(_ providers: [any SearchProvider], _ clock: TestClock) -> Merged
 func names(_ search: MergedSearch) -> [String] {
     search.state.rows.map(\.name)
 }
-
-// MARK: - Suites
 
 @Suite("Search text folding and same-product rule")
 struct SearchRuleTests {
@@ -267,11 +252,9 @@ struct MergedSearchTests {
             ])
         let search = makeSearch([off], clock)
 
-        // "pa" starts at 1 s and answers at 4 s, after the query has changed.
         search.update(query: "pa")
         await clock.advance(by: .seconds(1))
         search.update(query: "pasta")
-        // Advance in steps: a sleep registered after a jump is measured from the new time.
         await clock.advance(by: .seconds(1))
         await clock.advance(by: .seconds(2))
 
@@ -410,7 +393,6 @@ struct MergedSearchTests {
         #expect(search.state.note == .sourcesMissing)
         #expect(search.state.pending.isEmpty)
 
-        // Still inside the 60 s cooldown at 8 s and at 65 s: OFF is not queried and adds no note.
         search.update(query: "pastas")
         await clock.advance(by: .seconds(2))
         #expect(await off.calls == ["pasta#1"])
@@ -421,7 +403,6 @@ struct MergedSearchTests {
         await clock.advance(by: .seconds(1))
         #expect(await off.calls == ["pasta#1"])
 
-        // The cooldown ends at 66 s (6 s + 60 s).
         await clock.advance(by: .seconds(1))
         search.update(query: "pastasb")
         await clock.advance(by: .seconds(1))
@@ -516,12 +497,6 @@ struct MergedSearchTests {
         #expect(!search.state.isLoadingMore)
     }
 
-    // MARK: Fixtures for the timing tests
-
-    /// YAZIO (300 ms): "Nutella" (verified, the same product as the OFF one) and "Crema nutella" (contains).
-    /// OFF (1 s): "Nutella" (with barcode) and "Nutella biscuits" (prefix), which outrank "Crema nutella".
-    /// Without a touch: [Nutella OFF, Nutella biscuits OFF, Crema nutella YAZIO].
-    /// With a touch at 500 ms: [Nutella YAZIO, Crema nutella YAZIO, Nutella biscuits OFF].
     private func nutellaStubs(_ clock: TestClock) -> (StubProvider, StubProvider) {
         let off = StubProvider(
             id: .openFoodFacts, debounce: .seconds(1), clock: clock,

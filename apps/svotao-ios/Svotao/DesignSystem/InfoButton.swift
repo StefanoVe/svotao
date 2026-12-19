@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// An `info.circle` button that explains a field or a formula in `text` (FR-016).
-/// On iPhone the text opens in a compact popover; at accessibility text sizes it opens in a sheet.
 struct InfoButton: View {
     private let text: LocalizedStringKey
     @State private var isPresented = false

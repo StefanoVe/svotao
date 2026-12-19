@@ -2,8 +2,6 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// Copies a meal (or a whole day) from a source day and slot to a target day and slot (T057, FR-016).
-/// Copies get `DiaryEntry.origin` = `copy`. Presented as a sheet by `CopyMealButton`.
 struct CopyMealView: View {
     let day: Date
     let slot: MealSlot
@@ -28,13 +26,11 @@ struct CopyMealView: View {
         _targetSlot = State(initialValue: slot)
     }
 
-    /// Entries that will be copied, read fresh from the store.
     private var sourceEntries: [DiaryEntry] {
         let all = (try? DiaryRepository(context: context).entries(on: sourceDay)) ?? []
         return wholeDay ? all : all.filter { $0.mealSlot == sourceSlot }
     }
 
-    /// Copying onto the same day and slot would only duplicate the entries.
     private var isSameTarget: Bool {
         guard Day.start(of: sourceDay) == Day.start(of: targetDay) else { return false }
         return wholeDay || sourceSlot == targetSlot
@@ -100,7 +96,6 @@ struct CopyMealView: View {
     }
 }
 
-/// Entry point for the copy sheet, placed in each meal section of the diary (T057).
 struct CopyMealButton: View {
     let day: Date
     let slot: MealSlot

@@ -3,9 +3,6 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// The single logging screen (spec 002 FR-025, FR-026, FR-009a). It serves library foods, Open Food Facts
-/// and YAZIO products, and recipes. It replaces `LogFoodView`, `RemoteProductView` and `RecipeLogView`
-/// in the search and recipe flows.
 struct LogFoodScreen: View {
     enum Subject {
         case food(Food)
@@ -16,13 +13,13 @@ struct LogFoodScreen: View {
     let subject: Subject
     let day: Date
     let origin: EntryOrigin
+    let replacing: DiaryEntry?
     var onLogged: () -> Void
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appDependencies) private var deps
     @State private var draft: NutrientDraft
-    /// The source's current product when it differs from the saved food (FR-009a). Nil when there is nothing new.
     @State private var newerValues: RemoteProduct?
     @State private var mealSlot: MealSlot
     @State private var quantity: Double
@@ -30,17 +27,23 @@ struct LogFoodScreen: View {
     @State private var servingLabel: String?
     @State private var feedback: InlineFeedback?
 
-    /// The required values, in the order they are shown.
     private static let requiredKeys: [NutrientKey] = [.kcal, .fat, .carbs, .protein]
 
-    init(subject: Subject, day: Date, slot: MealSlot, origin: EntryOrigin, onLogged: @escaping () -> Void) {
+    init(
+        subject: Subject,
+        day: Date,
+        slot: MealSlot,
+        origin: EntryOrigin,
+        replacing: DiaryEntry? = nil,
+        onLogged: @escaping () -> Void
+    ) {
         self.subject = subject
         self.day = day
         self.origin = origin
+        self.replacing = replacing
         self.onLogged = onLogged
         _mealSlot = State(initialValue: slot)
 
-        // Default quantity: first serving × 1 when there are servings, otherwise 100 g or 100 ml.
         var draft = NutrientDraft()
         var quantity: Double = 100
         var unit: QuantityUnit = .g
@@ -65,9 +68,13 @@ struct LogFoodScreen: View {
                 unit = product.basis == .per100ml ? .ml : .g
             }
         case .recipe:
-            // Recipes default to one serving.
             unit = .serving
             quantity = 1
+        }
+        if let replacing, Self.keepsAmount(of: replacing, servings: Self.servings(of: subject, draft: draft)) {
+            quantity = replacing.quantity
+            unit = replacing.unit
+            servingLabel = replacing.servingLabel
         }
         _draft = State(initialValue: draft)
         _quantity = State(initialValue: quantity)
@@ -118,9 +125,11 @@ struct LogFoodScreen: View {
                 Text("Quantità")
             }
 
-            Section {
-                Picker("Pasto", selection: $mealSlot) {
-                    ForEach(MealSlot.allCases) { Text($0.localizedName).tag($0) }
+            if replacing == nil {
+                Section {
+                    Picker("Pasto", selection: $mealSlot) {
+                        ForEach(MealSlot.allCases) { Text($0.localizedName).tag($0) }
+                    }
                 }
             }
 
@@ -182,14 +191,11 @@ struct LogFoodScreen: View {
         .navigationTitle("Registra")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: unit) { _, newUnit in
-            // Recipes switch between servings (1) and grams (one serving's weight), as before the single logging screen.
             guard case .recipe(let recipe) = subject else { return }
             quantity = newUnit == .serving ? 1 : Self.gramsPerServing(of: recipe)
         }
         .inlineFeedback($feedback)
     }
-
-    // MARK: - Header
 
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -205,10 +211,18 @@ struct LogFoodScreen: View {
                 Text(sourceLine)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                if isAIEstimate {
+                    EstimateBadge()
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    private var isAIEstimate: Bool {
+        if case .food(let food) = subject { return food.source == .aiEstimate }
+        return false
     }
 
     private var categoryIconName: String {
@@ -243,8 +257,6 @@ struct LogFoodScreen: View {
         }
     }
 
-    // MARK: - Quantity
-
     private var isRecipe: Bool {
         if case .recipe = subject { return true }
         return false
@@ -258,7 +270,6 @@ struct LogFoodScreen: View {
         }
     }
 
-    /// Named servings. Online products use their own servings, or the one from the grams (`draft.servings`).
     private var servings: [Serving] {
         switch subject {
         case .food(let food): food.servings
@@ -267,14 +278,24 @@ struct LogFoodScreen: View {
         }
     }
 
+    private static func servings(of subject: Subject, draft: NutrientDraft) -> [Serving] {
+        switch subject {
+        case .food(let food): food.servings
+        case .remote(let product): product.servings.isEmpty ? draft.servings : product.servings
+        case .recipe: []
+        }
+    }
+
+    private static func keepsAmount(of entry: DiaryEntry, servings: [Serving]) -> Bool {
+        guard entry.unit == .serving else { return true }
+        return servings.contains { $0.label == entry.servingLabel }
+    }
+
     private static func gramsPerServing(of recipe: Recipe) -> Double {
         let total = recipe.cookedWeightG ?? recipe.ingredients.reduce(0) { $0 + $1.grams }
         return total / Double(max(recipe.servings, 1))
     }
 
-    // MARK: - Summary
-
-    /// Absolute nutrients for the chosen quantity, read-only (FR-026).
     private var preview: Nutrients? {
         switch subject {
         case .food(let food):
@@ -288,8 +309,6 @@ struct LogFoodScreen: View {
             }
         }
     }
-
-    // MARK: - Missing values
 
     private var missingKeys: [NutrientKey] {
         guard case .remote(let product) = subject else { return [] }
@@ -316,23 +335,19 @@ struct LogFoodScreen: View {
         }
     }
 
-    /// Online products need every required value before they can be saved.
     private var canLog: Bool {
         guard quantity > 0 else { return false }
         if case .remote = subject { return draft.nutrients != nil }
         return true
     }
 
-    // MARK: - Actions
-
     private func register() {
         do {
             switch subject {
             case .food(let food):
-                try logFood(food)
+                try commit(food)
             case .remote(let product):
                 guard let nutrients = draft.nutrients else { return }
-                // Values edited on this screen are what gets saved and logged.
                 let filled = RemoteProduct(
                     barcode: product.barcode, name: product.name, brand: product.brand,
                     quantity: product.quantity, servingSize: product.servingSize,
@@ -340,9 +355,8 @@ struct LogFoodScreen: View {
                     nutrients: nutrients, missingFields: [], source: product.source,
                     secondarySource: product.secondarySource, sourceProductId: product.sourceProductId,
                     servings: product.servings, conflicts: product.conflicts, categoryKey: product.categoryKey)
-                // An existing library food with this product is returned as it is (FR-009a).
                 let food = try OnlineFoodSaver(context: context).saveOnline(filled, eans: product.eans)
-                try logFood(food)
+                try commit(food)
             case .recipe(let recipe):
                 try DiaryRepository(context: context).log(
                     recipe: recipe, quantity: quantity, unit: unit, slot: mealSlot, day: day, origin: .manual)
@@ -355,10 +369,6 @@ struct LogFoodScreen: View {
         if isRecipe { dismiss() }
     }
 
-    // MARK: - Newer source values (FR-009a)
-
-    /// Looks up the saved food's online source when online. Errors are ignored: the section just stays hidden.
-    /// Only complete products are offered, because `updateFromSource` refuses incomplete ones.
     private func checkForNewerValues() async {
         guard case .food(let food) = subject, deps.connectivity.isOnline,
               let productId = food.sourceProductId else { return }
@@ -385,18 +395,31 @@ struct LogFoodScreen: View {
         }
     }
 
+    private func commit(_ food: Food) throws {
+        if let replacing {
+            try replaceEntry(replacing, with: food)
+        } else {
+            try logFood(food)
+        }
+    }
+
     private func logFood(_ food: Food) throws {
         try DiaryRepository(context: context).log(
             food: food, quantity: quantity, unit: unit, servingLabel: servingLabel,
             slot: mealSlot, day: day, origin: origin)
     }
+
+    private func replaceEntry(_ entry: DiaryEntry, with food: Food) throws {
+        let repository = DiaryRepository(context: context)
+        if quantity != entry.quantity || unit != entry.unit || servingLabel != entry.servingLabel {
+            try repository.update(
+                entry, quantity: quantity, unit: unit, servingLabel: servingLabel,
+                slot: entry.mealSlot, day: entry.day)
+        }
+        try repository.replaceFood(entry, with: food)
+    }
 }
 
-// MARK: - Valori
-
-/// The item's energy as a kcal hero with a flame badge, and the three macros as tiles (same look as the diary's
-/// macro tiles). The hero has no ring: in the diary a ring is progress toward a target, and an item has no target
-/// here. Each macro ring shows that macro's share of the item's energy. Its VoiceOver text is one sentence.
 private struct LogValuesView: View {
     let nutrients: Nutrients
 
@@ -406,7 +429,6 @@ private struct LogValuesView: View {
 
     private var kcal: Int { Int(nutrients.kcal.rounded()) }
 
-    /// Share of the item's energy from each macro (protein and carbs 4 kcal/g, fat 9 kcal/g). Zero when there is no energy.
     private var shares: (protein: Double, carbs: Double, fat: Double) {
         let protein = nutrients.protein * 4
         let carbs = nutrients.carbs * 4
@@ -465,7 +487,6 @@ private struct LogValuesView: View {
         }
     }
 
-    /// VoiceOver sentence: "Energia X kcal, proteine Y g, carboidrati Z g, grassi W g".
     private var accessibilityText: String {
         let protein = nutrients.protein.formatted(.number.precision(.fractionLength(0...1)))
         let carbs = nutrients.carbs.formatted(.number.precision(.fractionLength(0...1)))
@@ -474,7 +495,6 @@ private struct LogValuesView: View {
     }
 }
 
-/// One macro of the item: grams, name, and a ring showing its share of the item's energy.
 private struct LogMacroTile: View {
     let grams: Double
     let name: String

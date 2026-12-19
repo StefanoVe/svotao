@@ -2,10 +2,7 @@ import BackgroundTasks
 import Foundation
 import SwiftData
 
-/// Start-up wiring for the reminders. Must be called once from `SvotaoApp.init` (before the first
-/// scene is shown, because BGTaskScheduler requires registration during launch).
 enum RemindersBootstrap {
-    /// The first element of `BGTaskSchedulerPermittedIdentifiers` in Info.plist.
     static let taskIdentifier: String = {
         let identifiers = Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String]
         return identifiers?.first ?? "com.svotao.svotao.reminders"
@@ -28,7 +25,6 @@ enum RemindersBootstrap {
             }
         }
 
-        // A logged meal cancels that slot's reminder for today; the plan is rebuilt afterwards.
         DiaryEvents.entryChanged.append { entry, _ in
             if Calendar.current.isDateInToday(entry.day) {
                 ReminderScheduler.cancelToday(slot: entry.mealSlot)
@@ -54,7 +50,6 @@ enum RemindersBootstrap {
         }
     }
 
-    /// Asks iOS for the next background refresh, no earlier than 4 hours from now.
     static func scheduleRefresh() async {
         let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
         request.earliestBeginDate = Date(timeIntervalSinceNow: 4 * 60 * 60)
@@ -62,7 +57,6 @@ enum RemindersBootstrap {
     }
 }
 
-/// Carries the non-Sendable BG task into the main-actor task that completes it.
 private struct RefreshTaskBox: @unchecked Sendable {
     let task: BGTask
 }

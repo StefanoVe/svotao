@@ -43,17 +43,14 @@ export const socketIoAppEvents = (
   }>(socket);
   const userId = headers.agent.id;
 
-  //join socket to a self room
   socket.join(userId);
 
   const room =
     JSON.parse(headers.user).room ||
     Math.random().toString(36).substring(2, 15);
 
-  //add socket to room of peers
   floorManager.addSocketToRoom(socket, room);
 
-  //generate a background color for the socket's avatar
   floorManager.editRoomSocketData(socket, {
     backgroundColor: generateColorFromSeed(userId).toHex(true),
   });

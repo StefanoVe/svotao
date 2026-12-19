@@ -2,7 +2,6 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// Target editor (T032, FR-002). Saving stores a manual TargetSet effective today.
 struct TargetsView: View {
     @Environment(\.modelContext) private var context
     @State private var kcal = 0
@@ -19,7 +18,6 @@ struct TargetsView: View {
 
     private var repo: TargetRepository { TargetRepository(context: context) }
 
-    /// The hidden water target is not validated; it is still saved with the stored value.
     private var valuesAreValid: Bool {
         kcal >= 0 && proteinG >= 0 && carbsG >= 0 && fatG >= 0 && (!waterEnabled || waterMl > 0)
     }
@@ -120,7 +118,6 @@ struct TargetsView: View {
         }
     }
 
-    /// Below the floor the user must confirm first (data-model.md `TargetSet.belowFloorConfirmed`).
     private func requestSave() {
         if kcal < TargetSet.kcalFloor {
             confirmBelowFloor = true
@@ -130,7 +127,6 @@ struct TargetsView: View {
     }
 
     private func save(belowFloorConfirmed: Bool) {
-        // Only kcal and the macros are read by `save`; bmr and tdee are not stored.
         let targets = ComputedTargets(
             kcal: kcal, proteinG: proteinG, carbsG: carbsG, fatG: fatG,
             bmr: 0, tdee: 0, flooredAt1200: false)
@@ -144,8 +140,6 @@ struct TargetsView: View {
         }
     }
 
-    /// Replaces today's override with the computed targets. `recomputeIfAutomatic` is not used here:
-    /// it returns early while the current TargetSet is not `computed`, which is the case after a manual save.
     private func restoreAutomatic() {
         do {
             guard let profile = try repo.profile(), let weight = try repo.latestWeight() else { return }

@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import NutritionCore
 
-/// Fixed UTC calendar and reference date so age is deterministic.
 private let utc: Calendar = {
     var cal = Calendar(identifier: .gregorian)
     cal.timeZone = TimeZone(identifier: "UTC")!
@@ -13,7 +12,6 @@ private func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
     utc.date(from: DateComponents(year: year, month: month, day: day))!
 }
 
-/// 2026-06-15: a person born 1996-01-01 is 30.
 private let now = date(2026, 6, 15)
 private let thirtyYearsOld = date(1996, 1, 1)
 
@@ -28,7 +26,6 @@ private func input(
 
 @Test func ageIsComputedFromBirthDate() {
     #expect(TargetCalculator.age(birthDate: thirtyYearsOld, now: now, calendar: utc) == 30)
-    // Birthday not yet reached this year.
     #expect(TargetCalculator.age(birthDate: date(1996, 7, 1), now: now, calendar: utc) == 29)
 }
 
@@ -61,7 +58,6 @@ private func input(
 }
 
 @Test func loseSubtractsWeeklyRateDelta() {
-    // 0.5 kg/week → 0.5 × 7700 / 7 = 550 kcal/day.
     let maintain = TargetCalculator.compute(input(activity: .sedentary), now: now, calendar: utc)
     let lose = TargetCalculator.compute(
         input(activity: .sedentary, goal: .lose, rate: 0.5), now: now, calendar: utc)
@@ -77,7 +73,6 @@ private func input(
 }
 
 @Test func energyIsFlooredAt1200() {
-    // Small sedentary woman, aggressive loss: raw target is well below 1200.
     let t = TargetCalculator.compute(
         input(sex: .female, heightCm: 150, weightKg: 50, activity: .sedentary, goal: .lose, rate: 1.0),
         now: now, calendar: utc)
@@ -87,9 +82,9 @@ private func input(
 
 @Test func proteinDependsOnGoal() {
     let lose = TargetCalculator.compute(input(goal: .lose, rate: 0.5), now: now, calendar: utc)
-    #expect(lose.proteinG == 128)   // 1.6 g/kg × 80
+    #expect(lose.proteinG == 128)
     let maintain = TargetCalculator.compute(input(), now: now, calendar: utc)
-    #expect(maintain.proteinG == 96) // 1.2 g/kg × 80
+    #expect(maintain.proteinG == 96)
 }
 
 @Test func fatIsThirtyPercentOfKcalAndCarbsFillTheRest() {
@@ -112,8 +107,6 @@ private func input(
 }
 
 @Test func macroConsistencyFivepercentBoundary() {
-    // 4·100 + 4·100 + 9·50 = 1250 vs kcal 1200: 50 / 1200 ≈ 4.2%, inside.
     #expect(TargetCalculator.macrosAreConsistent(kcal: 1200, proteinG: 100, carbsG: 100, fatG: 50))
-    // 1250 vs kcal 1100: ≈ 13.6%, outside.
     #expect(!TargetCalculator.macrosAreConsistent(kcal: 1100, proteinG: 100, carbsG: 100, fatG: 50))
 }

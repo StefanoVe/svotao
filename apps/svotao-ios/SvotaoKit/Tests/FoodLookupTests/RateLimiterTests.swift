@@ -3,7 +3,6 @@ import Synchronization
 import Testing
 @testable import FoodLookup
 
-/// A clock the test moves by hand.
 final class FakeClock: Sendable {
     private let base = ContinuousClock.now
     private let offset = Mutex<Duration>(.zero)
@@ -27,7 +26,6 @@ struct RateLimiterTests {
             #expect(await bucket.take() == nil)
         }
         let retryAfter = await bucket.take()
-        // One token comes back every 4 s (15 per minute).
         #expect(retryAfter == .seconds(4))
     }
 
@@ -107,17 +105,14 @@ struct RateLimiterTests {
     }
 
     @Test func barcodeCheckDigits() {
-        // Valid: EAN-13, EAN-8, GTIN-14 and the zero-padded test code.
         #expect(BarcodeValidator.isValid("3017620422003"))
         #expect(BarcodeValidator.isValid("5449000000996"))
         #expect(BarcodeValidator.isValid("12345670"))
         #expect(BarcodeValidator.isValid("0000000000017"))
         #expect(BarcodeValidator.isValid("01234567890128"))
 
-        // Invalid check digit.
         #expect(!BarcodeValidator.isValid("3017620422004"))
         #expect(!BarcodeValidator.isValid("12345671"))
-        // Wrong shape.
         #expect(!BarcodeValidator.isValid("1234567"))
         #expect(!BarcodeValidator.isValid("123456789012345"))
         #expect(!BarcodeValidator.isValid("30176204A2003"))

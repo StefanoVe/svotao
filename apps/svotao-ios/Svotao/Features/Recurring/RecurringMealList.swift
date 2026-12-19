@@ -1,7 +1,6 @@
 import SwiftData
 import SwiftUI
 
-/// All recurring meals: edit, pause, delete (T058). Pushed from the settings or diary navigation.
 struct RecurringMealList: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \RecurringMeal.name) private var meals: [RecurringMeal]

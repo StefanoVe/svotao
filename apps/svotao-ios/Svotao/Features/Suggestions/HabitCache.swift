@@ -3,11 +3,9 @@ import Habits
 import NutritionCore
 import SwiftData
 
-/// Maps diary entries into the habit engine's input (T056).
 enum HabitInput {
     static let windowDays = 28
 
-    /// Entries logged in the habit window, oldest first.
     @MainActor
     static func recentEntries(in context: ModelContext, now: Date = .now) throws -> [DiaryEntry] {
         let cutoff = Day.adding(-windowDays, to: Day.start(of: now))
@@ -17,7 +15,6 @@ enum HabitInput {
         return try context.fetch(descriptor)
     }
 
-    /// Food id, or recipe id, as a string. Entries have exactly one of the two.
     static func key(for entry: DiaryEntry) -> String? {
         (entry.food?.id ?? entry.recipe?.id)?.uuidString
     }
@@ -30,9 +27,7 @@ enum HabitInput {
     }
 }
 
-/// Rebuilds the `HabitPatternRecord` cache (data-model.md `HabitPattern`: derived, never exported).
 enum HabitCache {
-    /// Delete all, then insert the current patterns.
     @MainActor
     static func rebuild(context: ModelContext, now: Date = .now) throws {
         let entries = try HabitInput.recentEntries(in: context, now: now)
@@ -53,8 +48,6 @@ enum HabitCache {
     }
 }
 
-/// Launch-time wiring: rebuilds the habit cache now and after every diary change.
-/// Must be called once from `SvotaoApp.init` (see the report of T056).
 @MainActor
 enum SuggestionsBootstrap {
     private static var started = false

@@ -1,6 +1,5 @@
 import AppIntents
 
-/// Siri and Shortcuts phrases (contracts/app-intents.md). Each phrase contains `\(.applicationName)`.
 struct SvotaoShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(

@@ -1,12 +1,8 @@
 import Foundation
 
-/// Food lookup used by the app. The only outbound network interface of Svotao (FR-010, FR-027).
 public protocol FoodLookupClient: Sendable {
-    /// `nil` means the product is not in Open Food Facts.
     func product(barcode: String) async throws(LookupError) -> RemoteProduct?
-    /// Called only when the user submits a search, never per keystroke.
     func search(text: String, page: Int) async throws(LookupError) -> RemoteSearchPage
-    /// False when the client's own search budget is empty; a search is then skipped without a request.
     func hasSearchBudget() async -> Bool
 }
 
@@ -23,7 +19,6 @@ public enum LookupError: Error, Equatable {
     case invalidBarcode
 }
 
-/// Which Open Food Facts servers to use. Debug and tests use staging, release uses production.
 public struct OFFConfiguration: Sendable, Equatable {
     public enum Environment: Sendable, Equatable {
         case staging
@@ -31,9 +26,7 @@ public struct OFFConfiguration: Sendable, Equatable {
     }
 
     public let environment: Environment
-    /// `CFBundleShortVersionString`.
     public let appVersion: String
-    /// Build setting `OFF_CONTACT`. Never filled from user data.
     public let contact: String
 
     public init(environment: Environment, appVersion: String, contact: String) {
@@ -53,19 +46,16 @@ public struct OFFConfiguration: Sendable, Equatable {
 
     public var userAgent: String { "Svotao/\(appVersion) (\(contact))" }
 
-    /// HTTP basic credentials, sent only to the staging product host.
     var basicAuthorization: String? {
         guard environment == .staging else { return nil }
         return "Basic " + Data("off:off".utf8).base64EncodedString()
     }
 }
 
-/// Sends one request and returns the body and the HTTP response. Injected so tests can replace the network.
 public protocol HTTPTransport: Sendable {
     func data(for request: URLRequest) async throws -> (Data, URLResponse)
 }
 
-/// The default transport: an ephemeral URLSession with no cookies.
 public struct URLSessionTransport: HTTPTransport {
     private let session: URLSession
 
@@ -84,8 +74,6 @@ public struct URLSessionTransport: HTTPTransport {
     }
 }
 
-/// Open Food Facts client. Product lookups use API v3.6; text search uses search-a-licious,
-/// with the legacy `cgi/search.pl` as a fallback when search-a-licious returns a 5xx.
 public final class OFFClient: FoodLookupClient {
     static let productFields = [
         "code", "product_name", "product_name_it", "brands", "quantity", "serving_size",
@@ -131,7 +119,6 @@ public final class OFFClient: FoodLookupClient {
         case 500...:
             throw .server(response.status)
         case 400..<500:
-            // 404 is how OFF reports an unknown barcode. Any other client error is treated the same way.
             return nil
         default:
             do {
@@ -148,7 +135,6 @@ public final class OFFClient: FoodLookupClient {
 
         let primary = try await send(request(for: searchURL(text: text, page: page)))
         if (500...599).contains(primary.status) {
-            // search-a-licious is unavailable: try the legacy endpoint once.
             let fallback = try await send(request(for: legacySearchURL(text: text, page: page)))
             return try parseSearch(fallback, requestedPage: page)
         }
@@ -156,8 +142,6 @@ public final class OFFClient: FoodLookupClient {
     }
 
     public func hasSearchBudget() async -> Bool { await searchBucket.hasToken() }
-
-    // MARK: - Helpers
 
     private func parseSearch(_ response: Response, requestedPage: Int) throws(LookupError) -> RemoteSearchPage {
         switch response.status {

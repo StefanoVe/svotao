@@ -3,7 +3,6 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// DEBUG-only tools used by the quickstart scenarios Q9 and Q10 (T019).
 struct DebugMenuView: View {
     @Environment(\.modelContext) private var context
     @State private var days = 14
@@ -44,15 +43,12 @@ struct DebugMenuView: View {
         simulatedCode.trimmingCharacters(in: .whitespaces)
     }
 
-    /// Same meal default as the scanner sheet in `RootView`.
     private var slotNow: MealSlot {
         MealSlot.defaultSlot(
             minuteOfDay: Calendar.current.component(.hour, from: .now) * 60
                 + Calendar.current.component(.minute, from: .now))
     }
 
-    /// Seeds a repeating pattern: same breakfast on weekdays ~07:45, lunch ~13:30, dinner ~20:00,
-    /// plus water and a slowly decreasing weight. Used for suggestions and reminders.
     private func seed() {
         let cal = Calendar.current
         let breakfast = Food(name: "Yogurt greco", basis: .per100g,

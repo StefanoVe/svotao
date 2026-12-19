@@ -1,12 +1,6 @@
 import Foundation
 import NutritionCore
 
-// MARK: - Top level
-
-/// The `.svotao` backup document (contracts/export-format.md).
-///
-/// Enums are stored as their `String` raw values so this module does not depend on the app's
-/// SwiftData enums. Days are `YYYY-MM-DD` local calendar days.
 public struct SvotaoBackup: Codable, Sendable, Equatable {
     public static let formatName = "svotao-backup"
 
@@ -23,7 +17,6 @@ public struct SvotaoBackup: Codable, Sendable, Equatable {
     public var weightLogs: [WeightLogDTO]
     public var recurringMeals: [RecurringMealDTO]
     public var reminderSettings: ReminderSettingsDTO?
-    public var assistantSettings: AssistantSettingsDTO?
 
     public init(
         format: String = SvotaoBackup.formatName,
@@ -38,8 +31,7 @@ public struct SvotaoBackup: Codable, Sendable, Equatable {
         waterLogs: [WaterLogDTO] = [],
         weightLogs: [WeightLogDTO] = [],
         recurringMeals: [RecurringMealDTO] = [],
-        reminderSettings: ReminderSettingsDTO? = nil,
-        assistantSettings: AssistantSettingsDTO? = nil
+        reminderSettings: ReminderSettingsDTO? = nil
     ) {
         self.format = format
         self.schemaVersion = schemaVersion
@@ -54,14 +46,9 @@ public struct SvotaoBackup: Codable, Sendable, Equatable {
         self.weightLogs = weightLogs
         self.recurringMeals = recurringMeals
         self.reminderSettings = reminderSettings
-        self.assistantSettings = assistantSettings
     }
 }
 
-// MARK: - Entities (one DTO per data-model.md entity)
-
-/// Profile (singleton). `sex`: female | male. `activityLevel`: sedentary | light | moderate | active | veryActive.
-/// `goal`: lose | maintain | gain.
 public struct ProfileDTO: Codable, Sendable, Equatable {
     public var id: UUID
     public var createdAt: Date
@@ -94,12 +81,10 @@ public struct ProfileDTO: Codable, Sendable, Equatable {
     }
 }
 
-/// One entry of the target history. `source`: computed | manual | adaptiveProposal.
 public struct TargetSetDTO: Codable, Sendable, Equatable {
     public var id: UUID
     public var createdAt: Date
     public var updatedAt: Date
-    /// `YYYY-MM-DD`.
     public var effectiveFrom: String
     public var kcal: Int
     public var proteinG: Int
@@ -127,8 +112,6 @@ public struct TargetSetDTO: Codable, Sendable, Equatable {
     }
 }
 
-/// A food. `basis`: per100g | per100ml. `source`: openFoodFacts | labelScan | manual | aiEstimate |
-/// yazioImport | backupImport.
 public struct FoodDTO: Codable, Sendable, Equatable {
     public var id: UUID
     public var createdAt: Date
@@ -144,13 +127,9 @@ public struct FoodDTO: Codable, Sendable, Equatable {
     public var isFavorite: Bool
     public var isArchived: Bool
     public var consistencyWarning: Bool
-    /// Added in 002 (optional, so older files decode with `nil`). `yazio` when a merged barcode lookup used both sources.
     public var secondarySource: String?
-    /// YAZIO `product_id`, or the OFF barcode.
     public var sourceProductId: String?
-    /// When the values were last taken from the source.
     public var sourceFetchedAt: Date?
-    /// When the food was last logged.
     public var lastUsedAt: Date?
 
     public init(
@@ -180,11 +159,8 @@ public struct FoodDTO: Codable, Sendable, Equatable {
         self.sourceFetchedAt = sourceFetchedAt
         self.lastUsedAt = lastUsedAt
     }
-
-    // Synthesized Codable decodes the optional fields with decodeIfPresent, so files from before 002 import with nil.
 }
 
-/// One ingredient of a recipe (`{ food, grams }`).
 public struct RecipeIngredientDTO: Codable, Sendable, Equatable {
     public var foodId: UUID
     public var grams: Double
@@ -218,14 +194,10 @@ public struct RecipeDTO: Codable, Sendable, Equatable {
     }
 }
 
-/// A logged entry. Exactly one of `foodId` / `recipeId` is set. `mealSlot`: breakfast | lunch | dinner | snack.
-/// `unit`: g | ml | serving. `origin`: manual | search | barcode | labelScan | suggestion | copy |
-/// recurring | freeText | intent | import.
 public struct DiaryEntryDTO: Codable, Sendable, Equatable {
     public var id: UUID
     public var createdAt: Date
     public var updatedAt: Date
-    /// `YYYY-MM-DD`.
     public var day: String
     public var loggedAt: Date
     public var mealSlot: String
@@ -236,14 +208,14 @@ public struct DiaryEntryDTO: Codable, Sendable, Equatable {
     public var servingLabel: String?
     public var nutrientsSnapshot: Nutrients
     public var origin: String
-    public var isEstimate: Bool
+    public var nutritionEstimated: Bool
     public var healthKitSyncVersion: Int
 
     public init(
         id: UUID, createdAt: Date, updatedAt: Date, day: String, loggedAt: Date, mealSlot: String,
         foodId: UUID? = nil, recipeId: UUID? = nil, quantity: Double, unit: String,
         servingLabel: String? = nil, nutrientsSnapshot: Nutrients, origin: String,
-        isEstimate: Bool = false, healthKitSyncVersion: Int = 0
+        nutritionEstimated: Bool, healthKitSyncVersion: Int = 0
     ) {
         self.id = id
         self.createdAt = createdAt
@@ -258,7 +230,7 @@ public struct DiaryEntryDTO: Codable, Sendable, Equatable {
         self.servingLabel = servingLabel
         self.nutrientsSnapshot = nutrientsSnapshot
         self.origin = origin
-        self.isEstimate = isEstimate
+        self.nutritionEstimated = nutritionEstimated
         self.healthKitSyncVersion = healthKitSyncVersion
     }
 }
@@ -267,7 +239,6 @@ public struct WaterLogDTO: Codable, Sendable, Equatable {
     public var id: UUID
     public var createdAt: Date
     public var updatedAt: Date
-    /// `YYYY-MM-DD`.
     public var day: String
     public var loggedAt: Date
     public var ml: Int
@@ -287,12 +258,10 @@ public struct WaterLogDTO: Codable, Sendable, Equatable {
     }
 }
 
-/// `source` is `svotao` in exports. HealthKit weights are never exported.
 public struct WeightLogDTO: Codable, Sendable, Equatable {
     public var id: UUID
     public var createdAt: Date
     public var updatedAt: Date
-    /// `YYYY-MM-DD`.
     public var day: String
     public var measuredAt: Date
     public var kg: Double
@@ -314,7 +283,6 @@ public struct WeightLogDTO: Codable, Sendable, Equatable {
     }
 }
 
-/// One item of a recurring meal (`{ food | recipe, quantity, unit }`).
 public struct RecurringMealItemDTO: Codable, Sendable, Equatable {
     public var foodId: UUID?
     public var recipeId: UUID?
@@ -340,11 +308,9 @@ public struct RecurringMealDTO: Codable, Sendable, Equatable {
     public var updatedAt: Date
     public var name: String
     public var mealSlot: String
-    /// Bitmask Mon–Sun (bit 0 = Monday, bit 6 = Sunday).
     public var weekdays: Int
     public var items: [RecurringMealItemDTO]
     public var isActive: Bool
-    /// `YYYY-MM-DD`.
     public var lastConfirmedDay: String?
 
     public init(
@@ -363,7 +329,6 @@ public struct RecurringMealDTO: Codable, Sendable, Equatable {
     }
 }
 
-/// Weigh-in reminder: `weekday` 1 = Monday … 7 = Sunday, `minuteOfDay` since local midnight.
 public struct WeighInReminderDTO: Codable, Sendable, Equatable {
     public var weekday: Int
     public var minuteOfDay: Int
@@ -374,7 +339,6 @@ public struct WeighInReminderDTO: Codable, Sendable, Equatable {
     }
 }
 
-/// Quiet hours as minutes since local midnight. The window may wrap past midnight.
 public struct QuietHoursDTO: Codable, Sendable, Equatable {
     public var startMinute: Int
     public var endMinute: Int
@@ -385,14 +349,12 @@ public struct QuietHoursDTO: Codable, Sendable, Equatable {
     }
 }
 
-/// ReminderSettings (singleton).
 public struct ReminderSettingsDTO: Codable, Sendable, Equatable {
     public var id: UUID
     public var createdAt: Date
     public var updatedAt: Date
     public var mealRemindersEnabled: Bool
     public var waterRemindersEnabled: Bool
-    /// `nil` when the weigh-in reminder is off.
     public var weighInReminder: WeighInReminderDTO?
     public var quietHours: QuietHoursDTO?
 
@@ -411,44 +373,15 @@ public struct ReminderSettingsDTO: Codable, Sendable, Equatable {
     }
 }
 
-/// AssistantSettings (singleton). Availability of the system model is not stored.
-public struct AssistantSettingsDTO: Codable, Sendable, Equatable {
-    public var id: UUID
-    public var createdAt: Date
-    public var updatedAt: Date
-    public var freeTextEnabled: Bool
-    public var diaryQuestionsEnabled: Bool
-
-    public init(
-        id: UUID, createdAt: Date, updatedAt: Date, freeTextEnabled: Bool,
-        diaryQuestionsEnabled: Bool
-    ) {
-        self.id = id
-        self.createdAt = createdAt
-        self.updatedAt = updatedAt
-        self.freeTextEnabled = freeTextEnabled
-        self.diaryQuestionsEnabled = diaryQuestionsEnabled
-    }
-}
-
-// MARK: - Errors
-
 public enum BackupError: Error, Equatable, Sendable {
-    /// `format` is missing or is not `svotao-backup`.
     case notAnSvotaoBackup(format: String?)
-    /// The file was written by a newer app version than this one supports.
     case unsupportedSchemaVersion(Int)
-    /// Truncated or malformed JSON, or a field that does not match the schema.
     case corrupted(String)
 }
 
-// MARK: - Codec
-
-/// Encodes and decodes the `.svotao` document.
 public enum SvotaoBackupCodec {
-    public static let currentSchemaVersion = 1
+    public static let currentSchemaVersion = 2
 
-    /// Pretty-printed, sorted-keys JSON with ISO 8601 dates (fractional seconds kept).
     public static func encode(_ backup: SvotaoBackup) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -459,7 +392,6 @@ public enum SvotaoBackupCodec {
         return try encoder.encode(backup)
     }
 
-    /// Validates the header first (format, schema version), migrates, then decodes the whole document.
     public static func decode(_ data: Data) throws(BackupError) -> SvotaoBackup {
         do {
             let header = try JSONDecoder().decode(Header.self, from: data)
@@ -481,18 +413,47 @@ public enum SvotaoBackupCodec {
         }
     }
 
-    /// Migration hook. Brings a document of `version` up to `currentSchemaVersion`, one step at a time.
-    /// There is nothing to migrate yet: v1 is the current version.
     public static func migrate(from version: Int, data: Data) throws(BackupError) -> Data {
         switch version {
         case 1:
+            return try migrateV1ToV2(data)
+        case 2:
             return data
         default:
             throw BackupError.unsupportedSchemaVersion(version)
         }
     }
 
-    // MARK: Private
+    private static func migrateV1ToV2(_ data: Data) throws(BackupError) -> Data {
+        guard var object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw BackupError.corrupted("backup v1 is not a JSON object")
+        }
+        if let entries = object["diaryEntries"] as? [[String: Any]] {
+            let aiEstimateFoodIds = aiEstimateFoodIds(in: object)
+            object["diaryEntries"] = entries.map { entry in
+                var migrated = entry
+                migrated.removeValue(forKey: "isEstimate")
+                let foodId = entry["foodId"] as? String
+                migrated["nutritionEstimated"] = foodId.map { aiEstimateFoodIds.contains($0) } ?? false
+                return migrated
+            }
+        }
+        object.removeValue(forKey: "assistantSettings")
+        object["schemaVersion"] = 2
+        guard let migrated = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+        else {
+            throw BackupError.corrupted("backup v1 could not be migrated")
+        }
+        return migrated
+    }
+
+    private static func aiEstimateFoodIds(in object: [String: Any]) -> Set<String> {
+        let foods = object["foods"] as? [[String: Any]] ?? []
+        return Set(
+            foods
+                .filter { $0["source"] as? String == "aiEstimate" }
+                .compactMap { $0["id"] as? String })
+    }
 
     private struct Header: Decodable {
         let format: String?

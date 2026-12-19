@@ -138,7 +138,6 @@ export class App implements AfterViewInit {
       file,
       blob: null,
     });
-    // Permette di riselezionare lo stesso file al tentativo successivo.
     input.value = '';
   }
 

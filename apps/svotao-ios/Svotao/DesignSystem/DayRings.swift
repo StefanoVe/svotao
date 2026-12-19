@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Values behind the day header rings (R8). Amounts are in kcal for the calorie ring and grams for macros.
 struct DayRingsModel: Equatable, Sendable {
     struct Macro: Equatable, Sendable {
         var eaten: Double
@@ -31,12 +30,9 @@ struct DayRingsModel: Equatable, Sendable {
         return max(kcalEaten, 0) / kcalTarget
     }
 
-    /// Kcal still available. Negative when over the budget.
     var kcalRemaining: Double { kcalTarget - kcalEaten }
 }
 
-/// The day header rings: one calorie ring with the remaining kcal in its centre, and three macro rings.
-/// A ring over 100% draws a second, darker lap on top of the full ring (R8).
 struct DayRings: View {
     let model: DayRingsModel
 
@@ -64,9 +60,6 @@ struct DayRings: View {
         .accessibilityLabel(accessibilitySummary)
     }
 
-    // MARK: - Layouts
-
-    /// Big ring on the left, macro rings on the right.
     private var horizontalLayout: some View {
         HStack(alignment: .center, spacing: 20) {
             calorieRing
@@ -77,7 +70,6 @@ struct DayRings: View {
         .padding(.vertical, 8)
     }
 
-    /// Calorie ring above, macro rings below. Used at accessibility sizes.
     private var stackedLayout: some View {
         VStack(alignment: .center, spacing: 20) {
             calorieRing
@@ -87,8 +79,6 @@ struct DayRings: View {
         }
         .padding(.vertical, 8)
     }
-
-    // MARK: - Rings
 
     private var calorieRing: some View {
         ZStack {
@@ -155,8 +145,6 @@ struct DayRings: View {
         }
         .multilineTextAlignment(.center)
     }
-
-    // MARK: - Accessibility
 
     private var accessibilitySummary: String {
         let kcalEaten = Int(model.kcalEaten.rounded())

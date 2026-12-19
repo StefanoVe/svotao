@@ -3,8 +3,6 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// Label scan (US1): capture → OCR → review → save the food in the library → choose quantity
-/// and meal → log the diary entry (T029, FR-006–FR-009).
 struct LabelScanFlow: View {
     let day: Date
     let slot: MealSlot
@@ -13,13 +11,27 @@ struct LabelScanFlow: View {
 
     @Environment(\.modelContext) private var context
     @State private var source: any ImageSource = LabelScanLaunch.makeSource()
-    @State private var step: Step = .capture
+    @State private var step: Step
     @State private var feedback: InlineFeedback?
 
     private enum Step {
         case capture
         case review(ParsedLabel, [OCRLine])
         case log(Food)
+    }
+
+    init(
+        day: Date,
+        slot: MealSlot,
+        onDone: @escaping () -> Void,
+        prefilledBarcode: String? = nil,
+        scannedTable: (ParsedLabel, [OCRLine])? = nil
+    ) {
+        self.day = day
+        self.slot = slot
+        self.onDone = onDone
+        self.prefilledBarcode = prefilledBarcode
+        _step = State(initialValue: scannedTable.map { Step.review($0.0, $0.1) } ?? .capture)
     }
 
     var body: some View {
@@ -43,8 +55,6 @@ struct LabelScanFlow: View {
         .inlineFeedback($feedback)
     }
 
-    /// Stores the reviewed values as a personal food (source `labelScan`), then moves on to the
-    /// quantity and meal. If the barcode is already in the library, the existing food is used.
     private func save(_ draft: NutrientDraft) {
         do {
             let food = try FoodSaver(context: context).saveNew(draft: draft, source: .labelScan)

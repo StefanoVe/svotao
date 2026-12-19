@@ -2,9 +2,6 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// First-run profile setup (T031, US2-1). RootView shows it full-screen while no Profile exists.
-/// Nothing is written until "Inizia": saving the Profile would close the cover before the summary
-/// is seen, so the summary only displays values computed from the draft.
 struct OnboardingFlow: View {
     @Environment(\.modelContext) private var context
     @State private var step: Step = .sex
@@ -33,8 +30,6 @@ struct OnboardingFlow: View {
         }
     }
 
-    // MARK: - Draft values
-
     private var birthDateRange: ClosedRange<Date> {
         let calendar = Calendar.current
         let oldest = calendar.date(byAdding: .year, value: -Profile.ageRange.upperBound, to: .now) ?? .distantPast
@@ -42,7 +37,6 @@ struct OnboardingFlow: View {
         return oldest...youngest
     }
 
-    /// 0 for maintain; otherwise the slider value rounded to 0.1 kg (data-model.md `Profile.weeklyRateKg`).
     private var rateKg: Double {
         goal == .maintain ? 0 : (weeklyRateKg * 10).rounded() / 10
     }
@@ -60,8 +54,6 @@ struct OnboardingFlow: View {
         default: true
         }
     }
-
-    // MARK: - Body
 
     var body: some View {
         NavigationStack {
@@ -213,9 +205,6 @@ struct OnboardingFlow: View {
         .background(.bar)
     }
 
-    // MARK: - Actions
-
-    /// Writes the Profile and the first weight; `logWeight` also saves the automatic TargetSet.
     private func finish() {
         let profile = Profile(
             sex: sex.rawValue, birthDate: birthDate, heightCm: heightCm,
@@ -240,7 +229,6 @@ struct OnboardingFlow: View {
     }
 }
 
-/// Numeric field that follows the device locale (so "72,5" works) and shows the allowed range.
 private struct RangedNumberField: View {
     let title: LocalizedStringKey
     let unit: String

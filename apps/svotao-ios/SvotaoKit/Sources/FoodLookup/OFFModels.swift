@@ -1,15 +1,11 @@
 import Foundation
 import NutritionCore
 
-/// Which catalogue a product was read from.
 public enum ProductSource: String, Sendable, Codable {
     case openFoodFacts, yazio
 }
 
-/// A product read from Open Food Facts or YAZIO, already mapped to Svotao's nutrition model.
-/// Nutrition values are per 100 g or per 100 ml (`basis`).
 public struct RemoteProduct: Sendable, Equatable {
-    /// Scanned or known barcode. `""` for a YAZIO product that was not found by barcode.
     public let barcode: String
     public let name: String
     public let brand: String?
@@ -18,20 +14,13 @@ public struct RemoteProduct: Sendable, Equatable {
     public let servingGrams: Double?
     public let basis: Basis
     public let nutrients: Nutrients
-    /// Required values (kcal, fat, carbs, protein) that the source did not provide. They are 0 in `nutrients`.
     public let missingFields: Set<NutrientKey>
     public let source: ProductSource
-    /// Another source that confirmed the same product, when known.
     public let secondarySource: ProductSource?
-    /// The id in `source` (OFF: the barcode; YAZIO: `product_id`).
     public let sourceProductId: String?
-    /// Named servings (`Serving.label`, `Serving.grams`), in base units.
     public let servings: [Serving]
-    /// Nutrients on which the sources disagree. Filled by the merge step, empty for a single source.
     public let conflicts: Set<NutrientKey>
-    /// EAN codes the source lists for this product (YAZIO detail `eans`). Empty when unknown.
     public let eans: [String]
-    /// Icon name from `FoodCategoryIcon` (YAZIO category or OFF food groups). nil when no category is mapped.
     public let categoryKey: String?
 
     public init(
@@ -60,7 +49,6 @@ public struct RemoteProduct: Sendable, Equatable {
     }
 }
 
-/// One page of text-search results.
 public struct RemoteSearchPage: Sendable, Equatable {
     public let items: [RemoteProduct]
     public let page: Int
@@ -75,9 +63,6 @@ public struct RemoteSearchPage: Sendable, Equatable {
     }
 }
 
-// MARK: - Wire format
-
-/// A number that OFF sends either as a JSON number or as a string ("56", "1,5"). Never throws.
 struct LooseDouble: Decodable, Sendable, Equatable {
     let value: Double?
 
@@ -94,7 +79,6 @@ struct LooseDouble: Decodable, Sendable, Equatable {
     }
 }
 
-/// Decodes an array element by element, skipping elements that do not decode.
 struct LossyArray<Element: Decodable & Sendable>: Decodable, Sendable {
     let elements: [Element]
 
@@ -116,7 +100,6 @@ private struct DiscardedValue: Decodable {
     init(from decoder: any Decoder) throws {}
 }
 
-/// `nutrition.aggregated_set.nutrients.<key>` in the v3 product response.
 private struct AggregatedNutrient: Decodable, Sendable {
     let value: Double?
 
@@ -143,8 +126,6 @@ private struct AggregatedNutrition: Decodable, Sendable {
     }
 }
 
-/// One product object as OFF returns it (v3 product endpoint, v3 search hits, legacy `products` entries).
-/// Every field is optional so that a missing or oddly typed field never fails the whole product.
 struct OFFProduct: Decodable, Sendable {
     let code: String?
     let productName: String?
@@ -154,11 +135,8 @@ struct OFFProduct: Decodable, Sendable {
     let servingSize: String?
     let servingQuantity: Double?
     let nutritionDataPer: String?
-    /// Flat per-100 keys such as `fat_100g`. Empty in the v3 product endpoint; filled in search hits.
     let nutriments: [String: Double]
-    /// Per-100 values keyed by base name such as `fat`, from `nutrition.aggregated_set`. Filled in v3 products.
     let aggregated: [String: Double]
-    /// `food_groups_tags`, e.g. `en:fruits`. nil when missing.
     let foodGroupsTags: [String]?
 
     private enum CodingKeys: String, CodingKey {
@@ -188,14 +166,12 @@ struct OFFProduct: Decodable, Sendable {
         foodGroupsTags = (try? c.decodeIfPresent([String].self, forKey: .foodGroupsTags)) ?? nil
     }
 
-    /// A string field, or nil when it is missing, null, not a string or blank.
     private static func text(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> String? {
         guard let raw = (try? c.decodeIfPresent(String.self, forKey: key)) ?? nil else { return nil }
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    /// `brands` is a comma-separated string in the product endpoint and an array of `xx:name` tags in search.
     private static func firstBrand(_ c: KeyedDecodingContainer<CodingKeys>) -> String? {
         let candidates: [String]
         if let list = (try? c.decodeIfPresent([String].self, forKey: .brands)) ?? nil {
@@ -213,7 +189,6 @@ struct OFFProduct: Decodable, Sendable {
         return nil
     }
 
-    /// Removes a leading `xx:` language tag, as in `xx:mamma-gulotta-s`.
     private static func stripLanguagePrefix(_ value: String) -> String {
         guard let colon = value.firstIndex(of: ":"),
               value.distance(from: value.startIndex, to: colon) == 2
@@ -221,12 +196,10 @@ struct OFFProduct: Decodable, Sendable {
         return String(value[value.index(after: colon)...]).trimmingCharacters(in: .whitespaces)
     }
 
-    /// Per-100 value for a base name such as `fat` or `energy-kcal`, from the flat keys or the aggregated set.
     func per100(_ base: String) -> Double? {
         nutriments["\(base)_100g"] ?? aggregated[base]
     }
 
-    /// Maps to a `RemoteProduct`. `fallbackBarcode` is used when the response has no `code`.
     func remoteProduct(fallbackBarcode: String) -> RemoteProduct {
         let kcal = per100("energy-kcal") ?? per100("energy-kj").map { Nutrients.kcal(fromKJ: $0) }
         let fat = per100("fat")
@@ -267,7 +240,6 @@ struct OFFProduct: Decodable, Sendable {
             categoryKey: FoodCategoryIcon.resolvedKey(yazio: nil, offGroups: foodGroupsTags))
     }
 
-    /// `per100ml` when `nutrition_data_per` or `quantity` names a liquid unit (ml, cl, l), otherwise `per100g`.
     static func basis(nutritionDataPer: String?, quantity: String?) -> Basis {
         if let per = nutritionDataPer?.lowercased(), per.contains("ml") { return .per100ml }
         if let quantity, quantity.lowercased().firstMatch(of: /\d[\d.,]*\s*(ml|cl|l)\b/) != nil {
@@ -277,7 +249,6 @@ struct OFFProduct: Decodable, Sendable {
     }
 }
 
-/// Response of `GET /api/v3.6/product/{barcode}`. A missing `product` means not found.
 struct OFFProductResponse: Decodable, Sendable {
     let status: String?
     let product: OFFProduct?
@@ -290,14 +261,12 @@ struct OFFProductResponse: Decodable, Sendable {
         product = (try? c.decodeIfPresent(OFFProduct.self, forKey: .product)) ?? nil
     }
 
-    /// The mapped product, or nil when OFF reports it as not found.
     func found(barcode: String) -> RemoteProduct? {
         guard let product, status != "failure" else { return nil }
         return product.remoteProduct(fallbackBarcode: barcode)
     }
 }
 
-/// Response of search-a-licious (`hits`) or of the legacy `cgi/search.pl` (`products`).
 struct OFFSearchResponse: Decodable, Sendable {
     let products: [OFFProduct]
     let count: Int?
@@ -326,7 +295,6 @@ struct OFFSearchResponse: Decodable, Sendable {
         return Int(value.rounded())
     }
 
-    /// Maps to a page. Products without a barcode are skipped. `requestedPage` fills a missing `page`.
     func page(requestedPage: Int) -> RemoteSearchPage {
         let items = products.compactMap { product -> RemoteProduct? in
             guard product.code != nil else { return nil }

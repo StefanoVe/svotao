@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// The 270° band of a gauge, open at the bottom, already stroked with round caps so it can be filled
-/// or used as the shape of a glass effect. `progress` is the end fraction, clamped to 0...1. `from` is the start
-/// fraction (default 0), so a band can cover one arc of a segmented ring.
 struct GaugeBand: Shape {
     var progress: Double
     var lineWidth: CGFloat
@@ -32,8 +29,6 @@ struct GaugeBand: Shape {
     }
 }
 
-/// A gauge ring open at the bottom: a faint track, the colored progress band with a Liquid Glass layer on top,
-/// and an icon in the middle. Progress above 1 shows a full band. The owner carries the accessibility label.
 struct GaugeRing<Icon: View>: View {
     let progress: Double
     let color: Color
@@ -59,7 +54,6 @@ struct GaugeRing<Icon: View>: View {
     }
 }
 
-/// The round badge in the middle of a gauge.
 struct GaugeIcon: View {
     let systemName: String
     let foreground: Color

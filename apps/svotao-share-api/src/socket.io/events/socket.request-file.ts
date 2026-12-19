@@ -26,7 +26,6 @@ export const socketRequestFileEvent = (
         return;
       }
 
-      // Request the file from the peer
       socket.to(data.peer).emit(EnumSocketIOAppEvents.RequestFile, {
         target: id,
         file: peerData.file,

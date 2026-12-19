@@ -2,7 +2,6 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// Editable nutrition values of a food, shared by manual entry (T018) and label review (T028).
 struct NutrientDraft: Equatable {
     var name = ""
     var brand = ""
@@ -18,9 +17,8 @@ struct NutrientDraft: Equatable {
     var protein: Double?
     var salt: Double?
     var servingGrams: Double?
-    var highlighted: Set<NutrientKey> = []   // unread or inconsistent fields (FR-008)
+    var highlighted: Set<NutrientKey> = []
 
-    /// kcal, deriving it from kJ when missing.
     var effectiveKcal: Double? { kcal ?? kj.map(Nutrients.kcal(fromKJ:)) }
 
     var nutrients: Nutrients? {
@@ -39,15 +37,11 @@ struct NutrientDraft: Equatable {
         return b.isEmpty ? nil : b
     }
 
-    /// Form-level validation (data-model.md `Food.name` non-empty, `Food.barcode` 8–14 digits,
-    /// `Food.nutrients` rules). Returns blocking errors; the consistency warning is separate.
     func blockingErrors() -> [String] {
         let errors = fieldErrors()
         return [errors.name, errors.barcode, errors.nutrients].compactMap { $0 }
     }
 
-    /// The same blocking errors, grouped by the field they belong to, so each one can be shown
-    /// under its field (audit A-12).
     func fieldErrors() -> DraftFieldErrors {
         var errors = DraftFieldErrors()
         if name.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -74,15 +68,12 @@ struct NutrientDraft: Equatable {
     }
 }
 
-/// Blocking errors grouped by field. Each message is shown under the field it belongs to.
 struct DraftFieldErrors: Equatable {
     var name: String?
     var barcode: String?
-    /// Missing or implausible nutrient values (shown under the nutrient section).
     var nutrients: String?
 }
 
-/// The nutrient fields, with highlighted ones marked (used by manual entry and label review).
 struct NutrientFields: View {
     @Binding var draft: NutrientDraft
     var errors = DraftFieldErrors()
@@ -150,7 +141,6 @@ private extension Binding where Value == NutrientDraft {
     }
 }
 
-/// Manual food creation/editing, optionally logging it (T018, FR-014).
 struct FoodFormView: View {
     enum Mode {
         case createAndLog(day: Date, slot: MealSlot)
@@ -159,7 +149,6 @@ struct FoodFormView: View {
 
     let mode: Mode
     var onDone: () -> Void
-    /// Barcode pre-filled for a new food (the code from a scan that found nothing).
     var barcode: String? = nil
     @Environment(\.modelContext) private var context
     @State private var draft = NutrientDraft()
@@ -170,6 +159,9 @@ struct FoodFormView: View {
     var body: some View {
         Form {
             Section("Alimento") {
+                if isAIEstimateFood {
+                    EstimateBadge()
+                }
                 TextField("Nome", text: $draft.name)
                 FieldError(fieldErrors.name)
                 TextField("Marca (facoltativa)", text: $draft.brand)
@@ -189,6 +181,11 @@ struct FoodFormView: View {
             ToolbarItem(placement: .confirmationAction) { Button("Salva", action: save) }
         }
         .onAppear(perform: load)
+    }
+
+    private var isAIEstimateFood: Bool {
+        if case .edit(let food) = mode { return food.source == .aiEstimate }
+        return false
     }
 
     private func load() {
@@ -232,8 +229,6 @@ struct FoodFormView: View {
     }
 }
 
-/// Creates a Food from a draft; if the barcode already exists in the library the personal
-/// version is kept and returned (spec edge case: personal version wins).
 @MainActor
 struct FoodSaver {
     let context: ModelContext

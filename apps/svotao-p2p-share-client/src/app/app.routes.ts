@@ -11,8 +11,4 @@ export const appRoutes: Route[] = [
     loadComponent: () => import('./app').then((m) => m.App),
     title: 'Vecho Share',
   },
-  // {
-  //   path: '**',
-  //   redirectTo: 's/rooms/new',
-  // },
 ];

@@ -1,0 +1,11 @@
+{
+  "bridge": [
+    { "status": 200, "text": "{\"kind\": \"unknown\"}" },
+    { "status": 200, "text": "{\"kind\": \"unknown\"}" }
+  ],
+  "sources": {
+    "library": [],
+    "yazio": [],
+    "openFoodFacts": []
+  }
+}

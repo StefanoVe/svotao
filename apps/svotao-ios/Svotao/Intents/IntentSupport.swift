@@ -4,11 +4,6 @@ import NutritionCore
 import SwiftData
 import WidgetKit
 
-// AppEnum conformances used by the intents (contracts/app-intents.md). The same files are compiled
-// into the widget extension, so nothing here may depend on app-only types.
-
-/// Meal slot choice for the intents. A separate AppEnum because App Intents metadata cannot be
-/// generated for `MealSlot`, which is declared in another module (NutritionCore).
 enum IntentMealSlot: String, AppEnum {
     case breakfast, lunch, dinner, snack
 
@@ -27,7 +22,6 @@ enum IntentMealSlot: String, AppEnum {
     }
 }
 
-/// Unit choice for `LogFoodIntent` (g, ml or serving).
 enum IntentUnit: String, AppEnum {
     case g, ml, serving
 
@@ -45,7 +39,6 @@ enum IntentUnit: String, AppEnum {
     }
 }
 
-/// Which earlier day `RepeatMealIntent` copies from.
 enum RepeatDay: String, AppEnum {
     case yesterday, sameWeekdayLastWeek
 
@@ -55,7 +48,6 @@ enum RepeatDay: String, AppEnum {
     }
 }
 
-/// Scanner mode for `OpenScannerIntent`.
 enum ScanMode: String, AppEnum {
     case label, barcode
 
@@ -65,28 +57,22 @@ enum ScanMode: String, AppEnum {
     }
 }
 
-/// Opens the shared store (research R2). Each intent run opens its own container inside `perform()`.
 @MainActor
 enum IntentStore {
     static func openContainer() throws -> ModelContainer {
         try PersistenceController.makeShared()
     }
 
-    /// Called after every diary write so the widgets show the new numbers (contract: Widgets).
     static func didWrite() {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    /// Device setting for the water tracker (App Group defaults, default on). The literal is the same as
-    /// `AppDependencies.waterTrackerEnabledKey`, which is not compiled into the widget target.
     static var waterTrackerEnabled: Bool {
         UserDefaults(suiteName: PersistenceController.appGroupIdentifier)?
             .object(forKey: "tracker.waterEnabled") as? Bool ?? true
     }
 }
 
-/// Hands a scanner request from an intent to the app. The intent runs in the app process when
-/// `openAppWhenRun` is true, and the app reads and clears the value when it becomes active.
 enum PendingScanStore {
     static let key = "svotao.pendingScan"
 

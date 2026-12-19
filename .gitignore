@@ -50,3 +50,6 @@ deploy.tar
 # Claude Code agent worktrees
 .claude/worktrees/
 apps/svotao-ios/build-ipa/
+
+
+.env

@@ -1,11 +1,9 @@
 import Foundation
 import NutritionCore
 
-/// A local meal reminder to schedule (FR-017).
 public struct PlannedReminder: Sendable, Equatable {
     public var slot: MealSlot
     public var fireDate: Date
-    /// `meal-<slot>-<yyyy-MM-dd>`, stable for the same slot and day.
     public var identifier: String
 
     public init(slot: MealSlot, fireDate: Date, identifier: String) {
@@ -19,8 +17,6 @@ public enum ReminderModel {
     public static let minimumDaysForUsualTime = 4
     public static let reminderDelayMinutes = 30
 
-    /// Median minute-of-day of the first log per day in `slot`, over the window.
-    /// `nil` when fewer than 4 distinct days have a log in that slot.
     public static func usualMinute(
         for slot: MealSlot, items: [LoggedItem], now: Date, calendar: Calendar, windowDays: Int = 28
     ) -> Int? {
@@ -36,13 +32,10 @@ public enum ReminderModel {
         return HabitTime.median(firstLogByDay.values.map { HabitTime.minuteOfDay($0, calendar: calendar) })
     }
 
-    /// Reminder time for a usual minute: 30 minutes later.
     public static func reminderMinute(usual: Int) -> Int {
         usual + reminderDelayMinutes
     }
 
-    /// Reminders for the next `days` days (today included), at most one per slot per day.
-    /// Skips today's slots already logged and times already in the past.
     public static func plan(
         days: Int = 7, from now: Date, usualMinutes: [MealSlot: Int],
         loggedSlotsToday: Set<MealSlot>, calendar: Calendar

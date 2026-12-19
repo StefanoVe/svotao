@@ -1,12 +1,8 @@
 import Foundation
 
-/// Picks the food icon for a product from its YAZIO category or its Open Food Facts food groups.
-/// The names are asset names without the `foodicon-` prefix (`Svotao/DesignSystem/FoodIcons.xcassets`).
-/// Mapping source: `specs/003-diary-ui-redesign/food-icons/mapping.json`.
 public enum FoodCategoryIcon {
     public static let fallback = "food-variant"
 
-    /// YAZIO `category` (from `GET /products/{id}`) to icon.
     static let yazio: [String: String] = [
         "bakedgoods": "food-croissant",
         "bakingingredients": "muffin",
@@ -86,7 +82,6 @@ public enum FoodCategoryIcon {
         "yogurt": "bowl",
     ]
 
-    /// Open Food Facts `food_groups_tags` to icon. Keys are tags as OFF writes them, e.g. `en:fruits`.
     static let offFoodGroups: [String: String] = [
         "en:alcoholic-beverages": "glass-wine",
         "en:appetizers": "pretzel",
@@ -141,7 +136,6 @@ public enum FoodCategoryIcon {
         "en:waters-and-flavored-waters": "water",
     ]
 
-    /// Top-level Open Food Facts food groups. A more specific tag beats one of these.
     static let offTopLevelGroups: Set<String> = [
         "en:beverages",
         "en:cereals-and-potatoes",
@@ -154,9 +148,6 @@ public enum FoodCategoryIcon {
         "en:sugary-snacks",
     ]
 
-    /// The icon for a product. YAZIO's category wins when it is mapped. Otherwise the most specific mapped
-    /// OFF tag is used: a level-2 tag beats a top-level one, and a later tag beats an earlier one, because
-    /// OFF lists the general group first. Falls back to `fallback`.
     public static func name(yazio category: String?, offGroups: [String]?) -> String {
         if let category, let icon = yazio[category] {
             return icon
@@ -170,7 +161,6 @@ public enum FoodCategoryIcon {
         return mapped.last?.icon ?? fallback
     }
 
-    /// `name`, or nil when no category is mapped. Stored on products so that "unknown" stays distinct.
     public static func resolvedKey(yazio category: String?, offGroups: [String]?) -> String? {
         let icon = name(yazio: category, offGroups: offGroups)
         return icon == fallback ? nil : icon

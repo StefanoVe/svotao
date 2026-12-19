@@ -1,11 +1,6 @@
 import Foundation
 import HealthKit
 
-/// Writes each diary entry to Health as one `.food` correlation (FR-034, research R7).
-///
-/// Every member sample and the correlation carry the same sync identifier (`svotao-entry-<id>`)
-/// and sync version (`DiaryEntry.healthKitSyncVersion`). Saving a higher version replaces the
-/// previous one, and deleting by the identifier removes the whole meal.
 @MainActor
 final class HealthMealWriter {
     private let store: HKHealthStore
@@ -14,7 +9,6 @@ final class HealthMealWriter {
         self.store = store
     }
 
-    /// Saves the correlation for one entry. A no-op when Health is unavailable or not writable.
     func save(_ plan: HealthMapping.MealPlan) async throws {
         guard HealthService.shared.canWrite else { return }
         let metadata: [String: Any] = [
@@ -33,8 +27,6 @@ final class HealthMealWriter {
         try await store.save(correlation)
     }
 
-    /// Deletes the correlation and its members for one entry (FR-034). Other apps' data is untouched
-    /// because the predicate matches only this sync identifier.
     func delete(entryId: UUID) async throws {
         guard HealthService.shared.canWrite else { return }
         let identifier = HealthMapping.mealSyncIdentifier(entryId: entryId)

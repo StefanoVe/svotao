@@ -2,7 +2,6 @@ import AppIntents
 import Foundation
 import NutritionCore
 
-/// Logs a library food (contracts/app-intents.md). Quantity defaults to the first serving, or 100 g.
 struct LogFoodIntent: AppIntent {
     static let title: LocalizedStringResource = "Registra alimento"
     static let description = IntentDescription("Registra un alimento della tua libreria nel diario di oggi.")
@@ -41,7 +40,6 @@ struct LogFoodIntent: AppIntent {
 
         if let unit {
             if unit == .serving && model.servings.isEmpty {
-                // No serving data for the requested unit: ask for grams (contracts/app-intents.md).
                 let grams = try await $quantity.requestValue("Quantità in grammi")
                 amount = (grams, .g, nil)
             } else if unit == .serving {

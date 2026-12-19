@@ -1,0 +1,14 @@
+{
+  "bridge": [
+    {
+      "status": 200,
+      "text": "Fixture failure reported by the bridge",
+      "isError": true
+    }
+  ],
+  "sources": {
+    "library": [],
+    "yazio": [],
+    "openFoodFacts": []
+  }
+}

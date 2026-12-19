@@ -4,7 +4,6 @@ import Testing
 private let oats = Nutrients(
     kcal: 380, fat: 7, saturatedFat: 1.5, carbs: 66, sugars: 1, fiber: 10, protein: 13, salt: 0.01)
 
-/// Compares every nutrient field, so optional-nil mismatches are caught too.
 private func expectSame(_ a: Nutrients, _ b: Nutrients, tolerance: Double = 1e-9) {
     for key in NutrientKey.allCases {
         switch (a[key], b[key]) {

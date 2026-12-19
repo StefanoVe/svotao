@@ -1,0 +1,15 @@
+{
+  "kind": "foods",
+  "foods": [
+    {
+      "displayName": "Soffio alla granella di pistacchio",
+      "query": "soffio granella pistacchio",
+      "altQueries": ["soffio pistacchio"],
+      "quantity": 1,
+      "unit": "serving",
+      "portionAssumed": true,
+      "meal": "dinner",
+      "day": { "kind": "yesterday" }
+    }
+  ]
+}

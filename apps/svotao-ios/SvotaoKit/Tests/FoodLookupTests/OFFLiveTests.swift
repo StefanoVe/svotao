@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import FoodLookup
 
-/// Runs against Open Food Facts staging. Opt-in: set `OFF_LIVE_TESTS=1`.
 @Suite(
     "OFF live staging",
     .enabled(if: ProcessInfo.processInfo.environment["OFF_LIVE_TESTS"] == "1")

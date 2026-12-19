@@ -2,8 +2,6 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// Creates or edits a recipe: name (required), ingredients from the library with grams,
-/// servings (≥ 1) and an optional cooked weight (T059, data-model.md `Recipe`).
 struct RecipeEditorView: View {
     let recipe: Recipe?
     @Environment(\.modelContext) private var context
@@ -32,7 +30,6 @@ struct RecipeEditorView: View {
         } ?? [])
     }
 
-    /// Cooked weight: `nil` when empty; `nil` also when it does not parse (then it is rejected by `isValid`).
     private var cookedWeight: Double? { parseNumber(cookedText) }
 
     private var cookedValid: Bool {
@@ -140,14 +137,12 @@ struct RecipeEditorView: View {
     }
 }
 
-/// Parses a number typed with either decimal separator. `nil` when empty or invalid.
 private func parseNumber(_ text: String) -> Double? {
     let trimmed = text.trimmingCharacters(in: .whitespaces)
     guard !trimmed.isEmpty else { return nil }
     return Double(trimmed.replacingOccurrences(of: ",", with: "."))
 }
 
-/// Picks one food from the library as a recipe ingredient (T059).
 private struct IngredientPicker: View {
     var onPick: (Food) -> Void
     @Environment(\.dismiss) private var dismiss

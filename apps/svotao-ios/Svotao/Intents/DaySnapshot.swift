@@ -3,7 +3,6 @@ import Habits
 import NutritionCore
 import SwiftData
 
-/// Today's numbers for the summary intent and the widgets. Built from the shared store only.
 struct DaySnapshot: Sendable {
     var kcalEaten: Double
     var kcalTarget: Int?
@@ -15,17 +14,14 @@ struct DaySnapshot: Sendable {
     var fatTarget: Int?
     var waterMl: Int
     var waterTargetMl: Int
-    /// Water tracker device setting. When off, the water figures are not shown in summaries or widgets.
     var waterEnabled: Bool
     var suggestions: [SuggestedFood]
 
-    /// kcal still available today, nil without a target (data-model.md `TargetSet.kcal`).
     var kcalLeft: Int? {
         kcalTarget.map { $0 - Int(kcalEaten.rounded()) }
     }
 }
 
-/// A food suggested for the current meal slot by `HabitEngine` (FR-015).
 struct SuggestedFood: Sendable, Identifiable {
     let id: UUID
     let name: String
@@ -57,8 +53,6 @@ enum DaySnapshotBuilder {
             suggestions: try suggestions(in: context, now: now, calendar: calendar, limit: suggestionLimit))
     }
 
-    /// Top foods for the current slot. Only foods from the library are suggested, never recipes,
-    /// because `LogFoodIntent` logs foods.
     private static func suggestions(
         in context: ModelContext, now: Date, calendar: Calendar, limit: Int
     ) throws -> [SuggestedFood] {

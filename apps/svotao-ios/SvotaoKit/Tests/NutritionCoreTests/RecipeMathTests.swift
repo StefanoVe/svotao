@@ -8,10 +8,10 @@ private func ingredient(kcal: Double, fat: Double, carbs: Double, protein: Doubl
 }
 
 private let fourIngredients = [
-    ingredient(kcal: 380, fat: 7, carbs: 66, protein: 13, grams: 90),   // oats
-    ingredient(kcal: 60, fat: 0.2, carbs: 12, protein: 0.5, grams: 200), // milk-ish
-    ingredient(kcal: 52, fat: 0.2, carbs: 14, protein: 0.3, grams: 120), // apple
-    ingredient(kcal: 600, fat: 60, carbs: 0, protein: 5, grams: 15),    // butter
+    ingredient(kcal: 380, fat: 7, carbs: 66, protein: 13, grams: 90),
+    ingredient(kcal: 60, fat: 0.2, carbs: 12, protein: 0.5, grams: 200),
+    ingredient(kcal: 52, fat: 0.2, carbs: 14, protein: 0.3, grams: 120),
+    ingredient(kcal: 600, fat: 60, carbs: 0, protein: 5, grams: 15),
 ]
 
 private func expectClose(_ a: Nutrients, _ b: Nutrients) {
@@ -30,7 +30,6 @@ private func expectClose(_ a: Nutrients, _ b: Nutrients) {
     #expect(abs(total.fat - (7 * 0.9 + 0.2 * 2 + 0.2 * 1.2 + 60 * 0.15)) < 1e-9)
 }
 
-/// US4-3: the per-serving value is the recipe total divided by the number of servings.
 @Test func perServingIsTotalDividedByServings() {
     let total = RecipeMath.total(fourIngredients)
     let perServing = RecipeMath.perServing(fourIngredients, servings: 3)

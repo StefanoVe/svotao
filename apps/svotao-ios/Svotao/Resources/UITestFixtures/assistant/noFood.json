@@ -1,0 +1,13 @@
+{
+  "bridge": [
+    {
+      "status": 200,
+      "text": "{\"kind\": \"none\", \"photoKind\": \"food\", \"barcode\": null, \"foods\": []}"
+    }
+  ],
+  "sources": {
+    "library": [],
+    "yazio": [],
+    "openFoodFacts": []
+  }
+}

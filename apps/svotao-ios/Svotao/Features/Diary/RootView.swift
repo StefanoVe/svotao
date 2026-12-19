@@ -10,7 +10,7 @@ struct RootView: View {
     @Query private var profiles: [Profile]
     @State private var selection: RootTab = .diary
     @State private var selectedDay = Day.today()
-    @State private var pendingScan: ScanMode?
+    @State private var addFoodOpensCamera = false
     @State private var openedBackup: OpenedBackup?
     @State private var showingAddFood = false
     @Environment(\.scenePhase) private var scenePhase
@@ -20,6 +20,7 @@ struct RootView: View {
             get: { selection },
             set: { newValue in
                 if newValue == .add {
+                    addFoodOpensCamera = false
                     showingAddFood = true
                 } else {
                     selection = newValue
@@ -45,20 +46,17 @@ struct RootView: View {
             .accessibilityIdentifier("diary.addFood")
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
-            if phase == .active, let mode = PendingScanStore.consume() { pendingScan = mode }
-        }
-        .sheet(item: $pendingScan) { mode in
-            NavigationStack {
-                let slot = MealSlot.defaultSlot(
-                    minuteOfDay: Calendar.current.component(.hour, from: .now) * 60
-                        + Calendar.current.component(.minute, from: .now))
-                switch mode {
-                case .label: LabelScanFlow(day: Day.today(), slot: slot, onDone: { pendingScan = nil })
-                case .barcode: BarcodeScanView(day: Day.today(), slot: slot, onDone: { pendingScan = nil })
-                }
+            if phase == .active, PendingScanStore.consume() != nil {
+                addFoodOpensCamera = true
+                showingAddFood = true
             }
         }
-        .sheet(isPresented: $showingAddFood) { AddFoodSheet(day: selectedDay) }
+        .sheet(isPresented: $showingAddFood) {
+            AddFoodSheet(day: selectedDay, opensCameraOnAppear: addFoodOpensCamera)
+                #if DEBUG
+                .assistantCallCountOverlay()
+                #endif
+        }
         .onOpenURL { url in
             if url.isFileURL { openedBackup = OpenedBackup(url: url) }
         }
@@ -68,11 +66,10 @@ struct RootView: View {
         .fullScreenCover(isPresented: .constant(profiles.isEmpty)) {
             OnboardingFlow()
         }
+        #if DEBUG
+        .assistantCallCountOverlay()
+        #endif
     }
-}
-
-extension ScanMode: Identifiable {
-    var id: String { rawValue }
 }
 
 struct OpenedBackup: Identifiable {

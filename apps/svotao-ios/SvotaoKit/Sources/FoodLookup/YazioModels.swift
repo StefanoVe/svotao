@@ -1,10 +1,6 @@
 import Foundation
 import NutritionCore
 
-// MARK: - Wire format
-
-/// `GET /products/search` returns an array of these. Every field is optional: unknown keys are ignored
-/// and a missing field never fails the hit.
 struct YazioSearchHit: Decodable, Sendable {
     let name: String?
     let producer: String?
@@ -23,7 +19,6 @@ struct YazioSearchHit: Decodable, Sendable {
         case isVerified = "is_verified"
     }
 
-    /// A candidate, or nil when the hit has no name or no id (it is dropped).
     func candidate() -> SearchCandidate? {
         guard let name = YazioMapping.cleaned(name), let productId = YazioMapping.cleaned(productId) else {
             return nil
@@ -44,13 +39,11 @@ struct YazioSearchHit: Decodable, Sendable {
     }
 }
 
-/// One entry of `servings[]` in the detail, and the single serving of a search hit.
 struct YazioServingEntry: Decodable, Sendable {
     let serving: String?
     let amount: LooseDouble?
 }
 
-/// `GET /products/{product_id}`. The id is not in the body: it comes from the request.
 struct YazioProductDetail: Decodable, Sendable {
     let name: String?
     let producer: String?
@@ -59,7 +52,6 @@ struct YazioProductDetail: Decodable, Sendable {
     let servings: LossyArray<YazioServingEntry>?
     let eans: [String]?
     let isDeleted: Bool?
-    /// YAZIO category, e.g. `poultry`. Only the detail has it, not the search hit.
     let category: String?
 
     private enum CodingKeys: String, CodingKey {
@@ -68,7 +60,6 @@ struct YazioProductDetail: Decodable, Sendable {
         case isDeleted = "is_deleted"
     }
 
-    /// Maps to a `RemoteProduct`. `barcode` is the scanned code, or `""` when there is none.
     func remoteProduct(productId: String, barcode: String) -> RemoteProduct {
         let mapped = YazioMapping.nutrition(nutrients ?? [:], baseUnit: baseUnit)
         let servings = YazioMapping.servings(servings?.elements ?? [])
@@ -92,14 +83,9 @@ struct YazioProductDetail: Decodable, Sendable {
     }
 }
 
-// MARK: - Mapping
-
-/// Shared mapping rules for YAZIO search hits and details (contracts/yazio-client.md, research R2).
 enum YazioMapping {
-    /// YAZIO sends nutrients per one base unit (gram or ml). Svotao stores them per 100.
     static let perHundred = 100.0
 
-    /// YAZIO nutrient keys (research R2).
     enum Key {
         static let kcal = "energy.energy"
         static let fat = "nutrient.fat"
@@ -111,7 +97,6 @@ enum YazioMapping {
         static let salt = "nutrient.salt"
     }
 
-    /// Serving keys shown in Italian. Unknown keys are kept as they are.
     static let servingLabels: [String: String] = [
         "portion": "porzione",
         "piece": "pezzo",
@@ -128,7 +113,6 @@ enum YazioMapping {
         "gram": "grammo",
     ]
 
-    /// Trims a string and returns nil when it is missing or blank.
     static func cleaned(_ value: String?) -> String? {
         guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
             return nil
@@ -136,7 +120,6 @@ enum YazioMapping {
         return trimmed
     }
 
-    /// Maps the YAZIO base unit: `g` → per 100 g, `ml` → per 100 ml, anything else → nil.
     static func basis(baseUnit: String?) -> Basis? {
         switch baseUnit?.trimmingCharacters(in: .whitespaces).lowercased() {
         case "g": .per100g
@@ -145,8 +128,6 @@ enum YazioMapping {
         }
     }
 
-    /// Per-100 nutrition from the YAZIO nutrient dictionary. An unsupported base unit makes every
-    /// required field missing and leaves the optional fields unknown.
     static func nutrition(
         _ values: [String: LooseDouble], baseUnit: String?
     ) -> (nutrients: Nutrients, basis: Basis, missing: Set<NutrientKey>) {
@@ -177,7 +158,6 @@ enum YazioMapping {
         return (nutrients, basis ?? .per100g, missing)
     }
 
-    /// Named servings. Entries without a name or with a non-positive amount are skipped.
     static func servings(_ entries: [YazioServingEntry]) -> [Serving] {
         entries.compactMap { entry in
             guard let key = cleaned(entry.serving), let amount = entry.amount?.value, amount > 0 else {
@@ -187,7 +167,6 @@ enum YazioMapping {
         }
     }
 
-    /// Multiplies by 100 and rounds away floating-point noise (6 decimals).
     private static func per100(_ value: LooseDouble?) -> Double? {
         guard let value = value?.value else { return nil }
         return roundSixDecimals(value * perHundred)

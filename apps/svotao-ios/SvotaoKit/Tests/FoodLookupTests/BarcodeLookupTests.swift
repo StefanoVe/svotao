@@ -3,14 +3,10 @@ import NutritionCore
 import Testing
 @testable import FoodLookup
 
-// MARK: - Stubs
-
-/// What a stub provider answers for the barcode.
 enum StubReply: Sendable {
     case product(RemoteProduct)
     case notFound
     case failure(LookupError)
-    /// Answers only after the caller's timeout has passed.
     case slow(RemoteProduct?)
 }
 
@@ -23,7 +19,6 @@ private func respond(_ reply: StubReply) async throws(LookupError) -> RemoteProd
     case let .failure(error):
         throw error
     case let .slow(product):
-        // Cancellation ends the sleep at once, like a cancelled URLSession request.
         try? await Task.sleep(for: .seconds(1))
         return product
     }
@@ -65,11 +60,8 @@ actor StubYazio: YazioLookup {
     }
 }
 
-// MARK: - Fixtures
-
 let barcodeFixture = "8000500310427"
 
-/// A product with the four required values present unless listed in `missing`.
 func barcodeProduct(
     source: ProductSource,
     name: String = "Yogurt",
@@ -95,8 +87,6 @@ func barcodeProduct(
         sourceProductId: source == .openFoodFacts ? barcodeFixture : "yazio-id",
         servings: servings)
 }
-
-// MARK: - Table
 
 @Suite("Barcode lookup: merge table")
 struct BarcodeLookupTableTests {
@@ -182,12 +172,9 @@ struct BarcodeLookupTableTests {
     }
 }
 
-// MARK: - Behaviour
-
 @Suite("Barcode lookup: behaviour")
 struct BarcodeLookupBehaviourTests {
     @Test func disabledYazioIsNeverQueriedAndOffAloneAnswers() async {
-        // The YAZIO source is disabled by passing nil, so no YAZIO stub exists to be called.
         let off = barcodeProduct(source: .openFoodFacts)
         let offStub = StubOFF(.product(off))
         let result = await BarcodeLookup(off: offStub, yazio: nil).lookup(barcodeFixture)
@@ -202,7 +189,6 @@ struct BarcodeLookupBehaviourTests {
     }
 
     @Test func mergeFillsMissingOffFieldAndListsKcalConflict() async {
-        // OFF has no fat and no sugars; YAZIO fills both. kcal 100 vs 130 differs by more than 5 %.
         let off = barcodeProduct(source: .openFoodFacts, kcal: 100, fat: 0, missing: [.fat])
         let yazio = barcodeProduct(source: .yazio, kcal: 130, fat: 12, sugars: 3)
         let lookup = BarcodeLookup(off: StubOFF(.product(off)), yazio: StubYazio(.product(yazio)))
@@ -219,7 +205,6 @@ struct BarcodeLookupBehaviourTests {
     }
 
     @Test func kcalWithinFivePercentIsNotAConflict() async {
-        // 100 vs 104: difference 4 % of the larger value.
         let off = barcodeProduct(source: .openFoodFacts, kcal: 100)
         let yazio = barcodeProduct(source: .yazio, kcal: 104)
         guard case let .found(merged) = await BarcodeLookup(
@@ -232,7 +217,6 @@ struct BarcodeLookupBehaviourTests {
     }
 
     @Test func kjIsNotMixedFromYazioWhenKcalStaysFromOff() async {
-        // OFF has kcal but no kJ. YAZIO's kJ belongs to its own kcal (130), so it must not be copied.
         let off = barcodeProduct(source: .openFoodFacts, kcal: 100)
         let yazio = RemoteProduct(
             barcode: "", name: "Yogurt", brand: nil, quantity: nil, servingSize: nil,
@@ -273,7 +257,6 @@ struct BarcodeLookupBehaviourTests {
     }
 
     @Test func conflictThresholdIsRelativeToTheLargerValue() async {
-        // 100 vs 105.2: 5.2 is under 5 % of 105.2 (5.26), so it is not a conflict. Against OFF's 100 it would be.
         let off = barcodeProduct(source: .openFoodFacts, kcal: 100)
         let yazio = barcodeProduct(source: .yazio, kcal: 105.2)
         guard case let .found(merged) = await BarcodeLookup(

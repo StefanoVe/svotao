@@ -1,122 +1,372 @@
 import FoodLookup
+import LabelParser
+import MealAssistant
 import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// The single add-food screen (spec 002 T028, contracts/ui-flows.md "Add sheet: search"). One search field
-/// over the library, Open Food Facts and YAZIO; the bottom bar holds the scan and describe actions.
 struct AddFoodSheet: View {
     let day: Date
-    /// Called after a food is logged from this sheet, before the sheet closes.
     var onLogged: (() -> Void)? = nil
+    let opensCameraOnAppear: Bool
+    let replacing: DiaryEntry?
     @State private var slot: MealSlot
     @State private var text = ""
     @State private var search: MergedSearch?
     @State private var route: Route?
+    @State private var assistant: AssistantSession?
+    @State private var isClaudeMode = false
+    @State private var isCameraPresented = false
+    @State private var cameraOutcome: CameraOutcome?
+    @State private var feedback: InlineFeedback?
+    @FocusState private var isComposerFocused: Bool
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var modelContext
     @Environment(\.appDependencies) private var deps
 
-    /// Screens pushed from the bottom bar and the empty state.
+    private struct ScannedTable: Identifiable, Hashable {
+        let id = UUID()
+        let parsed: ParsedLabel
+        let lines: [OCRLine]
+
+        static func == (lhs: ScannedTable, rhs: ScannedTable) -> Bool {
+            lhs.id == rhs.id
+        }
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(id)
+        }
+    }
+
     private enum Route: Identifiable, Hashable {
-        case barcode, label, assistant, manual, recipes
+        case barcode(String), label, labelTable(ScannedTable), manual, recipes
 
         var id: Self { self }
     }
 
-    /// `slot == nil` uses the meal for the current time.
-    init(day: Date, slot: MealSlot? = nil, onLogged: (() -> Void)? = nil) {
+    private enum CameraOutcome {
+        case barcode(String)
+        case labelTable(ParsedLabel, [OCRLine])
+        case photo(EncodedPhoto, String?)
+    }
+
+    init(
+        day: Date,
+        slot: MealSlot? = nil,
+        onLogged: (() -> Void)? = nil,
+        opensCameraOnAppear: Bool = false,
+        replacing: DiaryEntry? = nil
+    ) {
         self.day = day
         self.onLogged = onLogged
+        self.opensCameraOnAppear = opensCameraOnAppear
+        self.replacing = replacing
         _slot = State(initialValue: slot ?? Self.mealForNow())
     }
 
     var body: some View {
         NavigationStack {
+            content
+                .navigationTitle(isReplacing ? String(localized: "Sostituisci alimento") : slot.localizedName)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        SvotaoButton(.close, role: .close) { dismiss() }
+                    }
+                    if !isReplacing {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Menu {
+                                Button { route = .manual } label: { Label(SvotaoAction.manualEntry) }
+                                Button { route = .recipes } label: { Label(SvotaoAction.recipes) }
+                            } label: {
+                                Label(SvotaoAction.more)
+                            }
+                        }
+                    }
+                    ToolbarItemGroup(placement: .bottomBar) {
+                        if !isReplacing {
+                            mealMenu
+                            if isAssistantAvailable {
+                                messageButton(identifier: "addFood.message")
+                            }
+                            cameraButton
+                        }
+                    }
+                    ToolbarSpacer(.flexible, placement: .bottomBar)
+                    if isClaudeMode {
+                        ToolbarItem(placement: .bottomBar) {
+                            composer
+                        }
+                    } else {
+                        DefaultToolbarItem(kind: .search, placement: .bottomBar)
+                    }
+                    if isAssistantAvailable && !isReplacing {
+                        ToolbarItemGroup(placement: .keyboard) {
+                            messageButton(identifier: "addFood.message.keyboard")
+                        }
+                    }
+                }
+                .navigationDestination(item: $route) { route in
+                    switch route {
+                    case .barcode(let code):
+                        BarcodeResultView(
+                            code: code,
+                            day: day,
+                            slot: slot,
+                            assistantAvailable: isAssistantAvailable,
+                            onPhoto: { photo, note in
+                                self.route = nil
+                                sendPhoto(photo, note: note)
+                            },
+                            onDone: { dismiss() })
+                    case .label:
+                        LabelScanFlow(day: day, slot: slot, onDone: { dismiss() })
+                    case .labelTable(let table):
+                        LabelScanFlow(
+                            day: day, slot: slot, onDone: { dismiss() },
+                            scannedTable: (table.parsed, table.lines)
+                        )
+                        .id(table.id)
+                    case .manual:
+                        FoodFormView(mode: .createAndLog(day: day, slot: slot), onDone: { dismiss() })
+                    case .recipes:
+                        RecipeListView(day: day, slot: slot, onDone: { dismiss() })
+                    }
+                }
+                .fullScreenCover(isPresented: $isCameraPresented, onDismiss: handleCameraOutcome) {
+                    cameraCover
+                }
+                .task {
+                    let merged = deps.makeMergedSearch(context: modelContext)
+                    merged.update(query: text)
+                    search = merged
+                    assistant = AssistantSession(dependencies: deps, context: modelContext)
+                    if opensCameraOnAppear {
+                        isCameraPresented = true
+                    }
+                }
+                .onChange(of: text, initial: true) { _, newValue in
+                    guard !isClaudeMode else { return }
+                    search?.update(query: newValue)
+                }
+                .onChange(of: isAssistantAvailable) { _, available in
+                    guard !available else { return }
+                    assistant?.cancel()
+                    isClaudeMode = false
+                }
+                .onChange(of: assistant?.pendingRoute) { _, _ in
+                    guard let photoRoute = assistant?.takePendingRoute() else { return }
+                    openPhotoRoute(photoRoute)
+                }
+                .onDisappear {
+                    assistant?.cancel()
+                }
+                .inlineFeedback($feedback)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if isClaudeMode, let assistant {
+            ScrollView {
+                AssistantContentView(
+                    session: assistant,
+                    onExit: exitClaudeMode,
+                    onSearchManually: exitClaudeMode,
+                    onSearchManuallyWithText: searchManually,
+                    onAddMore: addMoreFromClaude,
+                    onDone: finishLogging
+                )
+                .padding(.top, 12)
+            }
+        } else {
             SearchResultsList(
                 state: search?.state ?? MergedSearchState(),
                 search: search,
                 day: day,
                 slot: slot,
-                onManual: { route = .manual },
-                onRecipes: { route = .recipes },
-                onBarcode: { route = .barcode },
-                onLabel: { route = .label },
-                onLogged: {
-                    onLogged?()
-                    dismiss()
-                }
+                onManual: manualAction,
+                onRecipes: recipesAction,
+                onCamera: cameraAction,
+                onLogged: finishLogging,
+                replacing: replacing
             )
             .searchable(text: $text, prompt: "Cerca alimenti")
             .searchToolbarBehavior(.minimize)
-            .navigationTitle(slot.localizedName)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    SvotaoButton(.close, role: .close) { dismiss() }
-                }
-                ToolbarItem(placement: .topBarLeading) {
-                    Menu {
-                        Button { route = .manual } label: { Label(SvotaoAction.manualEntry) }
-                        Button { route = .recipes } label: { Label(SvotaoAction.recipes) }
-                    } label: {
-                        Label(SvotaoAction.more)
-                    }
-                }
-                ToolbarItemGroup(placement: .bottomBar) {
-                    mealMenu
-                    SvotaoButton(.scanBarcode) { route = .barcode }
-                    SvotaoButton(.scanLabel) { route = .label }
-                    SvotaoButton(.describeMeal) { route = .assistant }
-                }
-                ToolbarSpacer(.flexible, placement: .bottomBar)
-                DefaultToolbarItem(kind: .search, placement: .bottomBar)
-            }
-            .navigationDestination(item: $route) { route in
-                switch route {
-                case .barcode:
-                    BarcodeScanView(day: day, slot: slot, onDone: { dismiss() })
-                case .label:
-                    LabelScanFlow(day: day, slot: slot, onDone: { dismiss() })
-                case .assistant:
-                    AssistantView(day: day, onDone: { dismiss() })
-                case .manual:
-                    FoodFormView(mode: .createAndLog(day: day, slot: slot), onDone: { dismiss() })
-                case .recipes:
-                    RecipeListView(day: day, slot: slot, onDone: { dismiss() })
-                }
-            }
-            .task {
-                let merged = deps.makeMergedSearch(context: modelContext)
-                merged.update(query: text)
-                search = merged
-            }
-            .onChange(of: text, initial: true) { _, newValue in
-                search?.update(query: newValue)
-            }
         }
     }
 
-    /// The target meal, first in the bottom bar so it stays visible while search is active.
+    private var cameraCover: some View {
+        UnifiedCameraView(
+            assistantAvailable: isAssistantAvailable,
+            onBarcode: { code in
+                cameraOutcome = .barcode(code)
+                isCameraPresented = false
+            },
+            onLabelTable: { parsed, lines in
+                cameraOutcome = .labelTable(parsed, lines)
+                isCameraPresented = false
+            },
+            onPhoto: { photo, note in
+                cameraOutcome = .photo(photo, note)
+                isCameraPresented = false
+            },
+            onNotRecognised: { isCameraPresented = false },
+            onCancel: { isCameraPresented = false })
+    }
+
+    private var composer: some View {
+        TextField("Chiedi a Claude…", text: $text)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            .focused($isComposerFocused)
+            .submitLabel(.send)
+            .onSubmit(sendToClaude)
+            .accessibilityIdentifier("addFood.composer")
+    }
+
     private var mealMenu: some View {
         Menu {
             ForEach(MealSlot.allCases) { meal in
                 Button(meal.localizedName) { slot = meal }
             }
         } label: {
-            HStack(spacing: 4) {
+            if dynamicTypeSize.isAccessibilitySize {
                 Image(systemName: slot.iconName)
                     .foregroundStyle(slot.tint)
-                Text(slot.localizedName)
-                Image(systemName: "chevron.up.chevron.down")
-                    .imageScale(.small)
+            } else {
+                HStack(spacing: 4) {
+                    Image(systemName: slot.iconName)
+                        .foregroundStyle(slot.tint)
+                    Text(slot.localizedName)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .imageScale(.small)
+                }
             }
         }
         .accessibilityLabel("Pasto: \(slot.localizedName)")
         .accessibilityIdentifier("addFood.meal")
     }
 
-    /// Meal for a time of day: before 10:30 breakfast, before 15:00 lunch, before 18:30 snack, else dinner.
+    private var cameraButton: some View {
+        Button(action: presentCamera) {
+            Label(SvotaoAction.camera)
+        }
+        .labelStyle(.iconOnly)
+        .disabled(assistant?.isBusy ?? false)
+        .accessibilityIdentifier("addFood.camera")
+    }
+
+    private func messageButton(identifier: String) -> some View {
+        Button(action: toggleClaudeMode) {
+            Label(String(localized: SvotaoAction.message.title), systemImage: messageSymbol)
+        }
+        .disabled(assistant?.isBusy ?? false)
+        .accessibilityValue(isClaudeMode ? String(localized: "Attivo") : "")
+        .accessibilityAddTraits(isClaudeMode ? .isSelected : [])
+        .accessibilityIdentifier(identifier)
+    }
+
+    private var messageSymbol: String {
+        (isClaudeMode ? SvotaoAction.message.selectedSystemImage : SvotaoAction.message.systemImage) ?? "text.bubble"
+    }
+
+    private var isReplacing: Bool {
+        replacing != nil
+    }
+
+    private var manualAction: (() -> Void)? {
+        if isReplacing { return nil }
+        return { route = .manual }
+    }
+
+    private var recipesAction: (() -> Void)? {
+        if isReplacing { return nil }
+        return { route = .recipes }
+    }
+
+    private var cameraAction: (() -> Void)? {
+        if isReplacing { return nil }
+        return presentCamera
+    }
+
+    private var isAssistantAvailable: Bool {
+        deps.assistantAvailability == .available
+    }
+
+    private func searchManually(for query: String) {
+        exitClaudeMode()
+        text = query
+    }
+
+    private func toggleClaudeMode() {
+        if isClaudeMode {
+            exitClaudeMode()
+        } else {
+            enterClaudeMode()
+        }
+    }
+
+    private func enterClaudeMode() {
+        isClaudeMode = true
+        Task { isComposerFocused = true }
+    }
+
+    private func exitClaudeMode() {
+        assistant?.cancel()
+        isClaudeMode = false
+        search?.update(query: text)
+    }
+
+    private func addMoreFromClaude() {
+        text = ""
+        enterClaudeMode()
+    }
+
+    private func sendToClaude() {
+        assistant?.send(text: text, diaryDay: day, screenMeal: slot)
+    }
+
+    private func sendPhoto(_ photo: EncodedPhoto, note: String?) {
+        isClaudeMode = true
+        assistant?.send(photo: photo, note: note, diaryDay: day, screenMeal: slot)
+    }
+
+    private func openPhotoRoute(_ photoRoute: PhotoRoute) {
+        isClaudeMode = false
+        search?.update(query: text)
+        switch photoRoute {
+        case .barcode(let digits?):
+            route = .barcode(digits)
+        case .barcode(nil):
+            feedback = InlineFeedback(message: String(localized: "Inquadra il codice a barre"))
+        case .nutritionTable:
+            route = .label
+        }
+    }
+
+    private func presentCamera() {
+        isCameraPresented = true
+    }
+
+    private func handleCameraOutcome() {
+        guard let outcome = cameraOutcome else { return }
+        cameraOutcome = nil
+        switch outcome {
+        case .barcode(let code):
+            route = .barcode(code)
+        case .labelTable(let parsed, let lines):
+            route = .labelTable(ScannedTable(parsed: parsed, lines: lines))
+        case .photo(let photo, let note):
+            sendPhoto(photo, note: note)
+        }
+    }
+
+    private func finishLogging() {
+        onLogged?()
+        dismiss()
+    }
+
     static func mealForNow(_ now: Date = .now) -> MealSlot {
         let calendar = Calendar.current
         let minute = calendar.component(.hour, from: now) * 60 + calendar.component(.minute, from: now)

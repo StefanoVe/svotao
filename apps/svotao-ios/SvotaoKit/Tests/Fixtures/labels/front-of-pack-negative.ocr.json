@@ -1,0 +1,62 @@
+[
+  {
+    "text": "Biscotti integrali",
+    "box": {
+      "x": 0.05,
+      "y": 0.1,
+      "width": 0.6,
+      "height": 0.04
+    },
+    "confidence": 0.97
+  },
+  {
+    "text": "Ricchi di proteine",
+    "box": {
+      "x": 0.05,
+      "y": 0.18,
+      "width": 0.6,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "20 g di proteine per porzione",
+    "box": {
+      "x": 0.05,
+      "y": 0.26,
+      "width": 0.8,
+      "height": 0.04
+    },
+    "confidence": 0.94
+  },
+  {
+    "text": "Senza zuccheri aggiunti",
+    "box": {
+      "x": 0.05,
+      "y": 0.34,
+      "width": 0.6,
+      "height": 0.04
+    },
+    "confidence": 0.96
+  },
+  {
+    "text": "120 kcal a porzione",
+    "box": {
+      "x": 0.05,
+      "y": 0.42,
+      "width": 0.5,
+      "height": 0.04
+    },
+    "confidence": 0.93
+  },
+  {
+    "text": "Confezione da 250 g",
+    "box": {
+      "x": 0.05,
+      "y": 0.5,
+      "width": 0.5,
+      "height": 0.04
+    },
+    "confidence": 0.92
+  }
+]

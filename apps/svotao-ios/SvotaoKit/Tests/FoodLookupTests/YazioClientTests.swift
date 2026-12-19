@@ -33,8 +33,6 @@ struct YazioClientTests {
         return abs(value - expected) < 1e-9
     }
 
-    // MARK: - Search hits
-
     @Test func textSearchDecodesEveryHitWithNamesProducerAndScaledValues() async throws {
         let (client, _) = Self.client(replies: [try Self.ok("search-text-nutella")])
         let results = try await client.search(text: "nutella")
@@ -57,7 +55,6 @@ struct YazioClientTests {
         #expect(first.nutrients.sugars == nil)
         #expect(first.servings == [Serving(label: "porzione spalmata", grams: 15)])
 
-        // The third hit has an empty producer, so no brand.
         #expect(results[2].brand == nil)
         #expect(!results[2].isVerified)
     }
@@ -102,8 +99,6 @@ struct YazioClientTests {
         #expect(water.isComplete)
     }
 
-    // MARK: - Details
-
     @Test func detailMapsAllEightNutrientsServingsAndSource() async throws {
         let (client, _) = Self.client(replies: [try Self.ok("detail-3017620422003")])
         let product = try await client.product(id: Self.nutellaProductId)
@@ -143,8 +138,6 @@ struct YazioClientTests {
         #expect(product.servings == [Serving(label: "pezzo", grams: 13.8)])
     }
 
-    // MARK: - Barcode procedure
-
     @Test func barcodeLookupReturnsNutellaFromSearchThenDetail() async throws {
         let (client, transport) = Self.client(replies: [
             try Self.ok("search-ean-3017620422003"),
@@ -164,7 +157,6 @@ struct YazioClientTests {
             try Self.ok("search-ean-3017620422003"), otherProduct, otherProduct, otherProduct,
         ])
         #expect(try await client.product(barcode: Self.nutellaBarcode) == nil)
-        // One search and exactly three detail calls, for the three top hits.
         #expect(await transport.requests.count == 4)
     }
 
@@ -185,8 +177,6 @@ struct YazioClientTests {
         #expect(try await client.product(barcode: Self.nutellaBarcode) == nil)
         #expect(await transport.requests.count == 1)
     }
-
-    // MARK: - Requests
 
     @Test func everyRequestSendsSexMaleAndNoAuthorizationOrYazioHeaders() async throws {
         let (client, transport) = Self.client(replies: [
@@ -227,8 +217,6 @@ struct YazioClientTests {
         #expect(requests[1].url?.path == "/v22/products/\(Self.nutellaProductId)")
         #expect(URLComponents(url: requests[1].url!, resolvingAgainstBaseURL: false)?.queryItems == nil)
     }
-
-    // MARK: - Errors
 
     @Test func badRequest400IsDecodingError() async throws {
         let (client, _) = Self.client(replies: [.init(status: 400, body: try yazioFixture("error-400-missing-sex"))])

@@ -2,7 +2,6 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// "Registrazione rapida": water +250 ml and the top 2 suggestions, via the same intents as Siri.
 struct QuickLogWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "quickLog", intent: SvotaoConfigIntent.self, provider: SvotaoProvider()) { entry in
@@ -17,7 +16,6 @@ struct QuickLogWidget: Widget {
 
 struct QuickLogWidgetView: View {
     let entry: SvotaoEntry
-    /// Same key as `AppDependencies.waterTrackerEnabledKey` (the app-only file is not in this target).
     @AppStorage("tracker.waterEnabled", store: UserDefaults(suiteName: PersistenceController.appGroupIdentifier))
     private var waterEnabled = true
 

@@ -249,7 +249,6 @@ export class WebRTCService implements OnDestroy {
     let lastProgress = performance.now();
     try {
       while (sent < file.size) {
-        // Read in larger blocks to amortize file I/O; keep SCTP messages small.
         await this._waitForBufferedAmountLow(channel, 2 * 1024 * 1024, signal);
         const block = await file
           .slice(sent, Math.min(sent + 1024 * 1024, file.size))
@@ -277,7 +276,6 @@ export class WebRTCService implements OnDestroy {
           }
         }
       }
-      // Register before sending end: a fast receiver can acknowledge immediately.
       await new Promise<void>((resolve, reject) => {
         const cleanup = () => {
           clearTimeout(timer);
@@ -392,7 +390,6 @@ export class WebRTCService implements OnDestroy {
             complete = true;
             if (ack)
               channel.send(JSON.stringify({ type: 'ack', size: received }));
-            // Keep the receiver alive until the sender closes, so its ACK can drain.
             this._setProgress(meta, 100);
             this._resetProgress();
             if (!ack) this._complete(meta);

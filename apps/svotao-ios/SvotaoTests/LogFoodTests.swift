@@ -5,10 +5,8 @@ import SwiftData
 import Testing
 @testable import Svotao
 
-/// Spec 002 T035: saving online products, the EAN rule and FR-009a (updates never change past entries).
 @Suite @MainActor
 struct LogFoodTests {
-    /// The container is kept as a property: a context alone does not keep its container alive.
     private let container = PersistenceController.makeInMemory()
 
     private var context: ModelContext { container.mainContext }

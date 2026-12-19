@@ -3,8 +3,6 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// Top suggestions for the current meal slot, shown at the top of today's diary (T056, FR-014–FR-015).
-/// One tap logs the suggestion with origin `suggestion`. Shown only for today and only when there is something to show.
 struct SuggestionsSection: View {
     let day: Date
     @Environment(\.modelContext) private var context
@@ -19,9 +17,6 @@ struct SuggestionsSection: View {
             sort: \DiaryEntry.loggedAt)
     }
 
-    /// One suggestion with the entry whose quantity is the usual one for it in that slot.
-    /// `name` and `quantityText` are copied from the entry when the row is built, so `body` never reads the SwiftData
-    /// model. `usual` is kept only for `log(_:)`, which reads it at tap time.
     private struct Row: Identifiable {
         let id: String
         let slot: MealSlot
@@ -39,7 +34,6 @@ struct SuggestionsSection: View {
             from: items, now: now, calendar: calendar, windowDays: HabitInput.windowDays)
         let top = HabitEngine.suggestions(patterns: patterns, now: now, calendar: calendar, limit: 5)
 
-        // Most recent entry per (key, slot): its quantity, unit and serving label are the usual ones.
         var latest: [String: DiaryEntry] = [:]
         for entry in recent {
             guard let key = HabitInput.key(for: entry) else { continue }

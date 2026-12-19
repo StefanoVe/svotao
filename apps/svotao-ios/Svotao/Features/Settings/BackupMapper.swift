@@ -3,19 +3,10 @@ import NutritionCore
 import Portability
 import SwiftData
 
-/// Maps the SwiftData models to the Portability DTOs and back (contracts/export-format.md).
-///
-/// Export reads the store. Import plans against an `ImportStoreSnapshot` and applies a `MergePlan`
-/// in one transaction in its own `ModelContext`: all records and the `ImportRecord` are saved with a
-/// single `save()`, or nothing is saved.
 @MainActor
 enum BackupMapper {
-    /// `ReminderSettings` and `AssistantSettings` have no id in the store. Exports use these fixed ids.
     static let reminderSettingsId = UUID(uuidString: "5E7A1C00-0000-4000-8000-000000000001")!
-    static let assistantSettingsId = UUID(uuidString: "5E7A1C00-0000-4000-8000-000000000002")!
 
-    /// Gregorian calendar in the current time zone. `YYYY-MM-DD` is the local calendar day,
-    /// written the same way on every device whatever the user's regional calendar is.
     static var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
@@ -27,7 +18,6 @@ enum BackupMapper {
         return String(format: "%04ld-%02ld-%02ld", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
 
-    /// Start of the local day for a `YYYY-MM-DD` string, or `nil` if it is malformed.
     static func day(from text: String) -> Date? {
         let parts = text.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
@@ -38,18 +28,14 @@ enum BackupMapper {
         return calendar.date(from: c).map { calendar.startOfDay(for: $0) }
     }
 
-    // MARK: - Export
-
     static func makeBackup(context: ModelContext, appVersion: String, now: Date = .now) throws -> SvotaoBackup {
         let profile = try context.fetch(FetchDescriptor<Profile>()).first
         let reminders = try context.fetch(FetchDescriptor<ReminderSettings>()).first
-        let assistant = try context.fetch(FetchDescriptor<AssistantSettings>()).first
         let targets = try context.fetch(FetchDescriptor<TargetSet>())
         let foods = try context.fetch(FetchDescriptor<Food>())
         let recipes = try context.fetch(FetchDescriptor<Recipe>())
         let entries = try context.fetch(FetchDescriptor<DiaryEntry>())
         let water = try context.fetch(FetchDescriptor<WaterLog>())
-        // Only Svotao's own weights: HealthKit weights stay in Health.
         let weights = try context.fetch(FetchDescriptor<WeightLog>())
             .filter { $0.sourceRaw == WeightSource.svotao.rawValue }
         let meals = try context.fetch(FetchDescriptor<RecurringMeal>())
@@ -65,8 +51,7 @@ enum BackupMapper {
             waterLogs: water.map(waterLogDTO),
             weightLogs: weights.map(weightLogDTO),
             recurringMeals: meals.map(recurringMealDTO),
-            reminderSettings: reminders.map { reminderSettingsDTO($0, now: now) },
-            assistantSettings: assistant.map { assistantSettingsDTO($0, now: now) })
+            reminderSettings: reminders.map { reminderSettingsDTO($0, now: now) })
     }
 
     private static func profileDTO(_ p: Profile) -> ProfileDTO {
@@ -110,7 +95,8 @@ enum BackupMapper {
             id: e.id, createdAt: e.createdAt, updatedAt: e.updatedAt, day: dayString(e.day),
             loggedAt: e.loggedAt, mealSlot: e.mealSlotRaw, foodId: e.food?.id, recipeId: e.recipe?.id,
             quantity: e.quantity, unit: e.unitRaw, servingLabel: e.servingLabel,
-            nutrientsSnapshot: e.nutrientsSnapshot, origin: e.originRaw, isEstimate: e.isEstimate,
+            nutrientsSnapshot: e.nutrientsSnapshot, origin: e.originRaw,
+            nutritionEstimated: e.nutritionEstimated,
             healthKitSyncVersion: e.healthKitSyncVersion)
     }
 
@@ -151,15 +137,6 @@ enum BackupMapper {
             quietHours: QuietHoursDTO(startMinute: r.quietStartMinute, endMinute: r.quietEndMinute))
     }
 
-    private static func assistantSettingsDTO(_ a: AssistantSettings, now: Date) -> AssistantSettingsDTO {
-        AssistantSettingsDTO(
-            id: assistantSettingsId, createdAt: now, updatedAt: now,
-            freeTextEnabled: a.freeTextEnabled, diaryQuestionsEnabled: a.diaryQuestionsEnabled)
-    }
-
-    // MARK: - Snapshot for the planner
-
-    /// Every id in the store, with no filters (archived foods included), so the planner never overwrites.
     static func snapshot(context: ModelContext) throws -> ImportStoreSnapshot {
         let foods = try context.fetch(FetchDescriptor<Food>())
         var barcodes: [String: UUID] = [:]
@@ -174,7 +151,6 @@ enum BackupMapper {
         let mealIds = Set(try context.fetch(FetchDescriptor<RecurringMeal>()).map(\.id))
         let hasProfile = try context.fetchCount(FetchDescriptor<Profile>()) > 0
         let hasReminders = try context.fetchCount(FetchDescriptor<ReminderSettings>()) > 0
-        let hasAssistant = try context.fetchCount(FetchDescriptor<AssistantSettings>()) > 0
         return ImportStoreSnapshot(
             targetSetIds: targetIds,
             foodIds: Set(foods.map(\.id)),
@@ -185,17 +161,11 @@ enum BackupMapper {
             recurringMealIds: mealIds,
             foodIdByBarcode: barcodes,
             hasProfile: hasProfile,
-            hasReminderSettings: hasReminders,
-            hasAssistantSettings: hasAssistant)
+            hasReminderSettings: hasReminders)
     }
 
-    // MARK: - Import
-
-    /// Inserts `plan` and an `ImportRecord` in one transaction. Returns the saved record.
-    /// On any error the transaction is rolled back and the store is unchanged.
     @discardableResult
     static func apply(_ plan: MergePlan, fileName: String, container: ModelContainer) throws -> ImportRecord {
-        // A separate context without autosave: nothing reaches the store before the single save().
         let context = ModelContext(container)
         context.autosaveEnabled = false
         do {
@@ -218,8 +188,6 @@ enum BackupMapper {
             context.insert(makeProfile(dto))
         }
 
-        // effectiveFrom is unique in the store, and the planner does not check it. A collision would
-        // overwrite an existing target set, so the record is skipped instead.
         var takenDays = Set(try context.fetch(FetchDescriptor<TargetSet>()).map(\.effectiveFrom))
         for dto in plan.targetSets {
             let target = try makeTargetSet(dto)
@@ -241,7 +209,6 @@ enum BackupMapper {
         }
 
         var recipes = index(try context.fetch(FetchDescriptor<Recipe>()), by: \.id)
-        // Foods skipped as `barcodeConflict` are read through `foodIdRemap`.
         func food(_ id: UUID) throws -> Food {
             guard let food = foods[plan.foodIdRemap[id] ?? id] else {
                 throw BackupMapperError.missingReference
@@ -262,7 +229,6 @@ enum BackupMapper {
             recipes[recipe.id] = recipe
         }
 
-        // Newest loggedAt per imported food, used to backfill lastUsedAt when the file has none.
         var newestLogByFood: [UUID: Date] = [:]
         for dto in plan.diaryEntries {
             guard let day = day(from: dto.day), let slot = MealSlot(rawValue: dto.mealSlot),
@@ -280,8 +246,9 @@ enum BackupMapper {
             let entry = DiaryEntry(
                 day: day, mealSlot: slot, food: foodRef, recipe: recipeRef, quantity: dto.quantity,
                 unit: unit, servingLabel: dto.servingLabel, nutrientsSnapshot: dto.nutrientsSnapshot,
-                origin: origin, isEstimate: dto.isEstimate)
+                origin: origin)
             entry.id = dto.id
+            entry.nutritionEstimated = dto.nutritionEstimated
             entry.createdAt = dto.createdAt
             entry.updatedAt = dto.updatedAt
             entry.loggedAt = dto.loggedAt
@@ -292,9 +259,6 @@ enum BackupMapper {
             }
         }
 
-        // Backfill lastUsedAt for imported foods that have none (contracts/export-format-amendment.md).
-        // Done here, in the same context, instead of FoodRepository.backfillLastUsedAt(): that method
-        // saves its own context, which would commit before the single save() of this import.
         for dto in plan.foods where dto.lastUsedAt == nil {
             guard let food = foods[dto.id], food.lastUsedAt == nil else { continue }
             food.lastUsedAt = newestLogByFood[food.id]
@@ -360,13 +324,6 @@ enum BackupMapper {
             context.insert(settings)
         }
 
-        if let dto = plan.assistantSettings {
-            let settings = AssistantSettings()
-            settings.freeTextEnabled = dto.freeTextEnabled
-            settings.diaryQuestionsEnabled = dto.diaryQuestionsEnabled
-            context.insert(settings)
-        }
-
         let record = ImportRecord(
             kind: "svotaoBackup", fileName: fileName, counts: counts,
             skippedSummary: skipped.map(describe))
@@ -423,8 +380,6 @@ enum BackupMapper {
         return food
     }
 
-    // MARK: - Skipped records, in Italian
-
     static func label(for entity: BackupEntity) -> String {
         switch entity {
         case .profile: String(localized: "Profilo")
@@ -436,7 +391,6 @@ enum BackupMapper {
         case .weightLogs: String(localized: "Pesi")
         case .recurringMeals: String(localized: "Pasti ricorrenti")
         case .reminderSettings: String(localized: "Promemoria")
-        case .assistantSettings: String(localized: "Assistente")
         }
     }
 

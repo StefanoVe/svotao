@@ -7,17 +7,9 @@ import Vision
 import UIKit
 #endif
 
-/// Text recognition for nutrition labels, on device (Vision, Italian and English).
-///
-/// Uses `RecognizeTextRequest` (iOS 27 SDK, async `perform(on:)`). The document request with
-/// table output (`RecognizeDocumentsRequest`) exists too, but its cells need extra mapping
-/// to `OCRLine`, so plain line recognition is used: `LabelParser` works from lines and boxes.
 enum LabelOCR {
-    /// Languages the nutrition tables are written in.
     static let languages = ["it-IT", "en-US"]
 
-    /// Recognises the text lines of a still image. Boxes are normalised with the origin at the
-    /// top-left; Vision reports them with the origin at the bottom-left, so y = 1 − maxY.
     static func recognize(_ image: CGImage) async throws -> [OCRLine] {
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
@@ -39,8 +31,6 @@ enum LabelOCR {
 
 #if canImport(UIKit)
 enum LabelImage {
-    /// A CGImage with the orientation applied, for images that come from the camera or the photo
-    /// library. Returns nil when the image cannot be drawn.
     static func cgImage(from image: UIImage) -> CGImage? {
         if image.imageOrientation == .up, let cg = image.cgImage { return cg }
         let format = UIGraphicsImageRendererFormat.default()
@@ -56,8 +46,6 @@ enum LabelImage {
 #if DEBUG
 import SwiftUI
 
-/// DEBUG only: writes the OCR lines of one label as JSON, so they can be added to the test
-/// corpus (`<id>.ocr.json`, T021). Offered with a share sheet from the review screen.
 enum LabelOCRDump {
     static func json(for lines: [OCRLine]) throws -> Data {
         let encoder = JSONEncoder()
@@ -65,7 +53,6 @@ enum LabelOCRDump {
         return try encoder.encode(lines)
     }
 
-    /// Writes the JSON to the temporary directory and returns its URL.
     static func file(for lines: [OCRLine], named name: String = "label") throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).ocr.json")
         try json(for: lines).write(to: url, options: .atomic)
@@ -73,7 +60,6 @@ enum LabelOCRDump {
     }
 }
 
-/// DEBUG only: a share button for the OCR JSON of the label being reviewed.
 struct LabelOCRDebugShareLink: View {
     let lines: [OCRLine]
 

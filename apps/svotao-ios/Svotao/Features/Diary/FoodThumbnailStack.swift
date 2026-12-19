@@ -1,30 +1,17 @@
 import NutritionCore
 import SwiftUI
 
-/// The overlapping food discs of a meal card (T038; research R9; FR-014, FR-016, FR-017).
-///
-/// There are no pictures: every disc shows the food's category icon (`FoodCategoryIcon`, or the
-/// fallback icon when the food has no category) on a palette colour at 22% opacity. The palette is the
-/// six system colours below. It never uses the nutrient ring hues, yellow (`Warning`), red (destructive)
-/// or blue (accent). Colour is decoration only; the icon is `.primary`.
-///
-/// The stack is hidden from VoiceOver, because the card header already says how many foods there are.
-/// It makes no network request and draws nothing when `thumbnails` is empty.
 struct FoodThumbnailStack: View {
-    /// The app-owned palette. `Monogram.paletteIndex` is always in `0..<Monogram.defaultPaletteCount`.
     private static var palette: [Color] {
         [.pink, .brown, .cyan, .mint, .indigo, .gray]
     }
 
     let thumbnails: [ThumbnailItem]
-    /// The "+N" disc is shown iff this is above 0.
     let overflowCount: Int
 
-    /// Disc diameter; grows with Dynamic Type up to 44 pt (H5), so the stack keeps its place in the header.
     @ScaledMetric(relativeTo: .footnote) private var scaledDiameter: CGFloat = 28
     private var diameter: CGFloat { min(scaledDiameter, 44) }
 
-    /// About 30% of each disc overlaps the one before it.
     private var overlap: CGFloat { diameter * 0.3 }
 
     var body: some View {
@@ -39,7 +26,6 @@ struct FoodThumbnailStack: View {
                     overflowDisc
                 }
             }
-            // N2: the letters stay inside the 44 pt discs, so the text is capped at `.accessibility1`.
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .accessibilityHidden(true)
         }
@@ -60,8 +46,6 @@ struct FoodThumbnailStack: View {
         .overlay(Circle().strokeBorder(ringColour, lineWidth: 2))
     }
 
-    /// "+N" in a capsule that grows with its text, so three digits fit (L3). The text is capped at
-    /// `.accessibility1`, because the disc is decorative and hidden from VoiceOver.
     private var overflowDisc: some View {
         Text("+\(overflowCount, format: .number)")
             .font(.caption2.weight(.semibold))
@@ -74,7 +58,6 @@ struct FoodThumbnailStack: View {
             .overlay(Capsule().strokeBorder(ringColour, lineWidth: 2))
     }
 
-    /// The 2 pt ring that separates overlapping discs, in the card background.
     private var ringColour: Color {
         Color(.secondarySystemGroupedBackground)
     }
@@ -99,8 +82,6 @@ struct FoodThumbnailStack: View {
         .padding()
 }
 
-/// Preview-only sample thumbnails, built through `MealCardSummary.make` (`ThumbnailItem` has no public
-/// initialiser). Stable identities, so the palette colours do not change between runs.
 private func previewThumbnails(count: Int) -> [ThumbnailItem] {
     let names = ["Yogurt greco", "Riso basmati", "Pollo", "Mela", "Pane integrale", "Uova", "Salmone", "Avocado"]
     let categories = ["food-apple", "food-steak", "food-variant", "bread-slice", "beer", "fish", "egg", "fruit-pineapple"]

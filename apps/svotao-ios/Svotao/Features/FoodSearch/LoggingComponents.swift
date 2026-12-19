@@ -2,7 +2,6 @@ import FoodLookup
 import Foundation
 
 extension NutrientDraft {
-    /// Draft from an Open Food Facts product. Missing required values stay empty and are highlighted.
     init(remote product: RemoteProduct) {
         self.init()
         let n = product.nutrients

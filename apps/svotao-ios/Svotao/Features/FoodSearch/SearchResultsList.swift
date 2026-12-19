@@ -3,8 +3,6 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// What the search list pushes when a row is tapped. The payload is a model or a product, so equality
-/// and hashing use the stable id only (required by `navigationDestination(item:)`).
 struct OpenRoute: Identifiable, Hashable {
     enum Payload {
         case food(Food)
@@ -29,19 +27,16 @@ struct OpenRoute: Identifiable, Hashable {
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
-/// Renders a `MergedSearchState` (spec 002 T029, T030): the idle list of favourites and recents, one list of
-/// results from every source, the empty state, and the offline and missing-source notes.
 struct SearchResultsList: View {
     let state: MergedSearchState
-    /// The merged search that produced `state`. Used for `loadMore()` and `markInteracted()`.
     let search: MergedSearch?
     let day: Date
     let slot: MealSlot
-    var onManual: () -> Void
-    var onRecipes: () -> Void
-    var onBarcode: () -> Void
-    var onLabel: () -> Void
+    var onManual: (() -> Void)? = nil
+    var onRecipes: (() -> Void)? = nil
+    var onCamera: (() -> Void)? = nil
     var onLogged: () -> Void
+    var replacing: DiaryEntry? = nil
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.appDependencies) private var deps
@@ -60,15 +55,13 @@ struct SearchResultsList: View {
         .navigationDestination(item: $opened) { route in
             switch route.payload {
             case .food(let food):
-                LogFoodScreen(subject: .food(food), day: day, slot: slot, origin: .search, onLogged: onLogged)
+                LogFoodScreen(subject: .food(food), day: day, slot: slot, origin: .search, replacing: replacing, onLogged: onLogged)
             case .remote(let product):
-                LogFoodScreen(subject: .remote(product), day: day, slot: slot, origin: .search, onLogged: onLogged)
+                LogFoodScreen(subject: .remote(product), day: day, slot: slot, origin: .search, replacing: replacing, onLogged: onLogged)
             }
         }
         .inlineFeedback($feedback)
     }
-
-    // MARK: - List
 
     private var list: some View {
         List {
@@ -133,8 +126,6 @@ struct SearchResultsList: View {
         }
     }
 
-    // MARK: - Empty state
-
     private var emptyView: some View {
         ContentUnavailableView {
             Label("Nessun risultato", systemImage: "magnifyingglass")
@@ -151,26 +142,27 @@ struct SearchResultsList: View {
             .foregroundStyle(.secondary)
         } actions: {
             VStack(spacing: 10) {
-                Button(action: onManual) {
-                    Label(SvotaoAction.manualEntry)
-                        .frame(maxWidth: .infinity)
+                if let onManual {
+                    Button(action: onManual) {
+                        Label(SvotaoAction.manualEntry)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
-                .buttonStyle(.borderedProminent)
-                Button(action: onRecipes) {
-                    Label(SvotaoAction.recipes)
-                        .frame(maxWidth: .infinity)
+                if let onRecipes {
+                    Button(action: onRecipes) {
+                        Label(SvotaoAction.recipes)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
                 }
-                .buttonStyle(.bordered)
-                Button(action: onBarcode) {
-                    Label(SvotaoAction.scanBarcode)
-                        .frame(maxWidth: .infinity)
+                if let onCamera {
+                    Button(action: onCamera) {
+                        Label(SvotaoAction.camera)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
                 }
-                .buttonStyle(.bordered)
-                Button(action: onLabel) {
-                    Label(SvotaoAction.scanLabel)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
             }
             .controlSize(.large)
             .buttonBorderShape(.capsule)
@@ -178,8 +170,6 @@ struct SearchResultsList: View {
         }
         .background(DiaryHeaderBackground())
     }
-
-    // MARK: - Opening rows
 
     private func open(_ row: SearchCandidate) {
         search?.markInteracted()
@@ -203,8 +193,6 @@ struct SearchResultsList: View {
         return try? modelContext.fetch(descriptor).first
     }
 
-    /// Open Food Facts rows are opened from the candidate, without a second request. Quantity and serving
-    /// size text are not in the candidate, so they stay empty.
     private func offProduct(from row: SearchCandidate) -> RemoteProduct {
         RemoteProduct(
             barcode: row.barcode ?? row.productId,
@@ -224,7 +212,6 @@ struct SearchResultsList: View {
             categoryKey: row.categoryKey)
     }
 
-    /// YAZIO rows need the full detail (eans, servings, all nutrients) before the logging screen opens.
     private func loadYazio(_ row: SearchCandidate) {
         guard loadingYazioId == nil else { return }
         loadingYazioId = row.id
@@ -239,8 +226,6 @@ struct SearchResultsList: View {
         }
     }
 }
-
-// MARK: - Row
 
 private struct SearchRow: View {
     let candidate: SearchCandidate
@@ -260,6 +245,9 @@ private struct SearchRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                     sourceTag
+                    if isLibraryEstimate {
+                        EstimateBadge()
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -272,7 +260,7 @@ private struct SearchRow: View {
         .frame(minHeight: 44)
         .padding(.vertical, 4)
         .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel(accessibilityText)
     }
 
@@ -280,7 +268,6 @@ private struct SearchRow: View {
         candidate.brand.flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    /// The default serving (first one with a positive amount). When present, kcal and the unit refer to it.
     private var serving: Serving? {
         candidate.servings.first(where: { $0.grams > 0 })
     }
@@ -317,7 +304,6 @@ private struct SearchRow: View {
                     .foregroundStyle(Color("Warning"))
                     .accessibilityLabel("Valori da completare")
             }
-            // Missing required values are stored as 0, so the kcal is shown as a dash instead.
             VStack(alignment: .trailing, spacing: 0) {
                 Text(candidate.isComplete ? kcalNumber : "—")
                     .font(.body.weight(.semibold))
@@ -330,7 +316,10 @@ private struct SearchRow: View {
         }
     }
 
-    /// Source tag shown next to the unit for non-library providers only.
+    private var isLibraryEstimate: Bool {
+        candidate.provider == .library && candidate.isAIEstimate
+    }
+
     @ViewBuilder private var sourceTag: some View {
         switch candidate.provider {
         case .library:
@@ -352,12 +341,12 @@ private struct SearchRow: View {
             .accessibilityHidden(true)
     }
 
-    /// One VoiceOver label for the whole row, including the source and the missing-values state.
     private var accessibilityText: String {
         var parts: [String] = [candidate.name]
         if let brand { parts.append(brand) }
-        parts.append(candidate.isComplete ? "\(kcalNumber) kcal" : "Valori da completare")
+        parts.append(candidate.isComplete ? String(localized: "\(kcalNumber) kcal") : String(localized: "Valori da completare"))
         parts.append(unit)
+        if isLibraryEstimate { parts.append(String(localized: "Stima")) }
         switch candidate.provider {
         case .library: parts.append("Salvato")
         case .openFoodFacts: parts.append("Open Food Facts")

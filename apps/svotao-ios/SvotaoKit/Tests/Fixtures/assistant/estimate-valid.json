@@ -1,0 +1,6 @@
+{
+  "name": "Pasta al pomodoro",
+  "basis": "per100g",
+  "per100": { "kcal": 155, "protein": 5.2, "carbs": 28, "fat": 2.6, "sugars": 3.1, "fiber": 1.8, "saturatedFat": 0.4, "salt": 0.5 },
+  "portionGrams": 320
+}

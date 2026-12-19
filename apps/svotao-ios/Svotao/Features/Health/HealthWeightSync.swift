@@ -3,15 +3,6 @@ import HealthKit
 import OSLog
 import SwiftData
 
-/// Two-way weight sync with Health (research R7).
-///
-/// Import (T079): body mass written by other apps becomes a `WeightLog` with source `.healthKit`.
-/// Svotao's own samples are ignored. A day that already has a Svotao weight keeps only the Svotao
-/// entry (FR-032).
-///
-/// Write (T082): each Svotao weight is saved as a `bodyMass` sample with sync identifier
-/// `svotao-weight-<WeightLog.id>` and sync version 1. Re-running the write does not duplicate
-/// samples, and samples of deleted weights are removed.
 @MainActor
 final class HealthWeightSync {
     private static let log = Logger(subsystem: "com.svotao.app", category: "HealthWeightSync")
@@ -25,14 +16,12 @@ final class HealthWeightSync {
         self.store = store
     }
 
-    /// Runs an import and a write. Called at start-up, on the observer, and on `DiaryEvents.weightChanged`.
     func refresh() async {
         guard HealthBootstrap.isEnabled(in: container) else { return }
         await importWeights()
         await writeWeights()
     }
 
-    /// Refreshes when Health reports new body mass samples. Background delivery is not enabled.
     func startObserving() {
         guard observer == nil, HealthService.shared.isAvailable else { return }
         let query = HKObserverQuery(sampleType: HealthTypes.bodyMass, predicate: nil) { [weak self] _, completion, error in
@@ -45,8 +34,6 @@ final class HealthWeightSync {
         store.execute(query)
         observer = query
     }
-
-    // MARK: Import (T079)
 
     func importWeights() async {
         guard HealthService.shared.isAvailable else { return }
@@ -91,12 +78,9 @@ final class HealthWeightSync {
             try context.save()
             try TargetRepository(context: context).recomputeIfAutomatic()
         } catch {
-            // Denied or failed reads leave the diary as it is (FR-035).
             Self.log.error("Weight import skipped: \(error.localizedDescription, privacy: .public)")
         }
     }
-
-    // MARK: Write (T082)
 
     func writeWeights() async {
         guard HealthService.shared.canWrite else { return }
@@ -135,7 +119,6 @@ final class HealthWeightSync {
 }
 
 private extension HKHealthStore {
-    /// Body mass samples written by Svotao (source = this app).
     func ownBodyMassSamples() async throws -> [HKQuantitySample] {
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.quantitySample(

@@ -2,15 +2,11 @@ import LabelParser
 import NutritionCore
 import SwiftUI
 
-/// Review step of the label flow: the parsed per-100 values, editable, with unread or
-/// inconsistent fields highlighted (T028, FR-008).
 struct LabelReviewView: View {
     let parsed: ParsedLabel
-    /// Kept for the DEBUG OCR export only.
     let ocrLines: [OCRLine]
     let prefilledBarcode: String?
     var onRetry: () -> Void
-    /// Called with a draft whose blocking errors are empty.
     var onSave: (NutrientDraft) -> Void
 
     @State private var draft: NutrientDraft
@@ -28,8 +24,6 @@ struct LabelReviewView: View {
         _draft = State(initialValue: Self.makeDraft(from: parsed, barcode: prefilledBarcode))
     }
 
-    /// Per-100 values from the label. Highlights: the fields the parser did not find, plus kcal
-    /// when the energy does not match the macronutrients.
     static func makeDraft(from parsed: ParsedLabel, barcode: String?) -> NutrientDraft {
         let v = parsed.values
         var draft = NutrientDraft()

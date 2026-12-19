@@ -2,15 +2,6 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// The Diary's water card for one day (003 US5, T048, R10; FR-022, FR-031, FR-032).
-///
-/// It reads only the water logs of `day` through `DiaryFetch.water(on:)`, a bounded day-range query (R4).
-/// The total is the same sum `DaySummary.waterMl` uses, so the card and the summary agree. `targetMl` is
-/// `DaySummary.waterTargetMl`.
-///
-/// Logging is unchanged from `WaterCard` in `DiaryComponents.swift`: "+250 ml" calls
-/// `DiaryRepository.logWater(ml:day:origin: .manual)` at once, and the custom button opens the alert
-/// "Acqua (ml)", where a valid integer is logged with "Aggiungi" and "Annulla" closes it.
 struct WaterCardView: View {
     let day: Date
     let targetMl: Int
@@ -28,12 +19,10 @@ struct WaterCardView: View {
         _logs = Query(DiaryFetch.water(on: day))
     }
 
-    /// Millilitres logged on `day`, summed as in `DaySummary.make`.
     private var totalMl: Int {
         logs.reduce(0) { $0 + $1.ml }
     }
 
-    /// Same rule as `DaySummary.waterFill`: `min(waterMl / max(target, 1), 1)`.
     private var fill: Double {
         min(Double(totalMl) / Double(max(targetMl, 1)), 1)
     }
@@ -63,7 +52,6 @@ struct WaterCardView: View {
         }
     }
 
-    /// The quick-add and custom buttons, in a row (or a column at accessibility sizes, N1, so "Altro" gets the full width).
     @ViewBuilder
     private var controls: some View {
         if dynamicTypeSize >= .accessibility1 {
@@ -79,8 +67,6 @@ struct WaterCardView: View {
         }
     }
 
-    /// The custom-amount button. Its title is the visible "Altro"; VoiceOver reads the custom label. Voice Control
-    /// accepts either the visible title or the spoken label (N6).
     private var customButton: some View {
         SvotaoButton(.more) { showingCustom = true }
             .frame(minWidth: 44, minHeight: 44)
@@ -93,7 +79,6 @@ struct WaterCardView: View {
             .accessibilityIdentifier("diary.water.custom")
     }
 
-    /// Visible as "+" and a full glass icon (adds 250 ml); VoiceOver reads "Aggiungi 250 ml".
     private var quickAddButton: some View {
         Button { add(250) } label: {
             HStack(spacing: 4) {
@@ -112,7 +97,6 @@ struct WaterCardView: View {
         .accessibilityIdentifier("diary.water.add250")
     }
 
-    /// The icon, the title, the amount and the bar. VoiceOver reads them as one element.
     private var summary: some View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: "drop.fill")

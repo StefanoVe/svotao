@@ -1,6 +1,5 @@
 import Foundation
 
-/// Position of a recognised text line, normalised to 0–1 with the origin at the top-left.
 public struct BoundingBox: Codable, Sendable, Hashable {
     public var x: Double
     public var y: Double
@@ -18,7 +17,6 @@ public struct BoundingBox: Codable, Sendable, Hashable {
     public var midY: Double { y + height / 2 }
 }
 
-/// One line of OCR output: the recognised text, where it is, and the recogniser's confidence (0–1).
 public struct OCRLine: Codable, Sendable, Hashable {
     public var text: String
     public var box: BoundingBox

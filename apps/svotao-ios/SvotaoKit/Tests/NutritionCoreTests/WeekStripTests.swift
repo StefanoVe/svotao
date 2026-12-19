@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import NutritionCore
 
-/// Monday-first Italian calendar in Europe/Rome (DST applies).
 private let rome: Calendar = {
     var cal = Calendar(identifier: .gregorian)
     cal.timeZone = TimeZone(identifier: "Europe/Rome")!
@@ -10,7 +9,6 @@ private let rome: Calendar = {
     return cal
 }()
 
-/// Sunday-first US calendar in UTC.
 private let us: Calendar = {
     var cal = Calendar(identifier: .gregorian)
     cal.timeZone = TimeZone(identifier: "UTC")!
@@ -22,10 +20,8 @@ private func date(_ year: Int, _ month: Int, _ day: Int, hour: Int = 0, in cal: 
     cal.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
 }
 
-/// Reference "today" used by the title and chip tests.
 private func today(_ cal: Calendar) -> Date { date(2026, 12, 17, in: cal) }
 
-/// The first week day is `firstWeekday` for both calendars.
 @Test func weekStartHonoursFirstWeekdayItalian() {
     let start = WeekStrip.weekStart(containing: date(2026, 12, 17, hour: 15, in: rome), calendar: rome)
     #expect(start == date(2026, 12, 14, in: rome))
@@ -39,7 +35,6 @@ private func today(_ cal: Calendar) -> Date { date(2026, 12, 17, in: cal) }
 }
 
 @Test func daysReturnsSevenStartOfDayDatesFromFirstWeekday() {
-    // Sunday 2026-12-13 is the first day of a Sunday-first week.
     let days = WeekStrip.days(weekStart: date(2026, 12, 13, in: us), calendar: us)
     #expect(days.count == 7)
     #expect(Set(days).count == 7)
@@ -48,7 +43,6 @@ private func today(_ cal: Calendar) -> Date { date(2026, 12, 17, in: cal) }
     #expect(days.allSatisfy { us.startOfDay(for: $0) == $0 })
 }
 
-/// Week of Monday 2026-03-23 in Rome spans the spring DST change on Sunday 2026-03-29.
 @Test func springDSTWeekKeepsMidnightDays() {
     let start = WeekStrip.weekStart(containing: date(2026, 3, 29, hour: 12, in: rome), calendar: rome)
     #expect(start == date(2026, 3, 23, in: rome))
@@ -64,7 +58,6 @@ private func today(_ cal: Calendar) -> Date { date(2026, 12, 17, in: cal) }
     }
 }
 
-/// Week of Monday 2026-10-19 in Rome spans the autumn DST change on Sunday 2026-10-25.
 @Test func autumnDSTWeekKeepsMidnightDays() {
     let start = WeekStrip.weekStart(containing: date(2026, 10, 25, hour: 12, in: rome), calendar: rome)
     #expect(start == date(2026, 10, 19, in: rome))
@@ -78,7 +71,6 @@ private func today(_ cal: Calendar) -> Date { date(2026, 12, 17, in: cal) }
     }
 }
 
-/// A week that crosses the year boundary: Monday 2026-12-28 to Sunday 2027-01-03.
 @Test func yearBoundaryWeek() {
     let start = WeekStrip.weekStart(containing: date(2027, 1, 1, hour: 9, in: rome), calendar: rome)
     #expect(start == date(2026, 12, 28, in: rome))
@@ -89,7 +81,6 @@ private func today(_ cal: Calendar) -> Date { date(2026, 12, 17, in: cal) }
     #expect(days.count == 7)
 }
 
-/// Offsets have no range limit (FR-013): ±520 weeks land on Monday and round-trip.
 @Test func farOffsetsRoundTrip() {
     let anchor = today(rome)
     for offset in [-520, -1, 0, 1, 520] {
@@ -99,7 +90,6 @@ private func today(_ cal: Calendar) -> Date { date(2026, 12, 17, in: cal) }
     }
 }
 
-/// Offsets round-trip across the DST weeks too.
 @Test func offsetOfWeekAcrossDST() {
     let anchor = date(2026, 3, 29, hour: 12, in: rome)
     let start = WeekStrip.weekStart(containing: date(2026, 10, 25, in: rome), calendar: rome)
@@ -129,7 +119,6 @@ private func today(_ cal: Calendar) -> Date { date(2026, 12, 17, in: cal) }
     #expect(marked.contains(date(2026, 12, 16, in: us)))
 }
 
-/// A chip is selected, today, marked and future from its inputs; future days stay selectable.
 @Test func dayChipFlags() {
     let now = today(us)
     let marked: Set<Date> = [date(2026, 12, 16, in: us)]

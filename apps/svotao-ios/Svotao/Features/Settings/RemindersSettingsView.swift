@@ -2,8 +2,6 @@ import SwiftData
 import SwiftUI
 import UserNotifications
 
-/// Reminder toggles, the weigh-in time and quiet hours (FR-017). Permission is requested only
-/// when the user turns a reminder on.
 struct RemindersSettingsView: View {
     @Environment(\.modelContext) private var context
     @Query private var settingsRows: [ReminderSettings]
@@ -108,7 +106,6 @@ private struct RemindersForm: View {
         [.authorized, .provisional, .ephemeral].contains(authorization)
     }
 
-    /// Asks for permission the first time a reminder is switched on, then reschedules.
     private func enableIfNeeded(_ on: Bool) {
         Task {
             if on && authorization == .notDetermined {
@@ -135,7 +132,6 @@ private struct RemindersForm: View {
             set: { settings.weighInWeekday = $0 })
     }
 
-    /// Bridges a minutes-since-midnight value to the `Date` a `DatePicker` expects.
     private func minuteBinding(get: @escaping () -> Int, set: @escaping (Int) -> Void) -> Binding<Date> {
         Binding(
             get: {

@@ -1,20 +1,14 @@
 import Foundation
 import NutritionCore
 
-/// Result of reading one nutrition label. `per100` and `perServing` are set only when energy,
-/// fat, carbs and protein were all found for that column.
 public struct ParsedLabel: Sendable, Equatable {
     public var per100: Nutrients?
     public var perServing: Nutrients?
     public var servingGrams: Double?
     public var basis: Basis
-    /// Values of the per-100 column.
     public var values: [NutrientKey: Double]
-    /// Required (kcal, fat, carbs, protein) and optional (saturated fat, sugars, fibre, salt) fields not found.
     public var missing: Set<NutrientKey>
-    /// Confidence (0–1) of each per-100 value: the OCR confidence, lowered for derived values.
     public var confidence: [NutrientKey: Double]
-    /// True when kcal and 4·carbs + 4·protein + 9·fat + 2·fibre differ by more than 15%.
     public var consistencyWarning: Bool
 
     public init(
@@ -33,12 +27,10 @@ public struct ParsedLabel: Sendable, Equatable {
     }
 }
 
-/// Rule-based reader of a nutrition facts table, from OCR lines. Pure Swift, no network, no model.
 public enum LabelParser {
     public static func parse(_ lines: [OCRLine]) -> ParsedLabel {
         let rows: [[Cell]] = groupRows(lines).map { $0.map(Cell.init) }
 
-        // Header: the rows above the first nutrient row that carry column markers.
         var header: [HeaderColumn] = []
         var headerRows = Set<Int>()
         for (index, cells) in rows.enumerated() {
@@ -66,7 +58,6 @@ public enum LabelParser {
 
             let label = rowLabel(cells)
             var rowTarget = NutrientSynonyms.target(for: label)
-            // Energy split over two rows: "Energia" alone, then "370 kcal" on the next row.
             if rowTarget == nil, energyWithoutValues, !items.isEmpty { rowTarget = .energy }
             energyWithoutValues = rowTarget == .energy && items.isEmpty
             guard let rowTarget, !items.isEmpty else { continue }
@@ -122,9 +113,6 @@ public enum LabelParser {
             consistencyWarning: (per100 ?? perServing).map(isInconsistent) ?? false)
     }
 
-    // MARK: - Rows
-
-    /// Groups lines whose vertical centres lie within about half a line height of each other.
     private static func groupRows(_ lines: [OCRLine]) -> [[OCRLine]] {
         guard !lines.isEmpty else { return [] }
         let heights = lines.map(\.box.height).sorted()
@@ -149,11 +137,8 @@ public enum LabelParser {
         cells.map(\.label).joined(separator: " ")
     }
 
-    // MARK: - Header
-
     private static let servingWords = ["porzione", "porzioni", "serving", "portion"]
 
-    /// Column markers in one OCR line: "per 100 g", "100 ml", "porzione (30 g)".
     private static func headerColumns(_ cell: Cell) -> [HeaderColumn] {
         let text = foldText(cell.line.text)
         let has100 = cell.numbers.contains {
@@ -169,7 +154,6 @@ public enum LabelParser {
         let box = cell.line.box
 
         if has100 && isServing {
-            // Both markers in one line: the per-100 column is on the left, the serving one on the right.
             return [
                 HeaderColumn(column: .per100, x: box.x + box.width * 0.25, ml: ml, grams: nil),
                 HeaderColumn(column: .serving, x: box.x + box.width * 0.75, ml: false, grams: grams),
@@ -181,8 +165,6 @@ public enum LabelParser {
         return [HeaderColumn(column: .serving, x: cell.x, ml: false, grams: grams)]
     }
 
-    /// Column for a value. Uses the order of values when they share one line or when there is no
-    /// header; otherwise the nearest header column.
     private static func column(
         index: Int, x: Double, orderOnly: Bool, header: [HeaderColumn]
     ) -> Column {
@@ -190,9 +172,6 @@ public enum LabelParser {
         return header.min(by: { abs($0.x - x) < abs($1.x - x) })?.column ?? .per100
     }
 
-    // MARK: - Energy
-
-    /// Units named in the row label, e.g. "Energia kJ/kcal". Unitless numbers take them in order.
     private static func energyUnits(of label: String) -> [String] {
         let hasKJ = containsWord(label, "kj")
         let hasKcal = containsWord(label, "kcal")
@@ -201,7 +180,6 @@ public enum LabelParser {
         return hasKcal ? ["kcal"] : []
     }
 
-    /// Pairs kJ and kcal values into one group per column ("1550 kJ / 370 kcal").
     private static func energyGroups(_ items: [Item], nameUnits: [String]) -> [EnergyGroup] {
         var groups: [EnergyGroup] = []
         var unitless = 0
@@ -228,8 +206,6 @@ public enum LabelParser {
         return groups
     }
 
-    // MARK: - Values
-
     private static func record(
         _ found: inout [Column: [NutrientKey: Double]],
         _ confidence: inout [Column: [NutrientKey: Double]],
@@ -248,15 +224,12 @@ public enum LabelParser {
             sugars: v[.sugars], fiber: v[.fiber], protein: protein, salt: v[.salt])
     }
 
-    /// kcal against 4·carbs + 4·protein + 9·fat + 2·fibre, flagged beyond 15%.
     private static func isInconsistent(_ n: Nutrients) -> Bool {
         guard n.kcal > 0 else { return false }
         let computed = 4 * n.carbs + 4 * n.protein + 9 * n.fat + 2 * (n.fiber ?? 0)
         return abs(n.kcal - computed) / n.kcal > 0.15
     }
 }
-
-// MARK: - Private model
 
 private enum Column: Sendable {
     case per100, serving
@@ -296,7 +269,6 @@ private struct RawNumber {
     let unit: String?
 }
 
-/// One OCR line after scanning: its folded name without numbers, and the numbers in it.
 private struct Cell {
     let line: OCRLine
     let label: String
@@ -321,7 +293,6 @@ private func hasWord(_ chars: [Character], _ i: Int, _ word: String) -> Bool {
     return end == chars.count || !chars[end].isLetter
 }
 
-/// Hand-written scanner for "12,5 g", "<0,5 g", "tracce", "1.550 kJ", "18 %".
 private enum Scanner {
     static let units: Set<String> = ["kj", "kcal", "g", "mg", "mcg", "µg", "ml", "kg", "l"]
     static let traceWords = ["tracce", "trace"]
@@ -396,14 +367,13 @@ private enum Scanner {
             var value: Double
             if hasSeparator && fracPart.count == 3 && intPart != "0"
                 && (unit == "kj" || unit == "kcal") {
-                // Thousands separator: "1.550 kJ" or "1,550 kcal".
                 value = Double(intPart + fracPart) ?? 0
             } else if hasSeparator {
                 value = Double(intPart + "." + fracPart) ?? 0
             } else {
                 value = Double(intPart) ?? 0
             }
-            if bound { value = 0 } // "<0,5 g" is an upper bound, read as 0.
+            if bound { value = 0 }
 
             numbers.append(RawNumber(value: value, unit: unit))
             label.append(" ")

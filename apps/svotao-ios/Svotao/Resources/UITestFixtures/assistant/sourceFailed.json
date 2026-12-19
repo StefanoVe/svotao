@@ -1,0 +1,19 @@
+{
+  "bridge": [
+    {
+      "status": 200,
+      "text": "{\"kind\": \"foods\", \"foods\": [{\"displayName\": \"Dolce Fixture al cocco\", \"query\": \"dolce fixture cocco\", \"altQueries\": [], \"quantity\": 1, \"unit\": \"piece\", \"grams\": 90, \"portionAssumed\": true, \"meal\": \"dinner\", \"day\": {\"kind\": \"today\"}}]}"
+    },
+    {
+      "status": 200,
+      "text": "{\"name\": \"Dolce Fixture al cocco\", \"basis\": \"per100g\", \"per100\": {\"kcal\": 380, \"protein\": 4.5, \"carbs\": 48.0, \"fat\": 18.0}, \"portionGrams\": 90}"
+    }
+  ],
+  "sources": {
+    "library": [],
+    "yazio": {
+      "failed": true
+    },
+    "openFoodFacts": []
+  }
+}

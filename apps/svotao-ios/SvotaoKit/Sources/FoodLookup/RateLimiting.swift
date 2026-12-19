@@ -1,7 +1,5 @@
 import Foundation
 
-/// Client-side token bucket. Holds up to `capacity` tokens and refills continuously so that a full
-/// bucket is restored over `refillPer` (for example 15 tokens over 60 s for 15 requests per minute).
 public actor TokenBucket {
     private let capacity: Double
     private let refillPerSecond: Double
@@ -24,13 +22,11 @@ public actor TokenBucket {
         self.last = now()
     }
 
-    /// True when a token is available now. Does not take it.
     public func hasToken() -> Bool {
         refill()
         return tokens >= 1
     }
 
-    /// Takes one token. Returns `nil` when the request is allowed, otherwise the time until one token is back.
     public func take() -> Duration? {
         refill()
         if tokens >= 1 {
@@ -54,9 +50,7 @@ public actor TokenBucket {
     }
 }
 
-/// Checks the shape and the check digit of a barcode before it is sent (contract: barcode lookup).
 public enum BarcodeValidator {
-    /// True for 8 to 14 ASCII digits. For the GTIN lengths 8, 12, 13 and 14 the mod-10 check digit must be valid.
     public static func isValid(_ code: String) -> Bool {
         let digits = code.unicodeScalars.map { $0.value }
         guard (8...14).contains(digits.count),

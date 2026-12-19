@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// About, privacy statement and Open Food Facts attribution (T049, research R5).
 struct AboutView: View {
     var body: some View {
         Form {

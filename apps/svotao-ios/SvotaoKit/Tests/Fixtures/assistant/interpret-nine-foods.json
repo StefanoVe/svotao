@@ -1,0 +1,14 @@
+{
+  "kind": "foods",
+  "foods": [
+    { "displayName": "Alimento 1", "query": "alimento 1", "altQueries": [], "quantity": 1, "unit": "piece", "grams": 50, "portionAssumed": true, "meal": null, "day": { "kind": "none" } },
+    { "displayName": "Alimento 2", "query": "alimento 2", "altQueries": [], "quantity": 1, "unit": "piece", "grams": 50, "portionAssumed": true, "meal": null, "day": { "kind": "none" } },
+    { "displayName": "Alimento 3", "query": "alimento 3", "altQueries": [], "quantity": 1, "unit": "piece", "grams": 50, "portionAssumed": true, "meal": null, "day": { "kind": "none" } },
+    { "displayName": "Alimento 4", "query": "alimento 4", "altQueries": [], "quantity": 1, "unit": "piece", "grams": 50, "portionAssumed": true, "meal": null, "day": { "kind": "none" } },
+    { "displayName": "Alimento 5", "query": "alimento 5", "altQueries": [], "quantity": 1, "unit": "piece", "grams": 50, "portionAssumed": true, "meal": null, "day": { "kind": "none" } },
+    { "displayName": "Alimento 6", "query": "alimento 6", "altQueries": [], "quantity": 1, "unit": "piece", "grams": 50, "portionAssumed": true, "meal": null, "day": { "kind": "none" } },
+    { "displayName": "Alimento 7", "query": "alimento 7", "altQueries": [], "quantity": 1, "unit": "piece", "grams": 50, "portionAssumed": true, "meal": null, "day": { "kind": "none" } },
+    { "displayName": "Alimento 8", "query": "alimento 8", "altQueries": [], "quantity": 1, "unit": "piece", "grams": 50, "portionAssumed": true, "meal": null, "day": { "kind": "none" } },
+    { "displayName": "Alimento 9", "query": "alimento 9", "altQueries": [], "quantity": 1, "unit": "piece", "grams": 50, "portionAssumed": true, "meal": null, "day": { "kind": "none" } }
+  ]
+}

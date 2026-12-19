@@ -1,0 +1,62 @@
+[
+  {
+    "text": "Menu del giorno",
+    "box": {
+      "x": 0.1,
+      "y": 0.05,
+      "width": 0.5,
+      "height": 0.04
+    },
+    "confidence": 0.96
+  },
+  {
+    "text": "Bruschetta al pomodoro   6,50 €",
+    "box": {
+      "x": 0.1,
+      "y": 0.15,
+      "width": 0.8,
+      "height": 0.04
+    },
+    "confidence": 0.94
+  },
+  {
+    "text": "Spaghetti alla carbonara   12,00 €",
+    "box": {
+      "x": 0.1,
+      "y": 0.25,
+      "width": 0.8,
+      "height": 0.04
+    },
+    "confidence": 0.93
+  },
+  {
+    "text": "Tagliata di manzo   16,00 €",
+    "box": {
+      "x": 0.1,
+      "y": 0.35,
+      "width": 0.8,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "Tiramisù della casa   5,00 €",
+    "box": {
+      "x": 0.1,
+      "y": 0.45,
+      "width": 0.8,
+      "height": 0.04
+    },
+    "confidence": 0.92
+  },
+  {
+    "text": "Coperto   2,00 €",
+    "box": {
+      "x": 0.1,
+      "y": 0.55,
+      "width": 0.6,
+      "height": 0.04
+    },
+    "confidence": 0.94
+  }
+]

@@ -1,11 +1,9 @@
 import AppIntents
 import Foundation
 
-/// Opens the app on the label or barcode scanner (contracts/app-intents.md). The app consumes the
-/// request with `PendingScanStore.consume()` when it becomes active.
 struct OpenScannerIntent: AppIntent {
-    static let title: LocalizedStringResource = "Apri lo scanner"
-    static let description = IntentDescription("Apre Svotao sullo scanner di etichette o codici a barre.")
+    static let title: LocalizedStringResource = "Apri la fotocamera"
+    static let description = IntentDescription("Apre Svotao sulla fotocamera per codici a barre, etichette e piatti.")
     static let openAppWhenRun: Bool = true
 
     @Parameter(title: "Modalità", default: .label)

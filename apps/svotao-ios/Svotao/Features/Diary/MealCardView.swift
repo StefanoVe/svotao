@@ -1,27 +1,12 @@
 import NutritionCore
 import SwiftUI
 
-/// The header row of one meal card (T039; research R8; FR-014–FR-016, FR-019, FR-030, FR-031).
-///
-/// The caller uses it as the first row of the meal's `Section`. When `isExpanded`, the caller shows the
-/// entry rows after it. The header has three separate hit targets, each at least 44 × 44 pt:
-/// 1. the toggle (name, kcal, thumbnail stack, chevron). With entries it expands or collapses. With none
-///    it opens the add sheet (FR-016), so an empty meal has no chevron;
-/// 2. a menu with "Copia da un altro giorno";
-/// 3. the "+" that adds a food to this meal (`diary.addMeal.<slot>`, presents `AddFoodSheet(day:slot:)`).
-/// The same copy action is also in a context menu on the header (FR-019).
-///
-/// The view holds no state. The caller owns `isExpanded` and the sheets, and animates the toggle.
 struct MealCardView: View {
     let summary: MealCardSummary
-    /// The day's eaten kcal across all meal slots; the gauge shows this meal's share of it.
     let dayKcal: Int
     let isExpanded: Bool
-    /// Called on every tap of the toggle, including an empty meal. The caller decides what that does.
     let onToggle: () -> Void
-    /// Presents `AddFoodSheet(day:slot:)` for this meal.
     let onAdd: () -> Void
-    /// Presents `CopyMealView(day:slot:)` for this meal.
     let onCopy: () -> Void
 
     private var slotName: String { summary.slot.localizedName }
@@ -33,8 +18,6 @@ struct MealCardView: View {
     var body: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
-                // H5: at accessibility sizes the toggle takes the full width, and the "+" and the menu sit below it,
-                // each with the full row width, so their titles wrap only between words.
                 VStack(alignment: .leading, spacing: 8) {
                     toggleButton
                     VStack(alignment: .leading, spacing: 4) {
@@ -56,8 +39,6 @@ struct MealCardView: View {
             }
         }
     }
-
-    // MARK: Toggle
 
     private var toggleButton: some View {
         Button(action: onToggle) {
@@ -86,9 +67,6 @@ struct MealCardView: View {
                     }
                 }
             }
-            // The button style would tint the label with the accent colour, and hierarchical styles such as
-            // `.primary` resolve against that tint. So the name and kcal use the concrete colours (H3); only the
-            // menu and the "+" keep the accent.
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
@@ -99,7 +77,6 @@ struct MealCardView: View {
         .accessibilityIdentifier("diary.meal.\(slotID)")
     }
 
-    /// This meal's share of the day's kcal, drawn as a ring around the slot icon.
     private var gauge: some View {
         GaugeRing(
             progress: dayKcal > 0 ? Double(summary.kcal) / Double(dayKcal) : 0,
@@ -140,12 +117,10 @@ struct MealCardView: View {
         }
     }
 
-    /// "{pasto}, {kcal} kcal, {n} alimenti": `n` is the distinct food count, with plural variants.
     private var headerLabel: String {
         String(localized: "\(slotName), \(summary.kcal) kcal, \(summary.distinctFoodCount) alimenti")
     }
 
-    /// "espanso" or "compresso", only when there are entries.
     private var headerValue: String {
         guard hasEntries else { return "" }
         return isExpanded ? String(localized: "espanso") : String(localized: "compresso")
@@ -156,8 +131,6 @@ struct MealCardView: View {
             ? String(localized: "Mostra o nasconde le voci")
             : String(localized: "Aggiunge un alimento a questo pasto")
     }
-
-    // MARK: Menu
 
     private var copyMenu: some View {
         Menu {
@@ -173,8 +146,6 @@ struct MealCardView: View {
         .accessibilityIdentifier("diary.meal.\(slotID).menu")
     }
 
-    // MARK: Quick add
-
     private var addButton: some View {
         Button(action: onAdd) {
             Label(String(localized: "Aggiungi a \(slotName)"), systemImage: "plus")
@@ -189,10 +160,6 @@ struct MealCardView: View {
     }
 }
 
-// MARK: - Previews
-
-/// Preview host: a `List` section with the header, and the entry rows when expanded. The real
-/// entry rows are `EntryRow`; plain text stands in for them here.
 private struct MealCardPreviewList: View {
     let items: [MealItemInput]
     @State private var isExpanded: Bool
@@ -227,7 +194,6 @@ private struct MealCardPreviewList: View {
     }
 }
 
-/// Preview-only entries: `entries` rows spread over `foods` distinct foods, with stable identities.
 private func previewItems(entries: Int, foods: Int) -> [MealItemInput] {
     let names = ["Yogurt greco", "Riso basmati", "Pollo", "Mela", "Pane integrale", "Uova", "Salmone", "Avocado"]
     return (0..<entries).map { index in

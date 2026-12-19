@@ -40,7 +40,6 @@ private func items(count: Int, kcal: Double = 100) -> [MealItemInput] {
     #expect(card.overflowCount == 0)
 }
 
-/// 30 entries: 3 thumbnails, "+27", and the kcal is the sum of all entries.
 @Test func thirtyEntriesCapThumbnailsAndCountAll() {
     let card = MealCardSummary.make(slot: .snack, items: items(count: 30, kcal: 10.2))
     #expect(card.entryCount == 30)
@@ -50,13 +49,11 @@ private func items(count: Int, kcal: Double = 100) -> [MealItemInput] {
     #expect(card.kcal == 306)
 }
 
-/// The kcal is summed first and rounded once: 0.6 + 0.6 = 1.2, which is 1, not 2.
 @Test func kcalIsRoundedOnceAfterSumming() {
     let card = MealCardSummary.make(slot: .snack, items: [item(kcal: 0.6), item(kcal: 0.6)])
     #expect(card.kcal == 1)
 }
 
-/// Entries of the same food count once for the distinct count and the thumbnails.
 @Test func duplicatesOfOneFoodCountOnce() {
     let food = UUID()
     let card = MealCardSummary.make(slot: .lunch, items: [
@@ -69,7 +66,6 @@ private func items(count: Int, kcal: Double = 100) -> [MealItemInput] {
     #expect(card.kcal == 300)
 }
 
-/// Thumbnails follow `loggedAt` order even when the input is out of order.
 @Test func thumbnailsFollowLoggedAtOrder() {
     let early = UUID(), middle = UUID(), late = UUID()
     let card = MealCardSummary.make(slot: .lunch, items: [
@@ -80,7 +76,6 @@ private func items(count: Int, kcal: Double = 100) -> [MealItemInput] {
     #expect(card.thumbnails.map(\.identity) == [early, middle, late])
 }
 
-/// Distinct items are taken in first-logged order, so the repeated A does not take a slot.
 @Test func thumbnailsSkipRepeatedFoods() {
     let a = UUID(), b = UUID(), c = UUID(), d = UUID()
     let card = MealCardSummary.make(slot: .dinner, items: [
@@ -96,14 +91,12 @@ private func items(count: Int, kcal: Double = 100) -> [MealItemInput] {
     #expect(card.entryCount == 5)
 }
 
-/// Five distinct foods give "+2"; three give nothing.
 @Test func overflowIsDistinctMinusThree() {
     #expect(MealCardSummary.make(slot: .lunch, items: items(count: 5)).overflowCount == 2)
     #expect(MealCardSummary.make(slot: .lunch, items: items(count: 3)).overflowCount == 0)
     #expect(MealCardSummary.make(slot: .lunch, items: items(count: 1)).overflowCount == 0)
 }
 
-/// A thumbnail carries the food identity and a monogram from the food name.
 @Test func thumbnailCarriesIdentityAndMonogram() {
     let id = UUID()
     let card = MealCardSummary.make(slot: .lunch, items: [item(id, name: "Yogurt", minute: 1)])
@@ -111,7 +104,6 @@ private func items(count: Int, kcal: Double = 100) -> [MealItemInput] {
     #expect(card.thumbnails.first?.monogram.initial == "Y")
 }
 
-/// The category key is carried into each thumbnail, and is nil when the food has none.
 @Test func thumbnailCarriesCategoryKey() {
     let apple = UUID(), unknown = UUID()
     let card = MealCardSummary.make(slot: .lunch, items: [
@@ -121,7 +113,6 @@ private func items(count: Int, kcal: Double = 100) -> [MealItemInput] {
     #expect(card.thumbnails.map(\.categoryKey) == ["food-apple", nil])
 }
 
-/// The category key survives the distinct-food filter and the 3-thumbnail cap.
 @Test func categoryKeyFollowsFirstLoggedDistinctFood() {
     let a = UUID(), b = UUID(), c = UUID(), d = UUID()
     let card = MealCardSummary.make(slot: .dinner, items: [

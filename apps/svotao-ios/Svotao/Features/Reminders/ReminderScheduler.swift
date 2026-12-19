@@ -4,23 +4,16 @@ import NutritionCore
 import SwiftData
 import UserNotifications
 
-/// Local reminders for meals, water and weigh-ins (FR-017, data-model.md `ReminderSettings`).
-///
-/// The scheduler rebuilds the whole set of pending reminders for the next 7 days from the diary.
-/// Meal reminders use the usual logging time of each slot (`ReminderModel`) and are skipped when
-/// the slot is already logged today. Nothing is scheduled without notification permission.
 @MainActor
 final class ReminderScheduler {
     static let mealPrefix = "meal-"
     static let waterPrefix = "water-"
     static let weighInIdentifier = "weigh-in"
-    /// Fixed water reminder times, in minutes since local midnight (11:00, 16:00, 20:30).
     static let waterMinutes = [11 * 60, 16 * 60, 20 * 60 + 30]
     static let planDays = 7
     static let historyDays = 28
     static let defaultWaterTargetMl = 2000
 
-    /// The water tracker setting (App Group defaults, defaults to on). Off means no water reminders.
     private var waterTrackerEnabled: Bool {
         UserDefaults(suiteName: PersistenceController.appGroupIdentifier)?
             .object(forKey: AppDependencies.waterTrackerEnabledKey) as? Bool ?? true
@@ -34,7 +27,6 @@ final class ReminderScheduler {
         self.calendar = calendar
     }
 
-    /// The singleton settings row, created on first use (data-model.md `ReminderSettings`).
     static func settings(in context: ModelContext) throws -> ReminderSettings {
         if let existing = try context.fetch(FetchDescriptor<ReminderSettings>()).first {
             return existing
@@ -49,13 +41,10 @@ final class ReminderScheduler {
         await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
-    /// Asks for alert and sound permission. Returns `true` when granted.
     static func requestPermission() async -> Bool {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
     }
 
-    /// Removes today's pending meal reminder for `slot`, because that meal has just been logged.
-    /// Uses the same identifiers as the planner, so no diary access is needed.
     static func cancelToday(slot: MealSlot, now: Date = .now, calendar: Calendar = .current) {
         let zeroMinutes = Dictionary(uniqueKeysWithValues: MealSlot.allCases.map { ($0, 0) })
         let identifiers = ReminderModel.plan(
@@ -69,7 +58,6 @@ final class ReminderScheduler {
         center.removeDeliveredNotifications(withIdentifiers: identifiers)
     }
 
-    /// Replaces every pending Svotao reminder with a fresh plan for the next 7 days.
     func reschedule(now: Date = .now) async {
         let status = await Self.authorizationStatus()
         guard [.authorized, .provisional, .ephemeral].contains(status) else { return }
@@ -98,8 +86,6 @@ final class ReminderScheduler {
             try? await center.add(request)
         }
     }
-
-    // MARK: - Meals
 
     private func mealRequests(now: Date, settings: ReminderSettings) -> [UNNotificationRequest] {
         let today = calendar.startOfDay(for: now)
@@ -147,9 +133,6 @@ final class ReminderScheduler {
         }
     }
 
-    // MARK: - Water
-
-    /// Water reminders for the next 7 days. Today's are skipped once the water target is reached.
     private func waterRequests(now: Date, settings: ReminderSettings) -> [UNNotificationRequest] {
         let today = calendar.startOfDay(for: now)
         let targetMl = (try? TargetRepository(context: context).current(on: now)?.waterMl)
@@ -180,11 +163,7 @@ final class ReminderScheduler {
         return requests
     }
 
-    // MARK: - Weigh-in
-
-    /// Weekly weigh-in reminder. `weekday` uses ReminderSettings numbering: 1 = Monday … 7 = Sunday.
     private func weighInRequest(weekday: Int, minute: Int) -> UNNotificationRequest {
-        // Calendar numbering: 1 = Sunday … 7 = Saturday.
         let calendarWeekday = weekday == 7 ? 1 : weekday + 1
         var components = DateComponents()
         components.weekday = calendarWeekday
@@ -199,14 +178,11 @@ final class ReminderScheduler {
             trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: true))
     }
 
-    // MARK: - Quiet hours
-
     private func minuteOfDay(_ date: Date) -> Int {
         let parts = calendar.dateComponents([.hour, .minute], from: date)
         return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
     }
 
-    /// Whether `minute` falls inside the quiet hours. The window may cross midnight (22:00–07:00).
     private func isQuiet(minute: Int, settings: ReminderSettings) -> Bool {
         let start = settings.quietStartMinute
         let end = settings.quietEndMinute

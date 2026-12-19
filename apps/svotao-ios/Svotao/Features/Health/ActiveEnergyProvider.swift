@@ -2,8 +2,6 @@ import HealthKit
 import SwiftData
 import SwiftUI
 
-/// Active energy burned on a day, read from Health (FR-033). It is returned only when
-/// `Profile.useActiveEnergy` is on, so it stays off by default.
 @MainActor
 final class ActiveEnergyProvider {
     private let context: ModelContext
@@ -14,8 +12,6 @@ final class ActiveEnergyProvider {
         self.health = health
     }
 
-    /// Cumulative active kcal for the local calendar day. Returns 0 when the setting is off, when
-    /// Health is not enabled, or when the read fails or is denied (FR-035).
     func activeKcal(on day: Date) async -> Double {
         guard let profile = try? TargetRepository(context: context).profile(),
               profile.useActiveEnergy, profile.healthKitEnabled, health.isAvailable
@@ -36,11 +32,6 @@ final class ActiveEnergyProvider {
     }
 }
 
-/// Loads the active energy of `day` and passes it to `content`, for `DayHeaderView(activeEnergyKcal:)`.
-/// Reloads when the day changes. Shows the budget without active energy until the value arrives.
-///
-/// Usage in DiaryDayView:
-/// `ActiveEnergyLoader(day: day) { kcal in DayHeaderView(day: day, eaten: ..., target: target, activeEnergyKcal: kcal) }`
 struct ActiveEnergyLoader<Content: View>: View {
     let day: Date
     @ViewBuilder let content: (Double) -> Content

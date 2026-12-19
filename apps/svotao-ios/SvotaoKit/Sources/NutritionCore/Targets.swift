@@ -1,11 +1,9 @@
 import Foundation
 
-/// Biological sex used by Mifflin-St Jeor (data-model.md `Profile.sex`).
 public enum Sex: String, Codable, Sendable, CaseIterable {
     case female, male
 }
 
-/// Physical activity level; `factor` multiplies BMR to give TDEE (data-model.md `Profile.activityLevel`).
 public enum ActivityLevel: String, Codable, Sendable, CaseIterable {
     case sedentary, light, moderate, active, veryActive
 
@@ -20,21 +18,17 @@ public enum ActivityLevel: String, Codable, Sendable, CaseIterable {
     }
 }
 
-/// Weight goal (data-model.md `Profile.goal`).
 public enum Goal: String, Codable, Sendable, CaseIterable {
     case lose, maintain, gain
 }
 
-/// Profile inputs needed to compute daily targets (data-model.md `Profile`, `TargetSet`).
 public struct TargetInput: Sendable, Equatable {
     public var sex: Sex
     public var birthDate: Date
     public var heightCm: Double
-    /// Latest body weight (data-model.md: the current weight is the latest `WeightLog.kg`).
     public var weightKg: Double
     public var activityLevel: ActivityLevel
     public var goal: Goal
-    /// 0 when `goal` is `maintain`; 0.1–1.0 kg/week otherwise.
     public var weeklyRateKg: Double
 
     public init(
@@ -51,9 +45,7 @@ public struct TargetInput: Sendable, Equatable {
     }
 }
 
-/// Daily targets computed from a `TargetInput` (data-model.md `TargetSet`).
 public struct ComputedTargets: Sendable, Equatable {
-    /// Daily energy target, floored at 1200 kcal (`flooredAt1200` tells when the floor applied).
     public var kcal: Int
     public var proteinG: Int
     public var carbsG: Int
@@ -76,22 +68,15 @@ public struct ComputedTargets: Sendable, Equatable {
     }
 }
 
-/// Mifflin-St Jeor BMR, TDEE and macro targets (data-model.md `TargetSet`, research.md R9).
 public enum TargetCalculator {
-    /// Lower limit for the daily energy target unless the user confirms otherwise.
     public static let minimumKcal = 1200
-    /// Energy per kg of body fat used to turn a weekly rate into a daily delta.
     public static let kcalPerKgFat = 7700.0
-    /// Fraction of kcal from fat.
     public static let fatShare = 0.30
 
-    /// Age in whole years on `now`, using `calendar`.
     public static func age(birthDate: Date, now: Date, calendar: Calendar = .current) -> Int {
         calendar.dateComponents([.year], from: birthDate, to: now).year ?? 0
     }
 
-    /// Basal metabolic rate in kcal/day (Mifflin-St Jeor).
-    /// male: 10·w + 6.25·h − 5·age + 5; female: the same with −161.
     public static func bmr(
         sex: Sex, weightKg: Double, heightCm: Double, birthDate: Date, now: Date,
         calendar: Calendar = .current
@@ -104,13 +89,6 @@ public enum TargetCalculator {
         }
     }
 
-    /// Computes the daily targets.
-    ///
-    /// - TDEE = BMR × activity factor.
-    /// - Delta = `weeklyRateKg` × 7700 / 7 kcal/day, subtracted for `lose` and added for `gain`.
-    /// - kcal is rounded and floored at 1200 (`flooredAt1200`).
-    /// - Protein is 1.6 g/kg for `lose`, otherwise 1.2 g/kg.
-    /// - Fat is 30% of kcal (÷ 9 kcal/g), and carbs are the remaining kcal (÷ 4), never negative.
     public static func compute(
         _ input: TargetInput, now: Date, calendar: Calendar = .current
     ) -> ComputedTargets {
@@ -142,8 +120,6 @@ public enum TargetCalculator {
             bmr: bmr, tdee: tdee, flooredAt1200: flooredAt1200)
     }
 
-    /// `true` when the energy from macros (4·protein + 4·carbs + 9·fat) is within ±5% of `kcal`
-    /// (data-model.md `TargetSet`). With `kcal` ≤ 0, it is consistent only if the macros are zero.
     public static func macrosAreConsistent(kcal: Int, proteinG: Int, carbsG: Int, fatG: Int) -> Bool {
         let macroKcal = Double(4 * proteinG + 4 * carbsG + 9 * fatG)
         guard kcal > 0 else { return macroKcal == 0 }

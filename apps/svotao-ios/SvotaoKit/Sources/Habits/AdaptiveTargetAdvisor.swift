@@ -1,6 +1,5 @@
 import Foundation
 
-/// One weight measurement as seen by the target advisor.
 public struct WeightPoint: Sendable, Equatable {
     public var date: Date
     public var kg: Double
@@ -11,7 +10,6 @@ public struct WeightPoint: Sendable, Equatable {
     }
 }
 
-/// A suggested change of the kcal target, applied only after the user accepts (FR-018).
 public struct TargetProposal: Sendable, Equatable {
     public var currentKcal: Int
     public var proposedKcal: Int
@@ -38,8 +36,6 @@ public enum AdaptiveTargetAdvisor {
     public static let maxAdjustmentKcal = 300.0
     public static let kcalFloor = 1200
 
-    /// Proposes a new kcal target when the 21-day weight trend departs from the goal rate.
-    /// Returns `nil` when there is not enough data, the trend is on track, or nothing would change.
     public static func proposal(
         points: [WeightPoint], currentKcal: Int, goalRateKgPerWeek: Double,
         now: Date, calendar: Calendar
@@ -75,7 +71,6 @@ public enum AdaptiveTargetAdvisor {
             observedRateKgPerWeek: observedRate, goalRateKgPerWeek: goalRateKgPerWeek)
     }
 
-    /// Ordinary least squares slope of `ys` against `xs`, or `nil` if `xs` has no spread.
     static func leastSquaresSlope(xs: [Double], ys: [Double]) -> Double? {
         let count = Double(xs.count)
         guard count > 0 else { return nil }

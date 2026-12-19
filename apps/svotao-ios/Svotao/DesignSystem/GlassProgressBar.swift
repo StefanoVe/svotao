@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// A horizontal progress bar: a faint capsule track and a colored capsule fill with a Liquid Glass layer on top,
-/// like the gauge rings. `value` is the filled fraction, clamped to 0...1. It reads as a percentage to VoiceOver
-/// unless the owner combines or hides it.
 struct GlassProgressBar: View {
     let value: Double
     var color: Color = .accentColor

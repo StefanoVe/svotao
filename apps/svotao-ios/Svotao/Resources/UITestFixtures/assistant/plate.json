@@ -1,0 +1,27 @@
+{
+  "bridge": [
+    {
+      "status": 200,
+      "text": "{\"kind\": \"foods\", \"photoKind\": \"food\", \"barcode\": null, \"foods\": [{\"displayName\": \"Piatto fixture di pasta\", \"query\": \"pasta fixture pomodoro\", \"altQueries\": [], \"quantity\": 1, \"unit\": \"serving\", \"grams\": 320, \"portionAssumed\": true, \"meal\": \"dinner\", \"day\": {\"kind\": \"today\"}, \"description\": \"Piatto fondo di pasta al pomodoro, porzione abbondante.\"}]}"
+    },
+    {
+      "status": 200,
+      "text": "{\"choices\": [{\"foodIndex\": 0, \"candidateId\": \"library:6F1B3C4D-0A1E-4B2C-8D3E-9F0A1B2C3D03\", \"alternativeIds\": []}]}"
+    }
+  ],
+  "sources": {
+    "library": [
+      {
+        "name": "Pasta al pomodoro Fixture",
+        "brand": null,
+        "productId": "6F1B3C4D-0A1E-4B2C-8D3E-9F0A1B2C3D03",
+        "kcal": 130,
+        "protein": 4.5,
+        "carbs": 25.0,
+        "fat": 1.2
+      }
+    ],
+    "yazio": [],
+    "openFoodFacts": []
+  }
+}

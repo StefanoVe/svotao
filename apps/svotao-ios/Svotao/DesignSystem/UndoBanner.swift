@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// A bottom banner offering to undo the last delete (R6). It stays for at least 5 seconds,
-/// then hides itself. Tapping the title undoes and hides it.
 struct UndoBanner: View {
     private let title: LocalizedStringKey
     @Binding private var isPresented: Bool
@@ -42,7 +40,6 @@ struct UndoBanner: View {
 }
 
 extension View {
-    /// Shows an `UndoBanner` in the bottom safe area while `isPresented` is true.
     func undoBanner(isPresented: Binding<Bool>, onUndo: @escaping () -> Void) -> some View {
         modifier(UndoBannerModifier(isPresented: isPresented, onUndo: onUndo))
     }

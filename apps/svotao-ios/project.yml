@@ -11,11 +11,9 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     TARGETED_DEVICE_FAMILY: "1"
     BUNDLE_PREFIX: com.svotao
-    DEVELOPMENT_TEAM: ""            # set your Apple team id to run on device
-    MARKETING_VERSION: "0.1.10"
+    DEVELOPMENT_TEAM: ""
+    MARKETING_VERSION: "0.2.0"
     CURRENT_PROJECT_VERSION: "2"
-    # Provisional, non-personal contact for the Open Food Facts User-Agent (research R5).
-    # T089 confirms the final value. Never put user data here.
     OFF_CONTACT: "https://github.com/StefanoVe/svotao"
   configs:
     Debug:
@@ -31,7 +29,25 @@ targets:
     platform: iOS
     sources:
       - path: Svotao
+        excludes:
+          - Resources/UITestFixtures/**
+          - Resources/plate-sample.jpg
     resources: []
+    postBuildScripts:
+      - name: UI test fixtures (Debug only)
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "$CONFIGURATION" = "Debug" ]; then
+            echo "Copying UI test fixtures into the Debug bundle"
+            BUNDLE_RESOURCES="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+            if [ -d "$SRCROOT/Svotao/Resources/UITestFixtures" ]; then
+              mkdir -p "$BUNDLE_RESOURCES/UITestFixtures"
+              cp -R "$SRCROOT/Svotao/Resources/UITestFixtures/." "$BUNDLE_RESOURCES/UITestFixtures/"
+            fi
+            if [ -f "$SRCROOT/Svotao/Resources/plate-sample.jpg" ]; then
+              cp "$SRCROOT/Svotao/Resources/plate-sample.jpg" "$BUNDLE_RESOURCES/"
+            fi
+          fi
     dependencies:
       - package: SvotaoKit
         product: NutritionCore
@@ -43,6 +59,8 @@ targets:
         product: Habits
       - package: SvotaoKit
         product: Portability
+      - package: SvotaoKit
+        product: MealAssistant
       - target: SvotaoWidgets
     settings:
       base:
@@ -61,7 +79,7 @@ targets:
       - path: Svotao/App/PersistenceController.swift
       - path: Svotao/Intents
         excludes:
-          - SvotaoShortcuts.swift   # AppShortcutsProvider belongs to the app only
+          - SvotaoShortcuts.swift
     dependencies:
       - package: SvotaoKit
         product: NutritionCore

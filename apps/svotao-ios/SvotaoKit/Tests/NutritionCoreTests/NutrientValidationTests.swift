@@ -1,7 +1,6 @@
 import Testing
 @testable import NutritionCore
 
-/// A coherent food: computed 4·13 + 4·66 + 9·7 + 2·10 = 52 + 264 + 63 + 20 = 399, stated as 400.
 private let coherent = Nutrients(
     kcal: 400, fat: 7, saturatedFat: 1.5, carbs: 66, sugars: 1, fiber: 10, protein: 13, salt: 0.01)
 
@@ -72,12 +71,10 @@ private let coherent = Nutrients(
 }
 
 @Test func energyWarningAboveFifteenPercent() {
-    // computed 399, stated 460 → |460 − 399| / 460 ≈ 13.3%: no warning.
     var inside = coherent
     inside.kcal = 460
     #expect(NutrientValidation.validate(inside, basis: .per100g).consistencyWarning == false)
 
-    // stated 480 → |480 − 399| / 480 ≈ 16.9%: warning.
     var outside = coherent
     outside.kcal = 480
     let result = NutrientValidation.validate(outside, basis: .per100g)
@@ -86,35 +83,32 @@ private let coherent = Nutrients(
 }
 
 @Test func energyWarningBelowFifteenPercent() {
-    // stated 340 → |340 − 399| / 340 ≈ 17.4%: warning.
     var low = coherent
     low.kcal = 340
     #expect(NutrientValidation.validate(low, basis: .per100g).consistencyWarning == true)
 
-    // stated 350 → |350 − 399| / 350 = 14.0%: no warning.
     var inside = coherent
     inside.kcal = 350
     #expect(NutrientValidation.validate(inside, basis: .per100g).consistencyWarning == false)
 }
 
 @Test func missingFiberCountsAsZeroInEnergyCheck() {
-    // 4·10 + 4·5 + 9·2 = 78 with no fiber; stated 80 → fine.
     let n = Nutrients(kcal: 80, fat: 2, carbs: 10, protein: 5)
     #expect(NutrientValidation.validate(n, basis: .per100g).consistencyWarning == false)
 }
 
 @Test func zeroKcalWarnsOnlyWhenComputedAboveFive() {
-    let quiet = Nutrients(kcal: 0, fat: 0, carbs: 1, protein: 0)   // computed 4
+    let quiet = Nutrients(kcal: 0, fat: 0, carbs: 1, protein: 0)
     #expect(NutrientValidation.validate(quiet, basis: .per100ml).consistencyWarning == false)
 
-    let loud = Nutrients(kcal: 0, fat: 0, carbs: 2, protein: 0)    // computed 8
+    let loud = Nutrients(kcal: 0, fat: 0, carbs: 2, protein: 0)
     #expect(NutrientValidation.validate(loud, basis: .per100ml).consistencyWarning == true)
 }
 
 @Test func energyMismatchComparesKcalWithKj() {
     #expect(NutrientValidation.energyMismatch(kcal: 100, kj: 418.4) == false)
-    #expect(NutrientValidation.energyMismatch(kcal: 100, kj: 500) == true)   // 119.5 kcal, 19.5% off
-    #expect(NutrientValidation.energyMismatch(kcal: 100, kj: 470) == false)  // 112.3 kcal, 12.3% off
+    #expect(NutrientValidation.energyMismatch(kcal: 100, kj: 500) == true)
+    #expect(NutrientValidation.energyMismatch(kcal: 100, kj: 470) == false)
 }
 
 @Test func energyMismatchNeedsBothValues() {

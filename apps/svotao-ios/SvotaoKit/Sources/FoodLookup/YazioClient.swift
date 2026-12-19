@@ -1,15 +1,10 @@
 import Foundation
 import NutritionCore
 
-/// The YAZIO catalogue as the search engine and the barcode lookup see it.
 public protocol YazioLookup: Sendable {
-    /// Text search. One page only: the API has no paging.
     func search(text: String) async throws(LookupError) -> [SearchCandidate]
-    /// Full product, with eans, servings and all nutrients.
     func product(id: String) async throws(LookupError) -> RemoteProduct
-    /// Barcode: search by EAN, then confirm through the detail's `eans` (at most 3 detail calls).
     func product(barcode: String) async throws(LookupError) -> RemoteProduct?
-    /// False when the client's own request budget is empty.
     func hasSearchBudget() async -> Bool
 }
 
@@ -17,10 +12,8 @@ extension YazioLookup {
     public func hasSearchBudget() async -> Bool { true }
 }
 
-/// YAZIO client (unofficial API `yzapi.yazio.com/v22`). No token, no cookies, no YAZIO headers.
 public final class YazioClient: YazioLookup {
     static let base = URL(string: "https://yzapi.yazio.com/v22")!
-    /// Fixed value. YAZIO requires `sex`, but the profile value is never sent (FR-010).
     static let sex = "male"
     static let fallbackCountry = "IT"
     static let fallbackLocale = "it_IT"
@@ -58,7 +51,6 @@ public final class YazioClient: YazioLookup {
     public func product(barcode: String) async throws(LookupError) -> RemoteProduct? {
         guard BarcodeValidator.isValid(barcode) else { throw .invalidBarcode }
         let hits = try await search(text: barcode)
-        // Score order; ties keep the order the API returned them in.
         let ranked = hits.enumerated()
             .sorted { lhs, rhs in
                 lhs.element.rankScore != rhs.element.rankScore
@@ -78,9 +70,6 @@ public final class YazioClient: YazioLookup {
 
     public func hasSearchBudget() async -> Bool { await bucket.hasToken() }
 
-    // MARK: - Requests
-
-    /// The detail, or nil when YAZIO reports it as not found (404) or deleted.
     private func detail(id: String) async throws(LookupError) -> YazioProductDetail? {
         let response = try await get(detailURL(id: id))
         if response.status == 404 { return nil }
@@ -126,21 +115,17 @@ public final class YazioClient: YazioLookup {
         return request
     }
 
-    // MARK: - Transport and errors
-
     private struct Response {
         let status: Int
         let data: Data
         let retryAfter: Duration
     }
 
-    /// Takes one token from the client bucket, then sends the request.
     private func get(_ url: URL) async throws(LookupError) -> Response {
         if let retryAfter = await bucket.take() { throw .rateLimited(retryAfter: retryAfter) }
         return try await send(request(for: url))
     }
 
-    /// The body of a 2xx response. Other statuses map to the contract's error table.
     private func body(_ response: Response) throws(LookupError) -> Data {
         switch response.status {
         case 200..<300: response.data

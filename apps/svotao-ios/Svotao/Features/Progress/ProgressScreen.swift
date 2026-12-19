@@ -3,7 +3,6 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// Progress tab (T036, US2-3): weight trend with BMI, daily kcal against the target, and the average intake.
 struct ProgressScreen: View {
     @Query(sort: \WeightLog.measuredAt) private var weights: [WeightLog]
     @Query private var profiles: [Profile]
@@ -17,24 +16,20 @@ struct ProgressScreen: View {
 
     private static let periods = [7, 30, 90]
 
-    /// Accessibility text sizes get a taller chart, fewer x-axis labels and the target as a text line.
     private var isAccessibilitySize: Bool { dynamicTypeSize >= .accessibility1 }
 
-    /// Weights inside the chosen weight period (all of them for `.all`), oldest first.
     private var filteredWeights: [WeightLog] {
         guard let days = weightPeriod.days else { return weights }
         let cutoff = Day.adding(-days, to: Day.today())
         return weights.filter { $0.measuredAt >= cutoff }
     }
 
-    /// Weight nearest to the selected date, or the latest one when nothing is selected.
     private var activeWeight: WeightLog? {
         let list = filteredWeights
         guard let selected = selectedWeightDate else { return list.last }
         return list.min { abs($0.measuredAt.timeIntervalSince(selected)) < abs($1.measuredAt.timeIntervalSince(selected)) }
     }
 
-    /// Change over the chosen period, shown only with at least two weights.
     private var weightChangeText: String? {
         guard filteredWeights.count >= 2, let first = filteredWeights.first, let last = filteredWeights.last else {
             return nil
@@ -44,19 +39,16 @@ struct ProgressScreen: View {
         return "\(sign)\(abs(delta).formatted(.number.precision(.fractionLength(1)))) kg"
     }
 
-    /// BMI from the latest weight and the profile height; nil without a profile or a weight.
     private var bmiValue: Double? {
         guard let profile = profiles.first, let latest = weights.last, profile.heightCm > 0 else { return nil }
         let meters = profile.heightCm / 100
         return latest.kg / (meters * meters)
     }
 
-    /// Target in force on the last day of the period.
     private var currentTarget: Int? {
         points.last(where: { $0.targetKcal != nil })?.targetKcal
     }
 
-    /// One calendar day of the selected period.
     private struct DayPoint: Identifiable {
         let day: Date
         let eatenKcal: Double
@@ -65,7 +57,6 @@ struct ProgressScreen: View {
         var id: Date { day }
     }
 
-    /// The period ends today and runs back `periodDays` days, oldest first.
     private var points: [DayPoint] {
         let today = Day.today()
         return (0..<periodDays).reversed().map { offset in
@@ -80,12 +71,10 @@ struct ProgressScreen: View {
         }
     }
 
-    /// Target in force on `day`: the latest TargetSet with `effectiveFrom <= day`.
     private func targetKcal(on day: Date) -> Int? {
         targets.last { $0.effectiveFrom <= day }?.kcal
     }
 
-    /// Average over the days that have entries, so unlogged days do not pull it down.
     private var average: (kcal: Double, days: Int)? {
         let logged = points.filter(\.hasEntries)
         guard !logged.isEmpty else { return nil }
@@ -93,7 +82,6 @@ struct ProgressScreen: View {
         return (total / Double(logged.count), logged.count)
     }
 
-    /// Short text for VoiceOver: first and last weight of the trend.
     private var weightSummary: String {
         guard let first = filteredWeights.first, let last = filteredWeights.last else {
             return String(localized: "Nessuna misura di peso.")
@@ -101,7 +89,6 @@ struct ProgressScreen: View {
         return String(localized: "Da \(String(format: "%.1f", first.kg)) kg a \(String(format: "%.1f", last.kg)) kg in \(filteredWeights.count) misure.")
     }
 
-    /// Short text for VoiceOver: the average kcal over the logged days and the target.
     private var kcalSummary: String {
         let target = points.last(where: { $0.targetKcal != nil })?.targetKcal
         guard let average else {
@@ -140,9 +127,6 @@ struct ProgressScreen: View {
         }
     }
 
-    // MARK: - Cards
-
-    /// Rounded grouped card that wraps its content.
     private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             content()
@@ -153,8 +137,6 @@ struct ProgressScreen: View {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(Color(.secondarySystemGroupedBackground)))
     }
-
-    // MARK: - Weight
 
     private var weightCard: some View {
         card {
@@ -306,7 +288,6 @@ struct ProgressScreen: View {
             summary: weightSummary))
     }
 
-    /// Small white point with an accent border.
     private var weightDot: some View {
         Circle()
             .strokeBorder(Color.accentColor, lineWidth: 2)
@@ -322,8 +303,6 @@ struct ProgressScreen: View {
             .padding(.vertical, 4)
             .background(Capsule().fill(Color.accentColor))
     }
-
-    // MARK: - BMI
 
     private func bmiCard(_ bmi: Double) -> some View {
         let category = BMICategory(bmi: bmi)
@@ -366,7 +345,6 @@ struct ProgressScreen: View {
         }
     }
 
-    /// Gradient scale from BMI 15 to 40 with a marker at the clamped value.
     private func bmiBar(_ bmi: Double) -> some View {
         let fraction = CGFloat((min(max(bmi, 15), 40) - 15) / 25)
         return GeometryReader { proxy in
@@ -420,8 +398,6 @@ struct ProgressScreen: View {
                 .foregroundStyle(.secondary)
         }
     }
-
-    // MARK: - Kcal
 
     private var kcalCard: some View {
         card {
@@ -503,7 +479,6 @@ struct ProgressScreen: View {
     }
 }
 
-/// Weight period chosen from the capsule menu in the weight card.
 private enum WeightPeriod: String, CaseIterable, Identifiable {
     case week, month, quarter, all
 
@@ -518,7 +493,6 @@ private enum WeightPeriod: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Length of the period in days; nil for all measurements.
     var days: Int? {
         switch self {
         case .week: return 7
@@ -529,7 +503,6 @@ private enum WeightPeriod: String, CaseIterable, Identifiable {
     }
 }
 
-/// WHO BMI categories with their colour.
 private enum BMICategory: CaseIterable, Identifiable {
     case under, normal, over, obese
 
@@ -563,7 +536,6 @@ private enum BMICategory: CaseIterable, Identifiable {
     }
 }
 
-/// VoiceOver description of the weight trend (A-01).
 struct WeightChartAccessibility: AXChartDescriptorRepresentable {
     let labels: [String]
     let kg: [Double]
@@ -594,7 +566,6 @@ struct WeightChartAccessibility: AXChartDescriptorRepresentable {
     }
 }
 
-/// VoiceOver description of the daily kcal chart against the target (A-01).
 struct KcalChartAccessibility: AXChartDescriptorRepresentable {
     let labels: [String]
     let eatenKcal: [Double]

@@ -2,8 +2,6 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// Calories eaten/remaining and macro progress for the day (FR-004).
-/// Active energy is added by the Health feature only when `Profile.useActiveEnergy` is on (FR-033).
 struct DayHeaderView: View {
     let day: Date
     let eaten: Nutrients
@@ -61,7 +59,6 @@ struct MacroBar: View {
     }
 }
 
-/// Water logging for the day (FR-005, T034).
 struct WaterCard: View {
     let day: Date
     let targetMl: Int
@@ -102,9 +99,9 @@ struct WaterCard: View {
     }
 }
 
-/// Edits an entry: quantity, unit, slot, day, or deletes it (FR-003, T033).
 struct EntryEditView: View {
     @Bindable var entry: DiaryEntry
+    var onReplaceFood: (() -> Void)? = nil
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @State private var quantity: Double = 0
@@ -118,6 +115,9 @@ struct EntryEditView: View {
         NavigationStack {
             Form {
                 Section(entry.displayName) {
+                    if entry.nutritionEstimated {
+                        EstimateBadge()
+                    }
                     QuantityField(quantity: $quantity, unit: $unit, servingLabel: $servingLabel,
                                   servings: entry.food?.servings ?? [], basis: entry.food?.basis ?? .per100g,
                                   isRecipe: entry.recipe != nil)
@@ -132,8 +132,25 @@ struct EntryEditView: View {
                 {
                     Section("Valori") { NutrientSummary(nutrients: preview) }
                 }
+                if entry.food != nil {
+                    Section {
+                        NavigationLink {
+                            EntryValuesEditView(entry: entry)
+                        } label: {
+                            Label(SvotaoAction.editValues)
+                                .labelStyle(AdaptiveLabelStyle())
+                        }
+                        .accessibilityIdentifier("entryEdit.editValues")
+                        Button {
+                            onReplaceFood?()
+                        } label: {
+                            Label("Sostituisci alimento", systemImage: "arrow.left.arrow.right")
+                                .labelStyle(AdaptiveLabelStyle())
+                        }
+                        .accessibilityIdentifier("entryEdit.replaceFood")
+                    }
+                }
                 Section {
-                    // Copies the original entry to the day and meal chosen above (T033).
                     Button("Copia nel giorno e pasto scelti") {
                         do {
                             try DiaryRepository(context: context).copy([entry], to: day, slot: slot)
@@ -175,7 +192,49 @@ struct EntryEditView: View {
     }
 }
 
-/// Quantity input with unit choice: g/ml or a named serving (data-model.md `DiaryEntry.unit`).
+struct EntryValuesEditView: View {
+    @Bindable var entry: DiaryEntry
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft = NutrientDraft()
+    @State private var fieldErrors = DraftFieldErrors()
+    @State private var error: String?
+
+    var body: some View {
+        Form {
+            NutrientFields(draft: $draft, errors: fieldErrors)
+            if let error { Text(error).foregroundStyle(.red) }
+        }
+        .navigationTitle("Modifica valori")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) { Button("Salva", action: save) }
+        }
+        .onAppear(perform: load)
+    }
+
+    private func load() {
+        guard let food = entry.food else { return }
+        let n = food.nutrients
+        draft = NutrientDraft(
+            name: food.name, brand: food.brand ?? "", barcode: food.barcode ?? "", basis: food.basis,
+            kcal: n.kcal, kj: n.kj, fat: n.fat, saturatedFat: n.saturatedFat, carbs: n.carbs,
+            sugars: n.sugars, fiber: n.fiber, protein: n.protein, salt: n.salt,
+            servingGrams: food.servings.first?.grams)
+    }
+
+    private func save() {
+        fieldErrors = draft.fieldErrors()
+        guard fieldErrors == DraftFieldErrors(), let per100 = draft.nutrients else { return }
+        do {
+            try DiaryRepository(context: context).replaceValues(entry, per100: per100)
+            dismiss()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+}
+
 struct QuantityField: View {
     @Binding var quantity: Double
     @Binding var unit: QuantityUnit
@@ -183,7 +242,6 @@ struct QuantityField: View {
     let servings: [Serving]
     let basis: Basis
     var isRecipe = false
-    /// Font for the quantity number only. Nil keeps the default font.
     var numberFont: Font? = nil
 
     var body: some View {

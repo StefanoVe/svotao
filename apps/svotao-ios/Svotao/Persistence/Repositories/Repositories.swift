@@ -2,9 +2,6 @@ import Foundation
 import NutritionCore
 import SwiftData
 
-/// Local calendar-day helpers. A diary day is the start of the local day at the moment of logging
-/// (data-model.md `DiaryEntry.day`). Stored days never move when the time zone changes, because
-/// views compare them with `DayKey`, which uses the components saved at logging time.
 enum Day {
     static func start(of date: Date, calendar: Calendar = .current) -> Date {
         calendar.startOfDay(for: date)
@@ -17,14 +14,12 @@ enum Day {
     }
 }
 
-/// Totals for one day, against the current targets.
 struct DayTotals {
     var eaten: Nutrients
     var waterMl: Int
     var bySlot: [MealSlot: Nutrients]
 }
 
-/// Diary reads and writes (data-model.md `DiaryEntry`).
 @MainActor
 struct DiaryRepository {
     let context: ModelContext
@@ -54,7 +49,6 @@ struct DiaryRepository {
             bySlot: bySlot)
     }
 
-    /// Computes the absolute nutrients of an entry (data-model.md `DiaryEntry.nutrientsSnapshot`).
     static func snapshot(
         food: Food?, recipe: Recipe?, quantity: Double, unit: QuantityUnit, servingLabel: String?
     ) -> Nutrients? {
@@ -82,8 +76,17 @@ struct DiaryRepository {
     @discardableResult
     func log(
         food: Food? = nil, recipe: Recipe? = nil, quantity: Double, unit: QuantityUnit,
-        servingLabel: String? = nil, slot: MealSlot, day: Date, origin: EntryOrigin,
-        isEstimate: Bool = false
+        servingLabel: String? = nil, slot: MealSlot, day: Date, origin: EntryOrigin
+    ) throws -> DiaryEntry {
+        try record(
+            food: food, recipe: recipe, quantity: quantity, unit: unit, servingLabel: servingLabel,
+            slot: slot, day: day, origin: origin, nutritionEstimated: food?.source == .aiEstimate)
+    }
+
+    @discardableResult
+    private func record(
+        food: Food?, recipe: Recipe?, quantity: Double, unit: QuantityUnit, servingLabel: String?,
+        slot: MealSlot, day: Date, origin: EntryOrigin, nutritionEstimated: Bool
     ) throws -> DiaryEntry {
         guard quantity > 0,
             let snap = Self.snapshot(
@@ -91,10 +94,9 @@ struct DiaryRepository {
         else { throw RepositoryError.invalidQuantity }
         let entry = DiaryEntry(
             day: Day.start(of: day), mealSlot: slot, food: food, recipe: recipe, quantity: quantity,
-            unit: unit, servingLabel: servingLabel, nutrientsSnapshot: snap, origin: origin,
-            isEstimate: isEstimate)
+            unit: unit, servingLabel: servingLabel, nutrientsSnapshot: snap, origin: origin)
+        entry.nutritionEstimated = nutritionEstimated
         context.insert(entry)
-        // Library search sorts by `Food.lastUsedAt` (spec 002 R4). `copy` goes through here too.
         if let food, food.lastUsedAt.map({ entry.loggedAt > $0 }) ?? true {
             food.lastUsedAt = entry.loggedAt
         }
@@ -103,15 +105,12 @@ struct DiaryRepository {
         return entry
     }
 
-    /// Edits quantity/unit/slot/day and recomputes the snapshot (data-model.md `DiaryEntry.nutrientsSnapshot`).
     func update(
         _ entry: DiaryEntry, quantity: Double, unit: QuantityUnit, servingLabel: String?,
         slot: MealSlot, day: Date
     ) throws {
         guard quantity > 0,
-            let snap = Self.snapshot(
-                food: entry.food, recipe: entry.recipe, quantity: quantity, unit: unit,
-                servingLabel: servingLabel)
+            let snap = updatedSnapshot(for: entry, quantity: quantity, unit: unit, servingLabel: servingLabel)
         else { throw RepositoryError.invalidQuantity }
         entry.quantity = quantity
         entry.unit = unit
@@ -121,9 +120,54 @@ struct DiaryRepository {
         entry.nutrientsSnapshot = snap
         entry.healthKitSyncVersion += 1
         entry.updatedAt = .now
-        entry.isEstimate = false
         try context.save()
         DiaryEvents.didChange(entry: entry, kind: .updated)
+    }
+
+    func replaceValues(_ entry: DiaryEntry, per100: Nutrients) throws {
+        guard let grams = QuantityConverter.amount(
+            quantity: entry.quantity, unit: entry.unit, servingLabel: entry.servingLabel,
+            servings: entry.food?.servings ?? [])
+        else { throw RepositoryError.invalidQuantity }
+        entry.nutrientsSnapshot = per100.forAmount(grams)
+        entry.nutritionEstimated = false
+        entry.healthKitSyncVersion += 1
+        entry.updatedAt = .now
+        try context.save()
+        DiaryEvents.didChange(entry: entry, kind: .updated)
+    }
+
+    func replaceFood(_ entry: DiaryEntry, with food: Food) throws {
+        guard let snap = Self.snapshot(
+            food: food, recipe: nil, quantity: entry.quantity, unit: entry.unit,
+            servingLabel: entry.servingLabel)
+        else { throw RepositoryError.invalidQuantity }
+        entry.food = food
+        entry.recipe = nil
+        entry.nutrientsSnapshot = snap
+        entry.nutritionEstimated = food.source == .aiEstimate
+        entry.healthKitSyncVersion += 1
+        entry.updatedAt = .now
+        try context.save()
+        DiaryEvents.didChange(entry: entry, kind: .updated)
+    }
+
+    private func updatedSnapshot(
+        for entry: DiaryEntry, quantity: Double, unit: QuantityUnit, servingLabel: String?
+    ) -> Nutrients? {
+        if entry.nutritionEstimated, let food = entry.food,
+            let oldGrams = QuantityConverter.amount(
+                quantity: entry.quantity, unit: entry.unit, servingLabel: entry.servingLabel,
+                servings: food.servings),
+            let newGrams = QuantityConverter.amount(
+                quantity: quantity, unit: unit, servingLabel: servingLabel, servings: food.servings),
+            oldGrams > 0
+        {
+            return entry.nutrientsSnapshot.scaled(by: newGrams / oldGrams)
+        }
+        return Self.snapshot(
+            food: entry.food, recipe: entry.recipe, quantity: quantity, unit: unit,
+            servingLabel: servingLabel)
     }
 
     func delete(_ entry: DiaryEntry) throws {
@@ -133,12 +177,12 @@ struct DiaryRepository {
         DiaryEvents.didDelete(entryId: id)
     }
 
-    /// Copies entries to another day/slot (FR-016).
     func copy(_ entries: [DiaryEntry], to day: Date, slot: MealSlot? = nil) throws {
         for e in entries {
-            try log(
+            try record(
                 food: e.food, recipe: e.recipe, quantity: e.quantity, unit: e.unit,
-                servingLabel: e.servingLabel, slot: slot ?? e.mealSlot, day: day, origin: .copy)
+                servingLabel: e.servingLabel, slot: slot ?? e.mealSlot, day: day, origin: .copy,
+                nutritionEstimated: e.nutritionEstimated)
         }
     }
 
@@ -150,7 +194,6 @@ struct DiaryRepository {
     }
 }
 
-/// Food library (data-model.md `Food`).
 @MainActor
 struct FoodRepository {
     let context: ModelContext
@@ -161,9 +204,6 @@ struct FoodRepository {
         return try context.fetch(d).first
     }
 
-    /// Library search: favourites, then recents, then name matches (FR-013). Works offline.
-    /// Filtering and sorting run in the store (spec 002 R4). Bool is not sortable, so favourites
-    /// and the rest are fetched separately, each sorted by `lastUsedAt` (nil last), and joined.
     func search(_ text: String, limit: Int = 30) throws -> [Food] {
         guard limit > 0 else { return [] }
         let q = text.trimmingCharacters(in: .whitespaces)
@@ -191,7 +231,6 @@ struct FoodRepository {
         return try context.fetch(descriptor)
     }
 
-    /// One-off backfill of `Food.lastUsedAt` from the newest entry of each food (spec 002 R4).
     func backfillLastUsedAt() throws {
         let foods = try context.fetch(FetchDescriptor<Food>(predicate: #Predicate { $0.lastUsedAt == nil }))
         var changed = false
@@ -203,7 +242,6 @@ struct FoodRepository {
         if changed { try context.save() }
     }
 
-    /// Deletes a food, or archives it if it is referenced (data-model.md Relationships).
     func remove(_ food: Food) throws {
         let referencedByRecipe = try context.fetch(FetchDescriptor<RecipeIngredient>())
             .contains { $0.food?.id == food.id }
@@ -217,7 +255,6 @@ struct FoodRepository {
     }
 }
 
-/// Targets and weight (data-model.md `TargetSet`, `WeightLog`).
 @MainActor
 struct TargetRepository {
     let context: ModelContext
@@ -233,14 +270,12 @@ struct TargetRepository {
         return try context.fetch(desc).first
     }
 
-    /// Latest weight from any source (data-model.md Profile note: current weight = latest `WeightLog.kg`).
     func latestWeight() throws -> WeightLog? {
         var desc = FetchDescriptor<WeightLog>(sortBy: [SortDescriptor(\.measuredAt, order: .reverse)])
         desc.fetchLimit = 1
         return try context.fetch(desc).first
     }
 
-    /// Saves a target set effective from `day`, replacing one with the same `effectiveFrom`.
     func save(_ computed: ComputedTargets, source: TargetSource, from day: Date = .now,
               belowFloorConfirmed: Bool = false, waterMl: Int? = nil) throws {
         let d = Day.start(of: day)
@@ -256,8 +291,6 @@ struct TargetRepository {
         try context.save()
     }
 
-    /// Recomputes targets from the profile and the latest weight, only if the current
-    /// TargetSet is `computed` (data-model.md `TargetSet.source`).
     func recomputeIfAutomatic(now: Date = .now) throws {
         guard let profile = try profile(), let weight = try latestWeight() else { return }
         if let cur = try current(), cur.source != .computed { return }
@@ -269,7 +302,6 @@ struct TargetRepository {
         try save(TargetCalculator.compute(input, now: now), source: .computed, from: now)
     }
 
-    /// Logs a Svotao weight, one per day (data-model.md `WeightLog.kg`, unique per day for source svotao).
     func logWeight(kg: Double, on day: Date = .now) throws {
         guard WeightLog.kgRange.contains(kg) else { throw RepositoryError.outOfRange }
         let d = Day.start(of: day)
@@ -296,8 +328,6 @@ enum RepositoryError: LocalizedError {
     }
 }
 
-/// Change notifications that other features (Health, widgets, reminders, habits) subscribe to.
-/// Keeps the repositories free of direct dependencies on those features.
 @MainActor
 enum DiaryEvents {
     enum Kind { case created, updated }

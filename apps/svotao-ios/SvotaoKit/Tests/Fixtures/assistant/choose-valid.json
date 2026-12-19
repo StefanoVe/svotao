@@ -1,0 +1,6 @@
+{
+  "choices": [
+    { "foodIndex": 0, "candidateId": "yazio:abc123", "alternativeIds": ["openFoodFacts:8000000000017"] },
+    { "foodIndex": 1, "candidateId": null, "alternativeIds": ["library:7"] }
+  ]
+}

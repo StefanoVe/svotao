@@ -1,0 +1,46 @@
+{
+  "assistantSettingsCount" : 1,
+  "entries" : [
+    {
+      "id" : "00000000-0000-4000-8000-000000000201",
+      "isEstimate" : false,
+      "kcal" : 250,
+      "origin" : "manual",
+      "quantity" : 100,
+      "unit" : "g"
+    },
+    {
+      "id" : "00000000-0000-4000-8000-000000000202",
+      "isEstimate" : true,
+      "kcal" : 90,
+      "origin" : "search",
+      "quantity" : 150,
+      "unit" : "g"
+    },
+    {
+      "id" : "00000000-0000-4000-8000-000000000203",
+      "isEstimate" : false,
+      "kcal" : 380,
+      "origin" : "freeText",
+      "quantity" : 1,
+      "unit" : "serving"
+    },
+    {
+      "id" : "00000000-0000-4000-8000-000000000204",
+      "isEstimate" : false,
+      "kcal" : 125,
+      "origin" : "barcode",
+      "quantity" : 50,
+      "unit" : "g"
+    }
+  ],
+  "entryCount" : 4,
+  "foodCount" : 3,
+  "foodIds" : [
+    "00000000-0000-4000-8000-000000000101",
+    "00000000-0000-4000-8000-000000000102",
+    "00000000-0000-4000-8000-000000000103"
+  ],
+  "profileCount" : 1,
+  "profileId" : "00000000-0000-4000-8000-000000000001"
+}

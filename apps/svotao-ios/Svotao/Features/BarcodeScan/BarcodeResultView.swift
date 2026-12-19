@@ -1,26 +1,37 @@
-import NutritionCore
 import FoodLookup
+import MealAssistant
+import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// What a scanned (or typed) barcode leads to: the library first, then Open Food Facts and YAZIO.
-/// Shared by the scanner (`BarcodeScanView`) and the DEBUG menu, so both run the same flow (T039, T041).
+enum BarcodeProduct {
+    case library(Food)
+    case online(RemoteProduct)
+}
+
 struct BarcodeResultView: View {
     let code: String
     let day: Date
     let slot: MealSlot
+    var assistantAvailable = false
+    var onFound: ((BarcodeProduct) -> Void)? = nil
+    var onPhoto: ((EncodedPhoto, String?) -> Void)? = nil
     var onDone: () -> Void
 
     @Environment(\.modelContext) private var context
     @Environment(\.appDependencies) private var dependencies
     @State private var phase: Phase = .searching
+    @State private var isCameraPresented = false
 
     private enum Phase {
         case searching
-        case food(Food)
-        case remote(RemoteProduct)
+        case product(BarcodeProduct)
         case notFound(offline: Bool)
         case failed
+    }
+
+    private var canAskClaude: Bool {
+        assistantAvailable && onPhoto != nil
     }
 
     var body: some View {
@@ -29,9 +40,9 @@ struct BarcodeResultView: View {
             case .searching:
                 ProgressView("Cerco il prodotto \(code)…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .food(let food):
+            case .product(.library(let food)):
                 LogFoodScreen(subject: .food(food), day: day, slot: slot, origin: .barcode, onLogged: onDone)
-            case .remote(let product):
+            case .product(.online(let product)):
                 LogFoodScreen(subject: .remote(product), day: day, slot: slot, origin: .barcode, onLogged: onDone)
             case .notFound(let offline):
                 unavailable(
@@ -48,6 +59,20 @@ struct BarcodeResultView: View {
         .navigationTitle("Codice a barre")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: code) { await resolve() }
+        .fullScreenCover(isPresented: $isCameraPresented) {
+            UnifiedCameraView(
+                assistantAvailable: true,
+                forcedClaude: true,
+                claudeNote: code,
+                onBarcode: { _ in isCameraPresented = false },
+                onLabelTable: { _, _ in isCameraPresented = false },
+                onPhoto: { photo, note in
+                    isCameraPresented = false
+                    onPhoto?(photo, note)
+                },
+                onNotRecognised: { isCameraPresented = false },
+                onCancel: { isCameraPresented = false })
+        }
     }
 
     private func unavailable(title: LocalizedStringKey, note: LocalizedStringKey) -> some View {
@@ -66,6 +91,15 @@ struct BarcodeResultView: View {
             }
             .buttonStyle(.borderedProminent)
 
+            if canAskClaude {
+                Button {
+                    isCameraPresented = true
+                } label: {
+                    Label("Chiedi a Claude con una foto", systemImage: "text.bubble")
+                }
+                .buttonStyle(.bordered)
+            }
+
             NavigationLink {
                 FoodFormView(mode: .createAndLog(day: day, slot: slot), onDone: onDone, barcode: code)
             } label: {
@@ -75,10 +109,9 @@ struct BarcodeResultView: View {
         }
     }
 
-    /// Library first (the personal version wins); the online sources only when the device is online.
     private func resolve() async {
         if let food = try? FoodRepository(context: context).food(barcode: code) {
-            phase = .food(food)
+            show(.library(food))
             return
         }
         guard dependencies.isOnline else {
@@ -86,9 +119,17 @@ struct BarcodeResultView: View {
             return
         }
         switch await dependencies.makeBarcodeLookup().lookup(code) {
-        case .found(let product): phase = .remote(product)
+        case .found(let product): show(.online(product))
         case .notFound: phase = .notFound(offline: false)
         case .failed: phase = .failed
+        }
+    }
+
+    private func show(_ product: BarcodeProduct) {
+        if let onFound {
+            onFound(product)
+        } else {
+            phase = .product(product)
         }
     }
 }

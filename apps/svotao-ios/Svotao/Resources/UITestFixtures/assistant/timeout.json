@@ -1,0 +1,10 @@
+{
+  "bridge": [
+    { "error": "timeout" }
+  ],
+  "sources": {
+    "library": [],
+    "yazio": [],
+    "openFoodFacts": []
+  }
+}

@@ -8,17 +8,18 @@ struct SvotaoApp: App {
 
     init() {
         #if DEBUG
-        // UI tests: a fresh in-memory store with a profile, so onboarding does not cover the screen.
         if ProcessInfo.processInfo.arguments.contains("-uiTesting") {
             container = PersistenceController.makeInMemory()
             Self.seedUITestProfile(in: container)
-            // The water toggle lives in the App Group defaults, which survive between runs on the simulator. A
-            // value left at "off" would hide the breakdown's water row, so every UI-test launch starts with it on.
             UserDefaults(suiteName: PersistenceController.appGroupIdentifier)?
                 .set(true, forKey: AppDependencies.waterTrackerEnabledKey)
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-uiTestingDiarySeed") {
                 seedDiaryUITestData(context: container.mainContext)
+            }
+            if let scenario = AssistantUITestSupport.scenarioName(from: ProcessInfo.processInfo.arguments) {
+                AssistantUITestSupport.install(
+                    scenarioName: scenario, into: AppDependencies.shared, context: container.mainContext)
             }
             #endif
             return
@@ -27,16 +28,13 @@ struct SvotaoApp: App {
         do {
             container = try PersistenceController.makeShared()
         } catch {
-            // The store could not be opened: fail loudly rather than lose data silently.
             fatalError("Svotao store could not be opened: \(error)")
         }
-        // Must run before launch finishes: BGTaskScheduler registration fails if done later.
         startFeatures()
         backfillLastUsedAtOnce()
+        EstimateMarkMigration.runOnce(context: container.mainContext)
     }
 
-    /// Fills `Food.lastUsedAt` from existing entries, once (spec 002 R4). Errors are ignored:
-    /// the flag stays unset, so the next launch retries.
     @MainActor private func backfillLastUsedAtOnce() {
         let key = "backfill.lastUsedAt.v1"
         guard !UserDefaults.standard.bool(forKey: key) else { return }
@@ -44,7 +42,6 @@ struct SvotaoApp: App {
             try FoodRepository(context: container.mainContext).backfillLastUsedAt()
             UserDefaults.standard.set(true, forKey: key)
         } catch {
-            // Not fatal: retried on the next launch.
         }
     }
 
@@ -65,7 +62,6 @@ struct SvotaoApp: App {
         HealthBootstrap.start(container: container)
         SuggestionsBootstrap.start(container: container)
         RemindersBootstrap.start(container: container)
-        // After a backup import the habit cache is rebuilt (DataPortabilityView posts this).
         let container = container
         NotificationCenter.default.addObserver(
             forName: Notification.Name("SvotaoHabitsNeedRebuild"), object: nil, queue: .main

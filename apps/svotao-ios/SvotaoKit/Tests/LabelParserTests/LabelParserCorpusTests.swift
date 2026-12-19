@@ -10,7 +10,6 @@ private struct ExpectedLabel: Decodable {
     let servingGrams: Double?
 }
 
-/// Runs the parser over every `<id>.ocr.json` / `<id>.expected.json` pair in the bundled corpus.
 struct LabelParserCorpusTests {
     @Test func corpusMeetsAccuracyTarget() throws {
         let root = try #require(Bundle.module.url(forResource: "labels", withExtension: nil))

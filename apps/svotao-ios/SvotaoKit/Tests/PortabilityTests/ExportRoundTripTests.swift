@@ -3,15 +3,12 @@ import NutritionCore
 import Testing
 @testable import Portability
 
-// MARK: - Synthetic data
-
-/// Deterministic 90-day backup: 3 entries/day, 6 foods, 1 recipe, waters, weights, a recurring meal.
 enum SyntheticBackup {
     static let days = 90
     static let foodCount = 6
     static let barcodedFoodId = uuid(2, 0)
 
-    static let now = Date(timeIntervalSince1970: 1_781_000_000)  // whole seconds: exact ISO round trip
+    static let now = Date(timeIntervalSince1970: 1_781_000_000)
 
     static func uuid(_ kind: Int, _ n: Int) -> UUID {
         func hex(_ v: Int, _ width: Int) -> String {
@@ -83,7 +80,8 @@ enum SyntheticBackup {
                         servingLabel: nil,
                         nutrientsSnapshot: Nutrients(
                             kcal: 150 + Double(k), fat: 5, carbs: 20, protein: 9),
-                        origin: isRecipe ? "copy" : "search", isEstimate: false,
+                        origin: isRecipe ? "copy" : (k == 1 ? "assistant" : "search"),
+                        nutritionEstimated: k == 1 && d.isMultiple(of: 2),
                         healthKitSyncVersion: 0))
             }
         }
@@ -123,13 +121,9 @@ enum SyntheticBackup {
                 id: uuid(8, 1), createdAt: now, updatedAt: now, mealRemindersEnabled: true,
                 waterRemindersEnabled: true,
                 weighInReminder: WeighInReminderDTO(weekday: 1, minuteOfDay: 420),
-                quietHours: QuietHoursDTO(startMinute: 1320, endMinute: 420)),
-            assistantSettings: AssistantSettingsDTO(
-                id: uuid(9, 1), createdAt: now, updatedAt: now, freeTextEnabled: true,
-                diaryQuestionsEnabled: false))
+                quietHours: QuietHoursDTO(startMinute: 1320, endMinute: 420)))
     }
 
-    /// Every id in the backup, as an existing store would hold it.
     static func fullStore(of backup: SvotaoBackup) -> ImportStoreSnapshot {
         var barcodes: [String: UUID] = [:]
         for food in backup.foods {
@@ -145,12 +139,9 @@ enum SyntheticBackup {
             recurringMealIds: Set(backup.recurringMeals.map(\.id)),
             foodIdByBarcode: barcodes,
             hasProfile: backup.profile != nil,
-            hasReminderSettings: backup.reminderSettings != nil,
-            hasAssistantSettings: backup.assistantSettings != nil)
+            hasReminderSettings: backup.reminderSettings != nil)
     }
 }
-
-// MARK: - Helpers
 
 private func decodeFailure(_ data: Data) -> BackupError? {
     do {
@@ -166,10 +157,7 @@ private func totalRecords(_ backup: SvotaoBackup) -> Int {
         + backup.diaryEntries.count + backup.waterLogs.count + backup.weightLogs.count
         + backup.recurringMeals.count
         + (backup.profile == nil ? 0 : 1) + (backup.reminderSettings == nil ? 0 : 1)
-        + (backup.assistantSettings == nil ? 0 : 1)
 }
-
-// MARK: - Round trip
 
 @Test func ninetyDayBackupRoundTripsExactly() throws {
     let backup = SyntheticBackup.make()
@@ -180,20 +168,21 @@ private func totalRecords(_ backup: SvotaoBackup) -> Int {
 
     #expect(decoded == backup)
     #expect(decoded.format == "svotao-backup")
-    #expect(decoded.schemaVersion == 1)
+    #expect(decoded.schemaVersion == 2)
 }
 
 @Test func encodedDocumentUsesContractKeys() throws {
     let data = try SvotaoBackupCodec.encode(SyntheticBackup.make())
     let text = try #require(String(data: data, encoding: .utf8))
     #expect(text.contains("\"format\" : \"svotao-backup\""))
-    #expect(text.contains("\"schemaVersion\" : 1"))
+    #expect(text.contains("\"schemaVersion\" : 2"))
+    #expect(text.contains("\"nutritionEstimated\""))
+    #expect(!text.contains("\"isEstimate\""))
+    #expect(!text.contains("assistantSettings"))
     #expect(text.contains("\"exportedAt\" : \"2026-"))
     #expect(text.contains("\"diaryEntries\""))
     #expect(text.contains("\"healthKitSyncVersion\""))
 }
-
-// MARK: - Planning
 
 @Test func planIntoEmptyStoreInsertsEverything() {
     let backup = SyntheticBackup.make()
@@ -210,7 +199,7 @@ private func totalRecords(_ backup: SvotaoBackup) -> Int {
     #expect(plan.counts["recurringMeals"] == 1)
     #expect(plan.counts["profile"] == 1)
     #expect(plan.counts["reminderSettings"] == 1)
-    #expect(plan.counts["assistantSettings"] == 1)
+    #expect(plan.counts["assistantSettings"] == nil)
     #expect(plan.insertCount == totalRecords(backup))
     #expect(plan.diaryEntries == backup.diaryEntries)
     #expect(plan.foods == backup.foods)
@@ -243,14 +232,12 @@ private func totalRecords(_ backup: SvotaoBackup) -> Int {
         })
     #expect(plan.foods.allSatisfy { $0.id != SyntheticBackup.barcodedFoodId })
 
-    // Entries that referenced the skipped food now point at the existing one.
     #expect(plan.diaryEntries.allSatisfy { $0.foodId != SyntheticBackup.barcodedFoodId })
     let relinked = plan.diaryEntries.filter { $0.foodId == existingFoodId }
     let original = backup.diaryEntries.filter { $0.foodId == SyntheticBackup.barcodedFoodId }
     #expect(!relinked.isEmpty)
     #expect(relinked.count == original.count)
 
-    // The recipe ingredient and the recurring meal item are re-linked too.
     let ingredient = plan.recipes.first?.ingredients.first
     #expect(ingredient?.foodId == existingFoodId)
     #expect(plan.recurringMeals.first?.items.first?.foodId == existingFoodId)
@@ -261,12 +248,12 @@ private func totalRecords(_ backup: SvotaoBackup) -> Int {
     var backup = SyntheticBackup.make()
     let unknownFood = SyntheticBackup.uuid(99, 99)
 
-    backup.diaryEntries[0].recipeId = SyntheticBackup.uuid(3, 1)  // both foodId and recipeId
+    backup.diaryEntries[0].recipeId = SyntheticBackup.uuid(3, 1)
     backup.diaryEntries[1].quantity = 0
     backup.diaryEntries[3].foodId = unknownFood
     backup.waterLogs[0].ml = 0
     backup.weightLogs[0].kg = 400
-    backup.weightLogs[1].source = "healthKit"  // dropped, not reported
+    backup.weightLogs[1].source = "healthKit"
 
     let plan = MergePlanner.plan(backup: backup, existing: ImportStoreSnapshot())
 
@@ -283,8 +270,6 @@ private func totalRecords(_ backup: SvotaoBackup) -> Int {
     #expect(plan.diaryEntries.count == 267)
     #expect(plan.skipped.first { $0.id == backup.diaryEntries[0].id }?.rawExcerpt != nil)
 }
-
-// MARK: - Corrupt input
 
 @Test func truncatedJSONIsRejected() throws {
     let data = try SvotaoBackupCodec.encode(SyntheticBackup.make())
@@ -306,25 +291,23 @@ private func totalRecords(_ backup: SvotaoBackup) -> Int {
 
 @Test func newerSchemaVersionIsRejected() throws {
     var backup = SyntheticBackup.make()
-    backup.schemaVersion = 2
+    backup.schemaVersion = 3
     let data = try SvotaoBackupCodec.encode(backup)
 
-    #expect(decodeFailure(data) == .unsupportedSchemaVersion(2))
+    #expect(decodeFailure(data) == .unsupportedSchemaVersion(3))
 }
 
 @Test func migrationHookAcceptsCurrentVersion() throws {
     let data = try SvotaoBackupCodec.encode(SyntheticBackup.make())
-    #expect(try SvotaoBackupCodec.migrate(from: 1, data: data) == data)
+    #expect(try SvotaoBackupCodec.migrate(from: 2, data: data) == data)
 }
-
-// MARK: - Fixture
 
 @Test func decodesSampleV1Fixture() throws {
     let url = try #require(
         Bundle.module.url(forResource: "sample-v1", withExtension: "svotao", subdirectory: "backup"))
     let backup = try SvotaoBackupCodec.decode(try Data(contentsOf: url))
 
-    #expect(backup.schemaVersion == 1)
+    #expect(backup.schemaVersion == 2)
     #expect(backup.profile?.goal == "lose")
     #expect(backup.targetSets.map(\.kcal) == [1800])
     #expect(backup.foods.first?.barcode == "8000000000017")
@@ -334,10 +317,8 @@ private func totalRecords(_ backup: SvotaoBackup) -> Int {
 
     let plan = MergePlanner.plan(backup: backup, existing: ImportStoreSnapshot())
     #expect(plan.skipped.isEmpty)
-    #expect(plan.insertCount == 8)
+    #expect(plan.insertCount == 7)
 }
-
-// MARK: - Food fields added in 002 (export-format-amendment)
 
 @Test func foodWithMergedSourceFieldsRoundTrips() throws {
     var backup = SyntheticBackup.make()
@@ -357,7 +338,7 @@ private func totalRecords(_ backup: SvotaoBackup) -> Int {
     #expect(food.sourceFetchedAt == SyntheticBackup.now)
     #expect(food.lastUsedAt == SyntheticBackup.now.addingTimeInterval(-3_600))
     #expect(decoded == backup)
-    #expect(decoded.schemaVersion == 1)
+    #expect(decoded.schemaVersion == 2)
 }
 
 @Test func backupBeforeSchemaAdditionsImportsWithNilNewFields() throws {

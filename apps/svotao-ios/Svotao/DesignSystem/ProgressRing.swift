@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// The progress arc of a full ring, from 12 o'clock clockwise, already stroked with round caps, so it can be
-/// used as the shape of a glass effect. `progress` is clamped to 0...1.
 struct RingBand: Shape {
     var progress: Double
     var lineWidth: CGFloat
@@ -25,11 +23,6 @@ struct RingBand: Shape {
     }
 }
 
-/// A progress ring: a faint full track, the progress arc with round caps and a Liquid Glass layer on top of it,
-/// and, above 100%, a darker second lap with a small shadow (R7). Extracted from the private `Ring` in
-/// `DayRings.swift`, with the same drawing. The goal card, the macro tiles and the breakdown gauge use it. Its owner
-/// carries the accessibility label, so the ring itself is hidden from VoiceOver. Progress changes animate unless
-/// Reduce Motion is on (FR-032).
 struct ProgressRing: View {
     let progress: Double
     let color: Color

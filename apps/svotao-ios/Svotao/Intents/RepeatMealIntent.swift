@@ -2,8 +2,6 @@ import AppIntents
 import Foundation
 import NutritionCore
 
-/// Copies the items of one meal slot from yesterday or from the same weekday last week into today
-/// (FR-016, contracts/app-intents.md). Items are logged with origin `intent`.
 struct RepeatMealIntent: AppIntent {
     static let title: LocalizedStringResource = "Ripeti un pasto"
     static let description = IntentDescription("Copia i cibi di un pasto di un giorno precedente in quello di oggi.")

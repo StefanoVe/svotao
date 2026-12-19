@@ -1,0 +1,72 @@
+[
+  {
+    "text": "Pasta al pomodoro",
+    "box": {
+      "x": 0.05,
+      "y": 0.05,
+      "width": 0.6,
+      "height": 0.04
+    },
+    "confidence": 0.97
+  },
+  {
+    "text": "Ingredienti per 4 persone",
+    "box": {
+      "x": 0.05,
+      "y": 0.13,
+      "width": 0.7,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "300 g di spaghetti",
+    "box": {
+      "x": 0.05,
+      "y": 0.21,
+      "width": 0.6,
+      "height": 0.04
+    },
+    "confidence": 0.94
+  },
+  {
+    "text": "400 g di pomodori pelati",
+    "box": {
+      "x": 0.05,
+      "y": 0.29,
+      "width": 0.7,
+      "height": 0.04
+    },
+    "confidence": 0.93
+  },
+  {
+    "text": "10 g di basilico",
+    "box": {
+      "x": 0.05,
+      "y": 0.37,
+      "width": 0.6,
+      "height": 0.04
+    },
+    "confidence": 0.92
+  },
+  {
+    "text": "Sale q.b.",
+    "box": {
+      "x": 0.05,
+      "y": 0.45,
+      "width": 0.4,
+      "height": 0.04
+    },
+    "confidence": 0.95
+  },
+  {
+    "text": "Circa 520 kcal a porzione",
+    "box": {
+      "x": 0.05,
+      "y": 0.53,
+      "width": 0.7,
+      "height": 0.04
+    },
+    "confidence": 0.91
+  }
+]

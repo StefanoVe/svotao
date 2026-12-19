@@ -79,7 +79,6 @@ export class SocketService extends SocketConnectionHandlerService {
   }
 
   override appEvents(): void {
-    // inoltra i candidati locali via socket al target impostato in WebRTCService
     this._iceCandidateSubscription?.unsubscribe();
     this._iceCandidateSubscription = this._webrtc.iceCandidates$.subscribe(
       (candidate) => {

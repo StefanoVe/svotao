@@ -2,7 +2,6 @@ import Foundation
 import Testing
 @testable import FoodLookup
 
-/// Runs against the real YAZIO API. Opt-in: set `YAZIO_LIVE_TESTS=1`.
 @Suite(
     "YAZIO live",
     .enabled(if: ProcessInfo.processInfo.environment["YAZIO_LIVE_TESTS"] == "1")

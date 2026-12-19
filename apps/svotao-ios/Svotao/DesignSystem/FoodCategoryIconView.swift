@@ -1,8 +1,6 @@
 import NutritionCore
 import SwiftUI
 
-/// The food's category icon at the leading edge of a diary row: a 20 pt template symbol in a 36 pt
-/// rounded square. `name` is an asset name from `FoodIcons.xcassets` (see `FoodCategoryIcon`).
 struct FoodCategoryIconView: View {
     let name: String
 

@@ -4,7 +4,6 @@ import SwiftData
 import Testing
 @testable import Svotao
 
-/// Pure mapping tests for the Health integration (T083, research R7).
 @MainActor
 struct HealthMappingTests {
     private var utc: Calendar {
@@ -26,8 +25,6 @@ struct HealthMappingTests {
     private func value(_ plan: HealthMapping.MealPlan, _ kind: HealthMapping.NutrientKind) -> Double? {
         plan.value(for: kind)
     }
-
-    // MARK: Correlation from a DiaryEntry
 
     @Test func mealPlanCarriesFourDietarySamplesAndSyncIdentity() {
         let id = UUID()
@@ -65,8 +62,6 @@ struct HealthMappingTests {
         #expect(second.syncVersion > first.syncVersion)
     }
 
-    // MARK: Sync version increases on edit
-
     @Test func syncVersionIncreasesWhenEntryIsEdited() throws {
         let container = PersistenceController.makeInMemory()
         let context = ModelContext(container)
@@ -91,8 +86,6 @@ struct HealthMappingTests {
         #expect(edited.syncIdentifier == created.syncIdentifier)
         #expect(value(edited, .energy) == 260)
     }
-
-    // MARK: Weight deduplication
 
     private func sample(_ minute: Int, day: Int, kg: Double, own: Bool = false) -> HealthMapping.HealthWeightSample {
         HealthMapping.HealthWeightSample(
@@ -167,8 +160,6 @@ struct HealthMappingTests {
         #expect(plan.upserts == [external])
         #expect(plan.removeUUIDs.isEmpty)
     }
-
-    // MARK: Weight write reconciliation
 
     @Test func writeSavesOnlyWeightsNotYetInHealth() {
         let first = HealthMapping.SvotaoWeight(id: UUID(), kg: 80, measuredAt: date(10))

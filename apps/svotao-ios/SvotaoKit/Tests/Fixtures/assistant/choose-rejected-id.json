@@ -1,0 +1,6 @@
+{
+  "choices": [
+    { "foodIndex": 0, "candidateId": "openFoodFacts:9000000000001", "alternativeIds": [] },
+    { "foodIndex": 1, "candidateId": null, "alternativeIds": [] }
+  ]
+}

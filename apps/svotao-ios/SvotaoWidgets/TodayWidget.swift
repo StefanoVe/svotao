@@ -1,7 +1,6 @@
 import SwiftUI
 import WidgetKit
 
-/// "Oggi": kcal left as a ring, plus the macros in the medium size. Also on the lock screen.
 struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "today", intent: SvotaoConfigIntent.self, provider: SvotaoProvider()) { entry in

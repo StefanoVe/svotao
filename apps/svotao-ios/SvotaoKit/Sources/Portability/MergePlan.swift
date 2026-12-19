@@ -1,7 +1,6 @@
 import Foundation
 import NutritionCore
 
-/// Entity names used in `MergePlan.counts` and `SkippedRecord.entity` (raw values match the JSON keys).
 public enum BackupEntity: String, CaseIterable, Sendable {
     case profile
     case targetSets
@@ -12,17 +11,12 @@ public enum BackupEntity: String, CaseIterable, Sendable {
     case weightLogs
     case recurringMeals
     case reminderSettings
-    case assistantSettings
 }
 
 public enum SkipReason: Equatable, Sendable {
-    /// The id already exists in the store. The existing record is kept.
     case alreadyPresent
-    /// A food with another id but the same barcode exists. References are re-linked to it.
     case barcodeConflict
-    /// The record fails validation. The payload names the rule.
     case invalid(String)
-    /// The record references a food or recipe that is neither in the backup nor in the store.
     case unknownReference
 }
 
@@ -30,7 +24,6 @@ public struct SkippedRecord: Equatable, Sendable {
     public var entity: String
     public var id: UUID?
     public var reason: SkipReason
-    /// A short JSON excerpt of the record, for the import report. `nil` when not useful.
     public var rawExcerpt: String?
 
     public init(entity: String, id: UUID?, reason: SkipReason, rawExcerpt: String? = nil) {
@@ -41,28 +34,19 @@ public struct SkippedRecord: Equatable, Sendable {
     }
 }
 
-/// What a merge would write, with everything that is skipped and why. Nothing is written by the planner.
-/// The app inserts the records in one transaction (all or nothing).
 public struct MergePlan: Equatable, Sendable {
     public var profile: ProfileDTO?
     public var targetSets: [TargetSetDTO]
     public var foods: [FoodDTO]
-    /// Ingredients already re-linked through `foodIdRemap`.
     public var recipes: [RecipeDTO]
-    /// `foodId` already re-linked through `foodIdRemap`.
     public var diaryEntries: [DiaryEntryDTO]
     public var waterLogs: [WaterLogDTO]
-    /// Only `source == "svotao"` weights. HealthKit weights are dropped.
     public var weightLogs: [WeightLogDTO]
-    /// Items already re-linked through `foodIdRemap`.
     public var recurringMeals: [RecurringMealDTO]
     public var reminderSettings: ReminderSettingsDTO?
-    public var assistantSettings: AssistantSettingsDTO?
 
     public var skipped: [SkippedRecord]
-    /// Number of records to insert per entity, keyed by `BackupEntity.rawValue`. Every entity has a key.
     public var counts: [String: Int]
-    /// Backup food id → existing food id, for foods skipped with `barcodeConflict`.
     public var foodIdRemap: [UUID: UUID]
 
     public init(
@@ -70,7 +54,7 @@ public struct MergePlan: Equatable, Sendable {
         recipes: [RecipeDTO] = [], diaryEntries: [DiaryEntryDTO] = [],
         waterLogs: [WaterLogDTO] = [], weightLogs: [WeightLogDTO] = [],
         recurringMeals: [RecurringMealDTO] = [], reminderSettings: ReminderSettingsDTO? = nil,
-        assistantSettings: AssistantSettingsDTO? = nil, skipped: [SkippedRecord] = [],
+        skipped: [SkippedRecord] = [],
         counts: [String: Int] = [:], foodIdRemap: [UUID: UUID] = [:]
     ) {
         self.profile = profile
@@ -82,19 +66,15 @@ public struct MergePlan: Equatable, Sendable {
         self.weightLogs = weightLogs
         self.recurringMeals = recurringMeals
         self.reminderSettings = reminderSettings
-        self.assistantSettings = assistantSettings
         self.skipped = skipped
         self.counts = counts
         self.foodIdRemap = foodIdRemap
     }
 
-    /// Total number of records that will be inserted.
     public var insertCount: Int { counts.values.reduce(0, +) }
 }
 
 public enum MergePlanner {
-    /// Plans a merge of `backup` into `existing`. Validates everything, never overwrites an existing id,
-    /// and writes nothing.
     public static func plan(backup: SvotaoBackup, existing: any ImportStore) -> MergePlan {
         var builder = Builder(existing: existing)
         builder.run(backup)
@@ -102,13 +82,10 @@ public enum MergePlanner {
     }
 }
 
-// MARK: - Implementation
-
 private struct Builder {
     let existing: any ImportStore
     var plan = MergePlan()
 
-    // Ids that will exist after the import (store + accepted records of the backup).
     var foodIds: Set<UUID>
     var recipeIds: Set<UUID>
     var barcodeOwner: [String: UUID]
@@ -131,15 +108,12 @@ private struct Builder {
         planWeightLogs(backup.weightLogs)
         planRecurringMeals(backup.recurringMeals)
         planReminderSettings(backup.reminderSettings)
-        planAssistantSettings(backup.assistantSettings)
 
         plan.foodIdRemap = foodRemap
         for entity in BackupEntity.allCases where plan.counts[entity.rawValue] == nil {
             plan.counts[entity.rawValue] = 0
         }
     }
-
-    // MARK: Singletons
 
     mutating func planProfile(_ profile: ProfileDTO?) {
         guard let profile else { return }
@@ -161,18 +135,6 @@ private struct Builder {
         }
     }
 
-    mutating func planAssistantSettings(_ settings: AssistantSettingsDTO?) {
-        guard let settings else { return }
-        if existing.hasAssistantSettings {
-            skip(.assistantSettings, settings.id, .alreadyPresent)
-        } else {
-            plan.assistantSettings = settings
-            count(.assistantSettings, 1)
-        }
-    }
-
-    // MARK: Target sets
-
     mutating func planTargetSets(_ sets: [TargetSetDTO]) {
         var seen = existing.targetSetIds
         for set in sets {
@@ -190,8 +152,6 @@ private struct Builder {
         }
     }
 
-    // MARK: Foods
-
     mutating func planFoods(_ foods: [FoodDTO]) {
         for food in foods {
             if foodIds.contains(food.id) {
@@ -199,7 +159,6 @@ private struct Builder {
                 continue
             }
             if let barcode = food.barcode, let owner = barcodeOwner[barcode] {
-                // Different id, same barcode: keep the existing food and re-link references to it.
                 foodRemap[food.id] = owner
                 skip(.foods, food.id, .barcodeConflict, food)
                 continue
@@ -213,13 +172,10 @@ private struct Builder {
         }
     }
 
-    /// The id that a reference to `id` resolves to after the import, or `nil` if unknown.
     func resolveFood(_ id: UUID) -> UUID? {
         if let remapped = foodRemap[id] { return remapped }
         return foodIds.contains(id) ? id : nil
     }
-
-    // MARK: Recipes
 
     mutating func planRecipes(_ recipes: [RecipeDTO]) {
         for recipe in recipes {
@@ -260,8 +216,6 @@ private struct Builder {
         }
     }
 
-    // MARK: Diary entries
-
     mutating func planDiaryEntries(_ entries: [DiaryEntryDTO]) {
         var seen = existing.diaryEntryIds
         for entry in entries {
@@ -301,8 +255,6 @@ private struct Builder {
         return nil
     }
 
-    // MARK: Water and weight
-
     mutating func planWaterLogs(_ logs: [WaterLogDTO]) {
         var seen = existing.waterLogIds
         for log in logs {
@@ -331,7 +283,6 @@ private struct Builder {
                 skip(.weightLogs, log.id, .alreadyPresent)
                 continue
             }
-            // HealthKit weights stay in Health and are never imported.
             if log.source == "healthKit" { continue }
             guard log.source == "svotao" else {
                 skip(.weightLogs, log.id, .invalid("source must be svotao"), log)
@@ -350,8 +301,6 @@ private struct Builder {
             count(.weightLogs, 1)
         }
     }
-
-    // MARK: Recurring meals
 
     mutating func planRecurringMeals(_ meals: [RecurringMealDTO]) {
         var seen = existing.recurringMealIds
@@ -411,8 +360,6 @@ private struct Builder {
         return nil
     }
 
-    // MARK: Bookkeeping
-
     private mutating func count(_ entity: BackupEntity, _ n: Int) {
         plan.counts[entity.rawValue, default: 0] += n
     }
@@ -430,7 +377,6 @@ private struct Builder {
     }
 }
 
-/// `YYYY-MM-DD` with a plausible month and day. It does not check leap years.
 func isValidDay(_ text: String) -> Bool {
     let parts = text.split(separator: "-", omittingEmptySubsequences: false)
     guard parts.count == 3,
@@ -440,7 +386,6 @@ func isValidDay(_ text: String) -> Bool {
     return year >= 1 && (1...12).contains(month) && (1...31).contains(day)
 }
 
-/// First 300 characters of the record as JSON.
 private func excerpt<T: Encodable>(_ value: T) -> String? {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys]

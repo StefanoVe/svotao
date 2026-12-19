@@ -4,7 +4,6 @@
   <button type="button" (click)="webrtc.close()">Cancel</button>
 </div>
 }
-<!-- PROGRESS -->
 @if((webrtc.progress$ | async ); as progress) {
 <svotao-p2p-share-progress
   [progress]="progress"
@@ -17,10 +16,8 @@
   class="share-page p-2 text-white min-h-[100dvh]"
   [class.has-transfer]="webrtc.busy || !!(webrtc.progress$ | async)"
 >
-  <!-- <h1 class="text-white font-extrabold text-3xl">Svotao P2P file sharing</h1> -->
   @if (socketio.socketData$ | async; as socketData) {
   <div class="flex flex-col p-4 lg:p-8 gap-2 gap-y-4 items-center">
-    <!-- ROOM AND SOCKET INFO -->
     <div class="room-header flex items-center gap-2 group/connection">
       @if (roomUrl$ | async; as roomUrl) {
       <svotao-liquid-glass
@@ -93,7 +90,6 @@
       </div>
     </div>
 
-    <!-- UPLOAD BOX -->
     <div
       class="original-upload relative p-3 mt-10 group/upload flex flex-col justify-center items-center"
     >
@@ -185,7 +181,6 @@
     </div>
   </div>
 
-  <!-- CONNECTED PEERS -->
   @if(socketio.roomData$ | async; as roomData) {
   <div
     class="peers-section flex flex-col p-4 lg:p-8 gap-2 gap-y-4 items-center justify-center lg:h-[70vh] relative"
@@ -214,13 +209,11 @@
         tabindex="0"
       >
         <div class="float-avatar">
-          <!-- USER AVATAR -->
           <svotao-p2p-share-user-avatar
             [user]="peer.id"
             [showName]="false"
             [backgroundColor]="roomData.socketsData[peer.id]?.backgroundColor || ''"
           ></svotao-p2p-share-user-avatar>
-          <!-- FILENAME -->
           <svotao-liquid-glass
             *ngIf="roomData.socketsData[peer.id]?.file?.name"
             type="host"
@@ -249,7 +242,6 @@
               {{roomData.socketsData[peer.id]?.file?.name|| 'File'}}
             </span>
           </svotao-liquid-glass>
-          <!-- FILE SIZE -->
           <svotao-liquid-glass
             *ngIf="roomData.socketsData[peer.id]?.file?.name"
             type="card"

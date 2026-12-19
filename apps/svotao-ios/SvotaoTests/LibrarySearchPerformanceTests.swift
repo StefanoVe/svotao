@@ -4,11 +4,8 @@ import SwiftData
 import Testing
 @testable import Svotao
 
-/// Spec 002 T078 (research R4): library search on 3,000 foods and 20,000 diary entries
-/// must stay under 50 ms median per query. Runs on the simulator with an in-memory store.
 @Suite @MainActor
 struct LibrarySearchPerformanceTests {
-    /// The container is kept as a property: a context alone does not keep its container alive.
     private let container = PersistenceController.makeInMemory()
 
     private var context: ModelContext { container.mainContext }
@@ -38,7 +35,6 @@ struct LibrarySearchPerformanceTests {
         "maxi", "classico", "artigianale", "da agricoltura biologica", "di stagione", "premium",
     ]
 
-    /// Small deterministic generator so the seeded data is the same on every run.
     private struct SeededGenerator: RandomNumberGenerator {
         var state: UInt64
         mutating func next() -> UInt64 {
@@ -99,7 +95,6 @@ struct LibrarySearchPerformanceTests {
 
         var failures: [String] = []
         for q in Self.queries {
-            // Warm-up run, not timed.
             _ = try repo.search(q, limit: 30)
 
             var samples: [Double] = []

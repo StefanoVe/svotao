@@ -11,6 +11,7 @@ let package = Package(
         .library(name: "FoodLookup", targets: ["FoodLookup"]),
         .library(name: "Habits", targets: ["Habits"]),
         .library(name: "Portability", targets: ["Portability"]),
+        .library(name: "MealAssistant", targets: ["MealAssistant"]),
     ],
     targets: [
         .target(name: "NutritionCore"),
@@ -18,6 +19,7 @@ let package = Package(
         .target(name: "FoodLookup", dependencies: ["NutritionCore"]),
         .target(name: "Habits", dependencies: ["NutritionCore"]),
         .target(name: "Portability", dependencies: ["NutritionCore"]),
+        .target(name: "MealAssistant", dependencies: ["NutritionCore", "FoodLookup", "LabelParser"]),
         .testTarget(name: "NutritionCoreTests", dependencies: ["NutritionCore"]),
         .testTarget(
             name: "LabelParserTests", dependencies: ["LabelParser"],
@@ -29,5 +31,8 @@ let package = Package(
         .testTarget(
             name: "PortabilityTests", dependencies: ["Portability"],
             resources: [.copy("../Fixtures/backup")]),
+        .testTarget(
+            name: "MealAssistantTests", dependencies: ["MealAssistant"],
+            resources: [.copy("../Fixtures/assistant")]),
     ]
 )

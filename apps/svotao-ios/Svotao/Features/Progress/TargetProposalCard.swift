@@ -3,8 +3,6 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// Shows an adaptive kcal proposal when the 3-week weight trend departs from the goal rate (FR-018).
-/// Nothing changes unless the user taps "Applica". "Ignora" hides the card for 7 days.
 struct TargetProposalCard: View {
     @Environment(\.modelContext) private var context
     @State private var proposal: TargetProposal?
@@ -56,7 +54,6 @@ struct TargetProposalCard: View {
         return String(localized: "Negli ultimi 21 giorni: \(observed) kg a settimana, obiettivo \(goal) kg.")
     }
 
-    /// Recomputes the proposal from the last 21 days of weights and the current TargetSet.
     private func reload() {
         let now = Date.now
         let calendar = Calendar.current
@@ -80,7 +77,6 @@ struct TargetProposalCard: View {
             now: now, calendar: calendar)
     }
 
-    /// Goal rate in kg/week: negative to lose, positive to gain, zero to maintain.
     static func goalRate(for profile: Profile) -> Double {
         switch Goal(rawValue: profile.goalRaw) ?? .maintain {
         case .lose: -profile.weeklyRateKg
@@ -89,7 +85,6 @@ struct TargetProposalCard: View {
         }
     }
 
-    /// Saves a new TargetSet from the proposal. Macros keep their proportion to the kcal change.
     private func apply(_ proposal: TargetProposal, from current: TargetSet) {
         let ratio = Double(proposal.proposedKcal) / Double(max(current.kcal, 1))
         func scaled(_ grams: Int) -> Int { Int((Double(grams) * ratio).rounded()) }

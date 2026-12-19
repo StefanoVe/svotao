@@ -1,0 +1,32 @@
+[
+  {
+    "text": "|",
+    "box": {
+      "x": 0.45,
+      "y": 0.48,
+      "width": 0.03,
+      "height": 0.04
+    },
+    "confidence": 0.21
+  },
+  {
+    "text": ".",
+    "box": {
+      "x": 0.52,
+      "y": 0.51,
+      "width": 0.02,
+      "height": 0.04
+    },
+    "confidence": 0.18
+  },
+  {
+    "text": "o",
+    "box": {
+      "x": 0.4,
+      "y": 0.62,
+      "width": 0.04,
+      "height": 0.04
+    },
+    "confidence": 0.12
+  }
+]

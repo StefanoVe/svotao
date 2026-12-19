@@ -2,12 +2,10 @@ import AppIntents
 import Foundation
 import SwiftData
 
-/// A library food as seen by Shortcuts, Siri and widgets (contracts/app-intents.md, Entities).
 struct FoodEntity: AppEntity, Identifiable, Sendable {
     static var typeDisplayRepresentation: TypeDisplayRepresentation { "Alimento" }
     static var defaultQuery: FoodEntityQuery { FoodEntityQuery() }
 
-    /// Food UUID (data-model.md `Food.id`).
     var id: UUID
     var name: String
 
@@ -16,7 +14,6 @@ struct FoodEntity: AppEntity, Identifiable, Sendable {
     }
 }
 
-/// Library-only query: favourites, recent foods (last 30 days) and name search. Never online.
 struct FoodEntityQuery: EntityStringQuery {
     func entities(for identifiers: [UUID]) async throws -> [FoodEntity] {
         try await FoodLibrary.entities(ids: identifiers)
@@ -31,8 +28,6 @@ struct FoodEntityQuery: EntityStringQuery {
     }
 }
 
-/// Food lookups against the shared store. Each lookup keeps its container alive while it reads
-/// the models and maps them to `FoodEntity`, so no model is used after its container is released.
 @MainActor
 enum FoodLibrary {
     static let recentDays = 30
@@ -44,7 +39,6 @@ enum FoodLibrary {
         }
     }
 
-    /// Name and brand search, favourites first (FR-013 "library only").
     static func search(_ text: String) throws -> [FoodEntity] {
         let query = text.trimmingCharacters(in: .whitespaces)
         return try withActiveFoods { foods in
@@ -63,7 +57,6 @@ enum FoodLibrary {
         }
     }
 
-    /// Favourites, then foods logged in the last 30 days, most recent first.
     static func suggested(now: Date = .now) throws -> [FoodEntity] {
         let cutoff = Calendar.current.date(byAdding: .day, value: -recentDays, to: now) ?? now
         return try withActiveFoods { foods in
@@ -82,7 +75,6 @@ enum FoodLibrary {
         return try context.fetch(descriptor).first
     }
 
-    /// Opens the store, fetches the non-archived foods and runs `body` while the container is alive.
     private static func withActiveFoods<T>(_ body: ([Food]) throws -> T) throws -> T {
         let container = try IntentStore.openContainer()
         let foods = try container.mainContext.fetch(

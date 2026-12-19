@@ -3,7 +3,6 @@ import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Export and import of the `.svotao` backup (T074, contracts/export-format.md).
 struct DataPortabilityView: View {
     @Environment(\.modelContext) private var context
 
@@ -13,7 +12,6 @@ struct DataPortabilityView: View {
     @State private var pendingSummary: ImportSummary?
     @State private var summary: ImportSummary?
     @State private var feedback: InlineFeedback?
-    /// A backup opened from Files or AirDrop ("Apri con Svotao"); its preview opens on appear.
     var openedURL: URL? = nil
 
     private static let habitsNeedRebuild = Notification.Name("SvotaoHabitsNeedRebuild")
@@ -71,8 +69,6 @@ struct DataPortabilityView: View {
         .inlineFeedback($feedback)
     }
 
-    // MARK: Export
-
     private func prepareExport() {
         do {
             let backup = try BackupMapper.makeBackup(context: context, appVersion: Self.appVersion)
@@ -90,9 +86,6 @@ struct DataPortabilityView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     }
 
-    // MARK: Import
-
-    /// Reads the picked file under its security scope, copies it, and plans the merge. Writes nothing.
     private func loadPreview(from url: URL) {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -110,7 +103,6 @@ struct DataPortabilityView: View {
         }
     }
 
-    /// Commits the plan in one transaction, then asks the Habits engine to rebuild its patterns.
     private func commit(_ pending: PendingImport) {
         do {
             let record = try BackupMapper.apply(
@@ -140,8 +132,6 @@ struct DataPortabilityView: View {
     }
 }
 
-// MARK: - Helper types
-
 private struct PendingImport: Identifiable {
     let id = UUID()
     let preview: ImportPreview
@@ -153,8 +143,6 @@ private struct ImportSummary: Identifiable {
     let counts: [String: Int]
     let skipped: [String]
 }
-
-// MARK: - Preview
 
 private struct ImportPreviewSheet: View {
     let pending: PendingImport
@@ -206,8 +194,6 @@ private struct ImportPreviewSheet: View {
         }
     }
 }
-
-// MARK: - Summary
 
 private struct ImportSummarySheet: View {
     let summary: ImportSummary

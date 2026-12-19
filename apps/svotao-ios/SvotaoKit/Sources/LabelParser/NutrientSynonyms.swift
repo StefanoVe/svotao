@@ -1,18 +1,15 @@
 import Foundation
 import NutritionCore
 
-/// What a label row is about: one nutrient, or the energy row (kJ and/or kcal, decided by its units).
 enum RowTarget: Sendable, Equatable {
     case nutrient(NutrientKey)
     case energy
 }
 
-/// Lower-cases and removes accents, so "Proteine", "PROTÉINE" and "proteine" compare equal.
 func foldText(_ text: String) -> String {
     text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
 }
 
-/// True when `phrase` occurs in `text` as whole words (no letter directly before or after).
 func containsWord(_ text: String, _ phrase: String) -> Bool {
     var start = text.startIndex
     while let range = text.range(of: phrase, range: start..<text.endIndex) {
@@ -25,15 +22,12 @@ func containsWord(_ text: String, _ phrase: String) -> Bool {
     return false
 }
 
-/// IT and EN row names of the nutrients on an EU label (Reg. 1169/2011 order).
 enum NutrientSynonyms {
     struct Synonym: Sendable {
         let phrase: String
         let target: RowTarget
     }
 
-    /// Folded phrases, longest first, so "di cui acidi grassi saturi" beats "grassi" and
-    /// "di cui zuccheri" beats "carboidrati".
     static let table: [Synonym] = {
         let raw: [(String, RowTarget)] = [
             ("energia", .energy), ("energy", .energy), ("valore energetico", .energy),
@@ -98,7 +92,6 @@ enum NutrientSynonyms {
             .sorted { $0.phrase.count > $1.phrase.count }
     }()
 
-    /// Target of a row label, or `nil` when the label names no nutrient.
     static func target(for label: String) -> RowTarget? {
         let folded = foldText(label)
         return table.first { containsWord(folded, $0.phrase) }?.target

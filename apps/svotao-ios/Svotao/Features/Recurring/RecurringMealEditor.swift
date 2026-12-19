@@ -2,7 +2,6 @@ import NutritionCore
 import SwiftData
 import SwiftUI
 
-/// Creates or edits a recurring meal: name, slot, weekdays and items from the food library (T058).
 struct RecurringMealEditor: View {
     let meal: RecurringMeal?
     var onDone: () -> Void = {}
@@ -111,7 +110,6 @@ struct RecurringMealEditor: View {
     }
 }
 
-/// Picks one food from the library and its quantity and unit (T058).
 struct RecurringItemPicker: View {
     var onPick: (RecurringItem) -> Void
     @Environment(\.dismiss) private var dismiss

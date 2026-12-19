@@ -5,11 +5,8 @@ import SwiftUI
 import UIKit
 import VisionKit
 
-/// Where the label image comes from. The camera is used in the app; UI tests launch with
-/// `-uiTestLabelImage <name>` and get a bundled image instead (T030).
 @MainActor
 protocol ImageSource: AnyObject {
-    /// True when the image is read as soon as the screen appears, without a tap.
     var capturesAutomatically: Bool { get }
     func image() async throws -> CGImage
 }
@@ -28,10 +25,8 @@ enum LabelScanError: LocalizedError {
     }
 }
 
-/// Still photos from the VisionKit live scanner (its `capturePhoto()`).
 @MainActor
 final class CameraImageSource: ImageSource {
-    /// The scanner shown by `DataScannerRepresentable`. Weak: the view owns it.
     private weak var scanner: DataScannerViewController?
 
     var capturesAutomatically: Bool { false }
@@ -48,7 +43,6 @@ final class CameraImageSource: ImageSource {
     }
 }
 
-/// An image bundled with the app, used for UI tests. Name without extension, PNG.
 @MainActor
 final class BundledImageSource: ImageSource {
     private let name: String
@@ -68,7 +62,6 @@ final class BundledImageSource: ImageSource {
     }
 }
 
-/// Chooses the image source from the launch arguments.
 enum LabelScanLaunch {
     static let imageArgument = "-uiTestLabelImage"
 
@@ -82,11 +75,8 @@ enum LabelScanLaunch {
     }
 }
 
-/// Capture step of the label flow: live preview with a capture button, photo import, and a
-/// "Riprova" path when the text cannot be read (T027).
 struct LabelScanView: View {
     let source: any ImageSource
-    /// Called with a readable label (values found) and its OCR lines.
     var onRecognized: (ParsedLabel, [OCRLine]) -> Void
 
     @State private var phase: Phase = .ready
@@ -129,7 +119,6 @@ struct LabelScanView: View {
         .navigationTitle("Scansiona etichetta")
         .navigationBarTitleDisplayMode(.inline)
         .task {
-            // Bundled image (UI tests): read once, without a tap.
             if source.capturesAutomatically { await capture() }
         }
         .onChange(of: pickerItem) { _, item in
@@ -199,8 +188,6 @@ struct LabelScanView: View {
         }
     }
 
-    /// OCR and parse. Hands over the result when some nutrient values were found; otherwise
-    /// asks for a retry.
     private func read(_ image: CGImage) async {
         phase = .reading
         do {
@@ -218,8 +205,6 @@ struct LabelScanView: View {
     }
 }
 
-/// VisionKit live scanner in text mode. The scanner is handed to the camera source so that a
-/// still can be captured from it.
 struct DataScannerRepresentable: UIViewControllerRepresentable {
     let camera: CameraImageSource
 

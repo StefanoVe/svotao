@@ -4,11 +4,8 @@ import SwiftData
 import Testing
 @testable import Svotao
 
-/// Spec 003 T018 (R4, R16): the day, week and water descriptors of `DiaryQueries`, run against an
-/// in-memory store. The calendar is fixed (Europe/Rome, weeks start on Monday) so the dates are deterministic.
 @Suite @MainActor
 struct DiaryQueriesTests {
-    /// The container is kept as a property: a context alone does not keep its container alive.
     private let container = PersistenceController.makeInMemory()
 
     private var context: ModelContext { container.mainContext }
@@ -20,7 +17,6 @@ struct DiaryQueriesTests {
         return calendar
     }()
 
-    /// Thursday 17 December 2026 is the selected day in these tests.
     private var thursday: Date { date(2026, 12, 17) }
 
     private func date(_ year: Int, _ month: Int, _ day: Int, hour: Int = 0, minute: Int = 0) -> Date {
@@ -45,8 +41,6 @@ struct DiaryQueriesTests {
     private func fetchEntries(_ descriptor: FetchDescriptor<DiaryEntry>) throws -> [DiaryEntry] {
         try context.fetch(descriptor)
     }
-
-    // MARK: - Day range
 
     @Test func dayDescriptorReturnsOnlyThatDaysEntries() throws {
         let atStart = try addEntry(on: date(2026, 12, 17), name: "Alba")
@@ -77,8 +71,6 @@ struct DiaryQueriesTests {
         #expect(fetched.map(\.id) == [early.id, late.id])
     }
 
-    // MARK: - Water
-
     @Test func waterDescriptorReturnsOnlyThatDaysLogs() throws {
         context.insert(WaterLog(day: thursday, ml: 250, origin: .manual))
         context.insert(WaterLog(day: date(2026, 12, 18), ml: 500, origin: .manual))
@@ -91,10 +83,7 @@ struct DiaryQueriesTests {
         #expect(fetched.first?.ml == 250)
     }
 
-    // MARK: - Week
-
     @Test func weekDescriptorMarksExactlyTheDaysWithEntries() throws {
-        // Week of Monday 14 December 2026 to Sunday 20 December 2026.
         _ = try addEntry(on: date(2026, 12, 14), name: "Lunedì")
         _ = try addEntry(on: date(2026, 12, 16), name: "Mercoledì")
         _ = try addEntry(on: date(2026, 12, 16, hour: 21), name: "Mercoledì sera")

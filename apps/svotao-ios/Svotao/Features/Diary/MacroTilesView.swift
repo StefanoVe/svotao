@@ -1,9 +1,6 @@
 import NutritionCore
 import SwiftUI
 
-/// Protein, carbs and fat for the day, one tile each (T026, R10, FR-004, FR-005, FR-006, FR-030).
-/// Each tile is one VoiceOver element with the sentence from contracts/diary-ui.md › Macro tiles.
-/// Tiles sit side by side, and stack vertically at accessibility text sizes.
 struct MacroTilesView: View {
     let summary: DaySummary
 
@@ -39,7 +36,6 @@ struct MacroTilesView: View {
     }
 }
 
-/// One macro tile. `MacroProgress` decides the word and the amount (data-model.md `MacroProgress.state`).
 private struct MacroTile: View {
     let progress: MacroProgress
     let identifier: String
@@ -50,7 +46,6 @@ private struct MacroTile: View {
     @ScaledMetric(relativeTo: .body) private var ringSize: CGFloat = 60
     @ScaledMetric(relativeTo: .caption) private var nameRowHeight: CGFloat = 20
 
-    /// The number shown: the grams logged for the day, whatever the state.
     private var amount: Int { Int(progress.eaten.rounded()) }
 
     private var isOver: Bool {
@@ -71,7 +66,6 @@ private struct MacroTile: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-            // Same row height with or without the warning icon, so the rings line up across tiles.
             .frame(minHeight: nameRowHeight)
 
             GaugeRing(progress: progress.ringProgress, color: color, lineWidth: 8) {
@@ -94,21 +88,17 @@ private struct MacroTile: View {
     private var wordView: some View {
         switch progress.state {
         case .left:
-            // Within the target: only the name is shown, with no word.
             EmptyView()
         case .over:
-            // Over the target: the warning icon only, the number is the grams logged.
             Image(systemName: "exclamationmark.circle.fill")
                 .font(.caption)
                 .foregroundStyle(Color("Warning"))
                 .accessibilityHidden(true)
         case .noTarget:
-            // No target: only the grams eaten are shown, with no word.
             EmptyView()
         }
     }
 
-    /// VoiceOver sentence (contracts/diary-ui.md › Macro tiles). Integers use `%lld`, the name `%@`.
     private var accessibilityText: String {
         switch progress.state {
         case .left:

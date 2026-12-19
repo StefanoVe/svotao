@@ -1,0 +1,10 @@
+{
+  "bridge": [
+    { "status": 401 }
+  ],
+  "sources": {
+    "library": [],
+    "yazio": [],
+    "openFoodFacts": []
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "bridge": [
+    {
+      "status": 200,
+      "text": "{\"kind\": \"foods\", \"photoKind\": \"barcode\", \"barcode\": \"8000500310427\", \"foods\": []}"
+    }
+  ],
+  "sources": {
+    "library": [],
+    "yazio": [],
+    "openFoodFacts": []
+  },
+  "barcodeProduct": {
+    "barcode": "8000500310427",
+    "name": "Prodotto di prova",
+    "brand": "Test",
+    "kcal": 450,
+    "protein": 8,
+    "carbs": 60,
+    "fat": 20
+  }
+}

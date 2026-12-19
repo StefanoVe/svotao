@@ -18,8 +18,8 @@
 	<key>OFFContact</key><string>$(OFF_CONTACT)</string>
 	<key>OFFEnvironment</key><string>$(OFF_ENV)</string>
 	<key>AppGroupIdentifier</key><string>group.$(BUNDLE_PREFIX).svotao</string>
-	<key>NSCameraUsageDescription</key><string>Svotao usa la fotocamera per leggere le tabelle nutrizionali e i codici a barre.</string>
-	<key>NSPhotoLibraryUsageDescription</key><string>Svotao legge le foto delle etichette nutrizionali che scegli.</string>
+	<key>NSCameraUsageDescription</key><string>Svotao usa la fotocamera per leggere le tabelle nutrizionali, i codici a barre e i piatti.</string>
+	<key>NSPhotoLibraryUsageDescription</key><string>Svotao legge le foto delle etichette nutrizionali e dei piatti che scegli.</string>
 	<key>NSHealthShareUsageDescription</key><string>Svotao legge peso e calorie attive dall'app Salute.</string>
 	<key>NSHealthUpdateUsageDescription</key><string>Svotao scrive in Salute le calorie e i macronutrienti dei pasti e il peso che registri.</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key><array><string>$(BUNDLE_PREFIX).svotao.reminders</string></array>

@@ -1,8 +1,6 @@
 import SwiftData
 import SwiftUI
 
-/// Health settings (FR-032 – FR-035). Enabling asks for the HealthKit permissions. Denying them, or
-/// turning Health off, leaves the rest of the app working.
 struct HealthSettingsView: View {
     @Environment(\.modelContext) private var context
     @Query private var profiles: [Profile]

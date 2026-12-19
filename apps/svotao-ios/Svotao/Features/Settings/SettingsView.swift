@@ -2,7 +2,6 @@ import SwiftData
 import SwiftUI
 import WidgetKit
 
-/// Settings root. RootView wraps it in a NavigationStack.
 struct SettingsView: View {
     @Environment(\.modelContext) private var context
     @AppStorage("search.yazioEnabled", store: UserDefaults(suiteName: PersistenceController.appGroupIdentifier))
@@ -41,7 +40,6 @@ struct SettingsView: View {
             Section {
                 Toggle("Tracker dell'acqua", isOn: $waterEnabled)
                     .onChange(of: waterEnabled) { _, _ in
-                        // The widgets and the reminders read this setting, so refresh both at once.
                         WidgetCenter.shared.reloadAllTimelines()
                         Task { await ReminderScheduler(context: context).reschedule() }
                     }
@@ -62,6 +60,11 @@ struct SettingsView: View {
                         .foregroundStyle(.red)
                 }
                 Toggle("Cerca anche su YAZIO", isOn: $yazioEnabled)
+                NavigationLink {
+                    ClaudeAssistantSettingsView()
+                } label: {
+                    Label("Assistente Claude", systemImage: "text.bubble")
+                }
             } header: {
                 Text("I tuoi dati")
             } footer: {

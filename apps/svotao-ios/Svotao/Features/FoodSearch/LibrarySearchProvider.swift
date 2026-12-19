@@ -2,11 +2,6 @@ import FoodLookup
 import Foundation
 import NutritionCore
 
-/// The local food library as a merged-search source (spec 002). No debounce, no minimum length and no
-/// request budget: it works offline and is queried on every keystroke.
-///
-/// SwiftData's `ModelContext` is not `Sendable`, so the provider holds a main-actor closure instead of the
-/// context. `Dependencies.makeMergedSearch(context:)` builds the closure.
 struct LibrarySearchProvider: SearchProvider {
     let fetch: @MainActor @Sendable (String) -> [SearchCandidate]
 
@@ -19,7 +14,6 @@ struct LibrarySearchProvider: SearchProvider {
         return SearchPage(items: items, hasMore: false)
     }
 
-    /// Maps library foods to search rows. Runs on the main actor with the foods it was given.
     @MainActor
     static func candidates(from foods: [Food]) -> [SearchCandidate] {
         foods.map { food in
@@ -34,7 +28,8 @@ struct LibrarySearchProvider: SearchProvider {
                 missingFields: [],
                 rankScore: 0,
                 isVerified: false,
-                servings: food.servings)
+                servings: food.servings,
+                isAIEstimate: food.source == .aiEstimate)
         }
     }
 }
