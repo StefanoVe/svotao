@@ -21,7 +21,6 @@ struct AddFoodSheet: View {
     @State private var feedback: InlineFeedback?
     @FocusState private var isComposerFocused: Bool
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var modelContext
     @Environment(\.appDependencies) private var deps
 
@@ -71,42 +70,31 @@ struct AddFoodSheet: View {
                 .navigationTitle(isReplacing ? String(localized: "Sostituisci alimento") : slot.localizedName)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    if !isReplacing {
+                        ToolbarItem(placement: .principal) {
+                            mealMenu
+                        }
+                    }
                     ToolbarItem(placement: .cancellationAction) {
                         SvotaoButton(.close, role: .close) { dismiss() }
                     }
                     if !isReplacing {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Menu {
-                                Button { route = .manual } label: { Label(SvotaoAction.manualEntry) }
-                                Button { route = .recipes } label: { Label(SvotaoAction.recipes) }
-                            } label: {
-                                Label(SvotaoAction.more)
-                            }
+                        ToolbarItem(placement: .topBarTrailing) {
+                            moreMenu
                         }
                     }
                     ToolbarItemGroup(placement: .bottomBar) {
                         if !isReplacing {
-                            mealMenu
                             if isAssistantAvailable {
-                                messageButton(identifier: "addFood.message")
+                                messageButton
                             }
                             cameraButton
                         }
                     }
                     ToolbarSpacer(.flexible, placement: .bottomBar)
-                    if isClaudeMode {
-                        ToolbarItem(placement: .bottomBar) {
-                            composer
-                        }
-                    } else {
-                        DefaultToolbarItem(kind: .search, placement: .bottomBar)
-                    }
-                    if isAssistantAvailable && !isReplacing {
-                        ToolbarItemGroup(placement: .keyboard) {
-                            messageButton(identifier: "addFood.message.keyboard")
-                        }
-                    }
+                    DefaultToolbarItem(kind: .search, placement: .bottomBar)
                 }
+                .toolbar(isClaudeMode ? .hidden : .automatic, for: .bottomBar)
                 .navigationDestination(item: $route) { route in
                     switch route {
                     case .barcode(let code):
@@ -169,17 +157,28 @@ struct AddFoodSheet: View {
     @ViewBuilder
     private var content: some View {
         if isClaudeMode, let assistant {
-            ScrollView {
-                AssistantContentView(
-                    session: assistant,
-                    onExit: exitClaudeMode,
-                    onSearchManually: exitClaudeMode,
-                    onSearchManuallyWithText: searchManually,
-                    onAddMore: addMoreFromClaude,
-                    onDone: finishLogging
+            VStack(spacing: 0) {
+                ScrollView {
+                    AssistantContentView(
+                        session: assistant,
+                        onSearchManually: exitClaudeMode,
+                        onSearchManuallyWithText: searchManually,
+                        onAddMore: addMoreFromClaude,
+                        onDone: finishLogging
+                    )
+                    .padding(.top, 12)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                AssistantComposer(
+                    text: $text,
+                    isFocused: $isComposerFocused,
+                    isBusy: assistant.isBusy,
+                    onSend: sendToClaude,
+                    onCamera: presentCamera,
+                    onExitClaudeMode: exitClaudeMode
                 )
-                .padding(.top, 12)
             }
+            .background { DiaryHeaderBackground() }
         } else {
             SearchResultsList(
                 state: search?.state ?? MergedSearchState(),
@@ -216,36 +215,36 @@ struct AddFoodSheet: View {
             onCancel: { isCameraPresented = false })
     }
 
-    private var composer: some View {
-        TextField("Chiedi a Claude…", text: $text)
-            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-            .focused($isComposerFocused)
-            .submitLabel(.send)
-            .onSubmit(sendToClaude)
-            .accessibilityIdentifier("addFood.composer")
-    }
-
     private var mealMenu: some View {
         Menu {
             ForEach(MealSlot.allCases) { meal in
                 Button(meal.localizedName) { slot = meal }
             }
         } label: {
-            if dynamicTypeSize.isAccessibilitySize {
+            HStack(spacing: 6) {
                 Image(systemName: slot.iconName)
                     .foregroundStyle(slot.tint)
-            } else {
-                HStack(spacing: 4) {
-                    Image(systemName: slot.iconName)
-                        .foregroundStyle(slot.tint)
-                    Text(slot.localizedName)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .imageScale(.small)
-                }
+                Text(slot.localizedName)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Image(systemName: "chevron.down")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
             }
         }
         .accessibilityLabel("Pasto: \(slot.localizedName)")
         .accessibilityIdentifier("addFood.meal")
+    }
+
+    private var moreMenu: some View {
+        Menu {
+            Button { route = .manual } label: { Label(SvotaoAction.manualEntry) }
+            Button { route = .recipes } label: { Label(SvotaoAction.recipes) }
+        } label: {
+            Label(SvotaoAction.more)
+        }
     }
 
     private var cameraButton: some View {
@@ -257,18 +256,12 @@ struct AddFoodSheet: View {
         .accessibilityIdentifier("addFood.camera")
     }
 
-    private func messageButton(identifier: String) -> some View {
-        Button(action: toggleClaudeMode) {
-            Label(String(localized: SvotaoAction.message.title), systemImage: messageSymbol)
+    private var messageButton: some View {
+        Button(action: enterClaudeMode) {
+            Label(SvotaoAction.message)
         }
         .disabled(assistant?.isBusy ?? false)
-        .accessibilityValue(isClaudeMode ? String(localized: "Attivo") : "")
-        .accessibilityAddTraits(isClaudeMode ? .isSelected : [])
-        .accessibilityIdentifier(identifier)
-    }
-
-    private var messageSymbol: String {
-        (isClaudeMode ? SvotaoAction.message.selectedSystemImage : SvotaoAction.message.systemImage) ?? "text.bubble"
+        .accessibilityIdentifier("addFood.message")
     }
 
     private var isReplacing: Bool {
@@ -297,14 +290,6 @@ struct AddFoodSheet: View {
     private func searchManually(for query: String) {
         exitClaudeMode()
         text = query
-    }
-
-    private func toggleClaudeMode() {
-        if isClaudeMode {
-            exitClaudeMode()
-        } else {
-            enterClaudeMode()
-        }
     }
 
     private func enterClaudeMode() {

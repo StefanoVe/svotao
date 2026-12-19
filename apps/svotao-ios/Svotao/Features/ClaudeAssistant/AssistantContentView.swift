@@ -4,9 +4,8 @@ import SwiftUI
 struct AssistantContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appDependencies) private var deps
-    @ScaledMetric(relativeTo: .body) private var composerClearance: CGFloat = 96
+    @ScaledMetric(relativeTo: .title) private var introTopPadding: CGFloat = 80
     private let session: AssistantSession
-    private let onExit: () -> Void
     private let onSearchManually: () -> Void
     private let onSearchManuallyWithText: ((String) -> Void)?
     private let onAddMore: () -> Void
@@ -14,14 +13,12 @@ struct AssistantContentView: View {
 
     init(
         session: AssistantSession,
-        onExit: @escaping () -> Void,
         onSearchManually: @escaping () -> Void,
         onSearchManuallyWithText: ((String) -> Void)? = nil,
         onAddMore: @escaping () -> Void,
         onDone: @escaping () -> Void
     ) {
         self.session = session
-        self.onExit = onExit
         self.onSearchManually = onSearchManually
         self.onSearchManuallyWithText = onSearchManuallyWithText
         self.onAddMore = onAddMore
@@ -29,16 +26,40 @@ struct AssistantContentView: View {
     }
 
     var body: some View {
-        VStack(spacing: 12) {
-            AssistantModeHeader {
-                session.cancel()
-                onExit()
-            }
-            if let request = session.request {
+        if let request = session.request, isActive(request.stage) {
+            VStack(spacing: 12) {
                 content(for: request)
             }
+        } else {
+            intro
         }
-        .safeAreaPadding(.bottom, composerClearance)
+    }
+
+    private func isActive(_ stage: RequestStage) -> Bool {
+        switch stage {
+        case .idle, .closed, .cancelled: false
+        default: true
+        }
+    }
+
+    private var intro: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "text.bubble.fill")
+                .font(.system(size: 44))
+                .foregroundStyle(.tint)
+                .accessibilityHidden(true)
+            Text("Chiedi a Claude")
+                .font(.title2.bold())
+            Text("Scrivi cosa hai mangiato, per esempio «due uova e un caffè», oppure scatta una foto.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, 32)
+        .padding(.top, introTopPadding)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("assistant.intro")
     }
 
     @ViewBuilder
