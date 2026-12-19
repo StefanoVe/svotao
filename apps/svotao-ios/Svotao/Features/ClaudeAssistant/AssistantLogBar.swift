@@ -14,34 +14,7 @@ struct AssistantLogBar: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity)
-                .background {
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color(.systemGroupedBackground).opacity(0), location: 0),
-                            .init(color: Color(.systemGroupedBackground), location: 0.45),
-                            .init(color: Color(.systemGroupedBackground), location: 1)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
-                .overlay(alignment: .top) {
-                    fadeIntoBar
-                        .offset(y: -Self.fadeHeight)
-                }
         }
-    }
-
-    private static let fadeHeight: CGFloat = 24
-
-    private var fadeIntoBar: some View {
-        LinearGradient(
-            colors: [Color(.systemGroupedBackground).opacity(0), Color(.systemGroupedBackground)],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .frame(height: Self.fadeHeight)
-        .allowsHitTesting(false)
     }
 
     private func showsFoods(in request: AssistantRequest) -> Bool {

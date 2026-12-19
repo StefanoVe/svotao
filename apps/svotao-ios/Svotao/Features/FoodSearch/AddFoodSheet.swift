@@ -16,6 +16,7 @@ struct AddFoodSheet: View {
     @State private var route: Route?
     @State private var assistant: AssistantSession?
     @State private var isClaudeMode = false
+    @State private var isDraftingForClaude = false
     @State private var isCameraPresented = false
     @State private var cameraOutcome: CameraOutcome?
     @State private var feedback: InlineFeedback?
@@ -77,6 +78,11 @@ struct AddFoodSheet: View {
                     }
                     ToolbarItem(placement: .cancellationAction) {
                         SvotaoButton(.close, role: .close) { dismiss() }
+                    }
+                    if isClaudeMode {
+                        ToolbarItem(placement: .topBarLeading) {
+                            backToSearchButton
+                        }
                     }
                     if !isReplacing {
                         ToolbarItem(placement: .topBarTrailing) {
@@ -142,6 +148,7 @@ struct AddFoodSheet: View {
                     guard !available else { return }
                     assistant?.cancel()
                     isClaudeMode = false
+                    isDraftingForClaude = false
                 }
                 .onChange(of: assistant?.pendingRoute) { _, _ in
                     guard let photoRoute = assistant?.takePendingRoute() else { return }
@@ -156,7 +163,15 @@ struct AddFoodSheet: View {
 
     @ViewBuilder
     private var content: some View {
-        if isClaudeMode, let assistant {
+        if isClaudeMode, let assistant, isDraftingForClaude {
+            AssistantDraftEditor(
+                text: $text,
+                isFocused: $isComposerFocused,
+                isBusy: assistant.isBusy,
+                onSend: sendToClaude
+            )
+            .background { DiaryHeaderBackground() }
+        } else if isClaudeMode, let assistant {
             VStack(spacing: 0) {
                 ScrollView {
                     AssistantContentView(
@@ -267,6 +282,14 @@ struct AddFoodSheet: View {
         .accessibilityIdentifier("addFood.message")
     }
 
+    private var backToSearchButton: some View {
+        Button(action: exitClaudeMode) {
+            Label("Torna alla ricerca", systemImage: "chevron.backward")
+        }
+        .labelStyle(.iconOnly)
+        .accessibilityIdentifier("addFood.backToSearch")
+    }
+
     private var isReplacing: Bool {
         replacing != nil
     }
@@ -297,12 +320,14 @@ struct AddFoodSheet: View {
 
     private func enterClaudeMode() {
         isClaudeMode = true
+        isDraftingForClaude = true
         Task { isComposerFocused = true }
     }
 
     private func exitClaudeMode() {
         assistant?.cancel()
         isClaudeMode = false
+        isDraftingForClaude = false
         search?.update(query: text)
     }
 
@@ -312,16 +337,20 @@ struct AddFoodSheet: View {
     }
 
     private func sendToClaude() {
+        isDraftingForClaude = false
+        isComposerFocused = false
         assistant?.send(text: text, diaryDay: day, screenMeal: slot)
     }
 
     private func sendPhoto(_ photo: EncodedPhoto, note: String?) {
         isClaudeMode = true
+        isDraftingForClaude = false
         assistant?.send(photo: photo, note: note, diaryDay: day, screenMeal: slot)
     }
 
     private func openPhotoRoute(_ photoRoute: PhotoRoute) {
         isClaudeMode = false
+        isDraftingForClaude = false
         search?.update(query: text)
         switch photoRoute {
         case .barcode(let digits?):

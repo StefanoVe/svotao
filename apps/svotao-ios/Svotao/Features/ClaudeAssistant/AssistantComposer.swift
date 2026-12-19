@@ -52,11 +52,10 @@ struct AssistantComposer: View {
 
     private var field: some View {
         HStack(alignment: .bottom, spacing: 6) {
-            TextField("Chiedi a Claude…", text: $text)
+            TextField("Chiedi a Claude…", text: $text, axis: .vertical)
+                .lineLimit(1...5)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .focused(isFocused)
-                .submitLabel(.send)
-                .onSubmit(submitIfPossible)
                 .accessibilityIdentifier("addFood.composer")
                 .padding(.vertical, 11)
                 .padding(.leading, 16)

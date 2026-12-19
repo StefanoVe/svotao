@@ -1,7 +1,6 @@
 import XCTest
 
 final class ClaudeAssistantUITests: XCTestCase {
-    private let sendKeyLabels = ["Invia", "Send"]
     private let closeLabels = ["chiudi", "Chiudi"]
 
     private func launch(scenario: String? = nil, extraArguments: [String] = []) -> XCUIApplication {
@@ -44,32 +43,22 @@ final class ClaudeAssistantUITests: XCTestCase {
         let message = element(app, "addFood.message")
         XCTAssertTrue(message.waitForExistence(timeout: 5))
         message.tap()
-        XCTAssertTrue(app.textFields["addFood.composer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "addFood.composer").waitForExistence(timeout: 5))
     }
 
     private func sendFromComposer(_ app: XCUIApplication, text: String) {
-        let composer = app.textFields["addFood.composer"]
+        let composer = element(app, "addFood.composer")
         XCTAssertTrue(composer.waitForExistence(timeout: 5))
         composer.tap()
         composer.typeText(text)
-        tapKeyboardSendKey(app)
+        element(app, "addFood.send").tap()
     }
 
     private func resendFromComposer(_ app: XCUIApplication) {
-        let composer = app.textFields["addFood.composer"]
+        let composer = element(app, "addFood.composer")
         XCTAssertTrue(composer.waitForExistence(timeout: 5))
         composer.tap()
-        tapKeyboardSendKey(app)
-    }
-
-    private func tapKeyboardSendKey(_ app: XCUIApplication) {
-        let keyboard = app.keyboards.firstMatch
-        XCTAssertTrue(keyboard.waitForExistence(timeout: 3))
-        for label in sendKeyLabels where keyboard.buttons[label].exists {
-            keyboard.buttons[label].tap()
-            return
-        }
-        XCTFail("the keyboard has no send key (\(sendKeyLabels.joined(separator: " / ")))")
+        element(app, "addFood.send").tap()
     }
 
     private func closeSheet(_ app: XCUIApplication) {
@@ -91,7 +80,7 @@ final class ClaudeAssistantUITests: XCTestCase {
     }
 
     private func composerText(_ app: XCUIApplication) -> String? {
-        app.textFields["addFood.composer"].value as? String
+        element(app, "addFood.composer").value as? String
     }
 
     private func dismissSheet(_ app: XCUIApplication) {
@@ -197,7 +186,7 @@ final class ClaudeAssistantUITests: XCTestCase {
         XCTAssertTrue(element(app, "assistant.recap.kcalLeft").waitForExistence(timeout: 5))
 
         element(app, "assistant.recap.undo").tap()
-        XCTAssertTrue(app.textFields["addFood.composer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "addFood.composer").waitForExistence(timeout: 5))
         XCTAssertEqual(composerText(app), request)
 
         resendFromComposer(app)
@@ -206,7 +195,7 @@ final class ClaudeAssistantUITests: XCTestCase {
         XCTAssertTrue(recap.waitForExistence(timeout: 10))
 
         element(app, "assistant.recap.addMore").tap()
-        XCTAssertTrue(app.textFields["addFood.composer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "addFood.composer").waitForExistence(timeout: 5))
         XCTAssertNotEqual(composerText(app), request)
         dismissSheet(app)
         openYesterdayInDiary(app)
@@ -262,7 +251,7 @@ final class ClaudeAssistantUITests: XCTestCase {
             XCTAssertEqual(composerText(app), request, failure.scenario)
 
             element(app, "assistant.note.dismiss").tap()
-            XCTAssertTrue(app.textFields["addFood.composer"].waitForExistence(timeout: 5), failure.scenario)
+            XCTAssertTrue(element(app, "addFood.composer").waitForExistence(timeout: 5), failure.scenario)
             XCTAssertEqual(composerText(app), request, failure.scenario)
             app.terminate()
         }
