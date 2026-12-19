@@ -30,9 +30,13 @@ enum SearchRanking {
             }
         }
         return groups.map { group in
-            group.dropFirst().reduce(group[0]) { best, candidate in
+            let winner = group.dropFirst().reduce(group[0]) { best, candidate in
                 precedes(candidate, best) ? candidate : best
             }
+            guard winner.servings.isEmpty,
+                  let servings = group.first(where: { !$0.servings.isEmpty })?.servings
+            else { return winner }
+            return winner.withServings(servings)
         }
     }
 

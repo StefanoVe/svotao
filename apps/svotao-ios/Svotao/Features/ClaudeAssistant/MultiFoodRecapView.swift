@@ -11,9 +11,7 @@ struct MultiFoodRecapView: View {
     private let aiEstimateFoodIndices: Set<Int>
     private let alternativesByFood: [Int: [Candidate]]
     private let onPortionChange: (Int, RequestedPortion) -> Void
-    private let onMealChange: (Int, MealSlot) -> Void
     private let onDayChange: (Int, Date) -> Void
-    private let onLog: () -> Void
     private let onReject: (Int) -> Void
     private let onRemove: (Int) -> Void
     private let onRestore: (Int) -> Void
@@ -31,9 +29,7 @@ struct MultiFoodRecapView: View {
         aiEstimateFoodIndices: Set<Int> = [],
         alternativesByFood: [Int: [Candidate]] = [:],
         onPortionChange: @escaping (Int, RequestedPortion) -> Void,
-        onMealChange: @escaping (Int, MealSlot) -> Void,
         onDayChange: @escaping (Int, Date) -> Void,
-        onLog: @escaping () -> Void,
         onReject: @escaping (Int) -> Void = { _ in },
         onRemove: @escaping (Int) -> Void = { _ in },
         onRestore: @escaping (Int) -> Void = { _ in },
@@ -50,9 +46,7 @@ struct MultiFoodRecapView: View {
         self.aiEstimateFoodIndices = aiEstimateFoodIndices
         self.alternativesByFood = alternativesByFood
         self.onPortionChange = onPortionChange
-        self.onMealChange = onMealChange
         self.onDayChange = onDayChange
-        self.onLog = onLog
         self.onReject = onReject
         self.onRemove = onRemove
         self.onRestore = onRestore
@@ -71,7 +65,6 @@ struct MultiFoodRecapView: View {
                     row(for: food)
                 }
             }
-            footer
         }
         .padding(.horizontal, 16)
         .accessibilityElement(children: .contain)
@@ -105,14 +98,12 @@ struct MultiFoodRecapView: View {
                         onChange: { onPortionChange(food.index, $0) }
                     )
                 }
-                GroupedSection("Pasto") {
+                GroupedSection {
                     FoodWhenControl(
-                        meal: food.meal,
                         day: food.day,
                         diaryDay: diaryDay,
                         latestDay: latestDay,
                         index: food.index,
-                        onMealChange: { onMealChange(food.index, $0) },
                         onDayChange: { onDayChange(food.index, $0) }
                     )
                 }
@@ -270,22 +261,6 @@ struct MultiFoodRecapView: View {
         .accessibilityIdentifier("assistant.card.\(food.index).remove")
     }
 
-    private var footer: some View {
-        Button(action: onLog) {
-            Label("Registra \(remainingFoods.count)", systemImage: "checkmark.circle.fill")
-                .font(.headline)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: 28)
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
-        .disabled(!canLog)
-        .accessibilityLabel("Registra \(foodCountTitle)")
-        .accessibilityIdentifier("assistant.multi.ok")
-    }
-
     private var remainingFoods: [RequestedFood] {
         foods.filter { !isRemoved($0) }
     }
@@ -299,11 +274,6 @@ struct MultiFoodRecapView: View {
             total + (FoodFigures(food: food).nutrients?.kcal ?? 0)
         }
         return Int(kcal.rounded())
-    }
-
-    private var canLog: Bool {
-        !remainingFoods.isEmpty
-            && remainingFoods.allSatisfy { [FoodCardState.proposed, .estimate].contains($0.state) }
     }
 
     private func isRemoved(_ food: RequestedFood) -> Bool {
@@ -355,9 +325,7 @@ struct FoodBusyIndicator: View {
         diaryDay: .now,
         latestDay: .now,
         onPortionChange: { _, _ in },
-        onMealChange: { _, _ in },
         onDayChange: { _, _ in },
-        onLog: {}
     )
 }
 

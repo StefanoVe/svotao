@@ -57,7 +57,22 @@ public struct SearchCandidate: Sendable, Equatable, Identifiable {
             missingFields: remote.missingFields,
             rankScore: 0,
             isVerified: false,
-            servings: remote.servings,
+            servings: Self.servings(for: remote),
             categoryKey: remote.categoryKey)
+    }
+
+    func withServings(_ servings: [Serving]) -> SearchCandidate {
+        SearchCandidate(
+            provider: provider, name: name, brand: brand, barcode: barcode, productId: productId,
+            basis: basis, nutrients: nutrients, missingFields: missingFields, rankScore: rankScore,
+            isVerified: isVerified, servings: servings, categoryKey: categoryKey,
+            isAIEstimate: isAIEstimate)
+    }
+
+    private static func servings(for remote: RemoteProduct) -> [Serving] {
+        guard remote.servings.isEmpty else { return remote.servings }
+        guard let grams = remote.servingGrams, grams > 0 else { return [] }
+        let label = remote.servingSize.flatMap { $0.isEmpty ? nil : $0 } ?? "porzione"
+        return [Serving(label: label, grams: grams)]
     }
 }

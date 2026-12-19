@@ -9,11 +9,8 @@ struct ProposalCardView: View {
     private let latestDay: Date
     private let isAIEstimateFood: Bool
     private let onPortionChange: (RequestedPortion) -> Void
-    private let onMealChange: (MealSlot) -> Void
     private let onDayChange: (Date) -> Void
-    private let onLog: () -> Void
     private let alternatives: [Candidate]
-    private let onReject: () -> Void
     private let onPickAlternative: (Candidate) -> Void
     private let onSearchAgain: (String?) -> Void
     private let onEstimateAnyway: () -> Void
@@ -27,10 +24,7 @@ struct ProposalCardView: View {
         isAIEstimateFood: Bool = false,
         alternatives: [Candidate] = [],
         onPortionChange: @escaping (RequestedPortion) -> Void,
-        onMealChange: @escaping (MealSlot) -> Void,
         onDayChange: @escaping (Date) -> Void,
-        onLog: @escaping () -> Void,
-        onReject: @escaping () -> Void = {},
         onPickAlternative: @escaping (Candidate) -> Void = { _ in },
         onSearchAgain: @escaping (String?) -> Void = { _ in },
         onEstimateAnyway: @escaping () -> Void = {},
@@ -43,10 +37,7 @@ struct ProposalCardView: View {
         self.isAIEstimateFood = isAIEstimateFood
         self.alternatives = alternatives
         self.onPortionChange = onPortionChange
-        self.onMealChange = onMealChange
         self.onDayChange = onDayChange
-        self.onLog = onLog
-        self.onReject = onReject
         self.onPickAlternative = onPickAlternative
         self.onSearchAgain = onSearchAgain
         self.onEstimateAnyway = onEstimateAnyway
@@ -75,14 +66,12 @@ struct ProposalCardView: View {
                     onChange: onPortionChange
                 )
             }
-            GroupedSection("Pasto") {
+            GroupedSection {
                 FoodWhenControl(
-                    meal: food.meal,
                     day: food.day,
                     diaryDay: diaryDay,
                     latestDay: latestDay,
                     index: food.index,
-                    onMealChange: onMealChange,
                     onDayChange: onDayChange
                 )
             }
@@ -117,47 +106,11 @@ struct ProposalCardView: View {
             }
         case .proposed:
             GroupedSection {
-                decisionButtons
                 estimateAnywayButton
             }
         default:
-            GroupedSection {
-                decisionButtons
-            }
+            EmptyView()
         }
-    }
-
-    private var decisionButtons: some View {
-        VStack(spacing: 10) {
-            logButton
-            rejectButton
-        }
-    }
-
-    private var logButton: some View {
-        Button(action: onLog) {
-            Label("Registra", systemImage: "checkmark.circle.fill")
-                .font(.headline)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: 28)
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
-        .disabled(!canLog)
-        .accessibilityIdentifier("assistant.card.\(food.index).ok")
-    }
-
-    private var rejectButton: some View {
-        Button("No", action: onReject)
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .frame(maxWidth: .infinity)
-            .disabled(!canLog)
-            .accessibilityLabel("Scarta proposta")
-            .accessibilityIdentifier("assistant.card.\(food.index).no")
     }
 
     private var estimateAnywayButton: some View {
@@ -222,10 +175,6 @@ struct ProposalCardView: View {
             return "Non trovato su Open Food Facts: valori stimati"
         }
         return nil
-    }
-
-    private var canLog: Bool {
-        [FoodCardState.proposed, .estimate].contains(food.state)
     }
 }
 
@@ -497,72 +446,56 @@ struct FoodPortionControl: View {
 }
 
 struct FoodWhenControl: View {
-    private let meal: MealSlot
     private let day: Date
     private let diaryDay: Date
     private let latestDay: Date
     private let index: Int
-    private let onMealChange: (MealSlot) -> Void
     private let onDayChange: (Date) -> Void
 
     init(
-        meal: MealSlot,
         day: Date,
         diaryDay: Date,
         latestDay: Date,
         index: Int,
-        onMealChange: @escaping (MealSlot) -> Void,
         onDayChange: @escaping (Date) -> Void
     ) {
-        self.meal = meal
         self.day = day
         self.diaryDay = diaryDay
         self.latestDay = latestDay
         self.index = index
-        self.onMealChange = onMealChange
         self.onDayChange = onDayChange
     }
 
     var body: some View {
+        dayRow
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(whenSummary)
+            .accessibilityIdentifier("assistant.card.\(index).when")
+    }
+
+    private var dayRow: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
-                mealMenu
+                dayLabel
                 Spacer(minLength: 0)
                 dayPicker
             }
-            VStack(alignment: .leading, spacing: 8) {
-                mealMenu
+            VStack(alignment: .leading, spacing: 6) {
+                dayLabel
                 dayPicker
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(whenSummary)
-        .accessibilityIdentifier("assistant.card.\(index).when")
+        .frame(minHeight: 44)
     }
 
-    private var mealMenu: some View {
-        Menu {
-            Picker("Pasto", selection: Binding(get: { meal }, set: onMealChange)) {
-                ForEach(MealSlot.allCases) { slot in
-                    Text(slot.localizedName).tag(slot)
-                }
-            }
-        } label: {
-            HStack(spacing: 4) {
-                Text(mealTitle)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption2)
-                    .accessibilityHidden(true)
-            }
-        }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
-        .accessibilityLabel("Pasto: \(mealTitle)")
+    private var dayLabel: some View {
+        Text("Giorno")
+            .font(.body)
+            .accessibilityHidden(true)
     }
 
     private var whenSummary: String {
-        String(localized: "Pasto e giorno: \(meal.localizedName), \(day.formatted(date: .abbreviated, time: .omitted))")
+        String(localized: "Giorno: \(day.formatted(date: .abbreviated, time: .omitted))")
     }
 
     private var dayPicker: some View {
@@ -574,13 +507,7 @@ struct FoodWhenControl: View {
         )
         .labelsHidden()
         .datePickerStyle(.compact)
-        .frame(minHeight: 44, alignment: .leading)
-    }
-
-    private var mealTitle: String {
-        let isDiaryDay = Calendar.current.isDate(day, inSameDayAs: diaryDay)
-        guard !isDiaryDay else { return meal.localizedName }
-        return "\(meal.localizedName) · \(day.formatted(.dateTime.day().month(.abbreviated)))"
+        .frame(minHeight: 44, alignment: .trailing)
     }
 }
 
@@ -590,9 +517,7 @@ struct FoodWhenControl: View {
         diaryDay: .now,
         latestDay: .now,
         onPortionChange: { _ in },
-        onMealChange: { _ in },
         onDayChange: { _ in },
-        onLog: {}
     )
 }
 

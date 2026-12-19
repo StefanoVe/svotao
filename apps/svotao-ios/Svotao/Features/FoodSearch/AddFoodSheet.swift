@@ -169,6 +169,9 @@ struct AddFoodSheet: View {
                     .padding(.top, 12)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .safeAreaInset(edge: .bottom) {
+                    AssistantLogBar(session: assistant)
+                }
                 AssistantComposer(
                     text: $text,
                     isFocused: $isComposerFocused,
