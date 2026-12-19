@@ -332,6 +332,13 @@ final class DiaryRedesignUITests: XCTestCase {
         XCTAssertNotNil(todayText.range(of: #"\d"#, options: .regularExpression), "today's fibre should be a number: \(todayText)")
         XCTAssertFalse(todayText.contains("—"), "today's fibre should not be a dash: \(todayText)")
 
+        let editTargets = element(app, "breakdown.editTargets")
+        XCTAssertTrue(scrollTo(app, editTargets))
+        editTargets.tap()
+        XCTAssertTrue(app.navigationBars["Obiettivi"].waitForExistence(timeout: 10), "targets screen did not open from the breakdown")
+        dismissNavigation(app, title: "Obiettivi")
+        XCTAssertTrue(element(app, "breakdown.screen").waitForExistence(timeout: 5), "breakdown not back after the targets screen")
+
         dismissNavigation(app, title: "Dettaglio del giorno")
         XCTAssertTrue(element(app, "diary.goalCard").waitForExistence(timeout: 5))
     }

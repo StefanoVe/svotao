@@ -41,6 +41,7 @@ struct DailyBreakdownView: View {
     var body: some View {
         let summary = self.summary
         DailyBreakdownContent(day: day, summary: summary)
+            .equatable()
     }
 }
 
@@ -388,6 +389,12 @@ private struct DailyBreakdownContent: View {
 
     private func count(_ value: Double) -> Int {
         Int(min(max(value.rounded(), 0), 1_000_000_000_000))
+    }
+}
+
+extension DailyBreakdownContent: Equatable {
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.day == rhs.day && lhs.summary == rhs.summary
     }
 }
 
