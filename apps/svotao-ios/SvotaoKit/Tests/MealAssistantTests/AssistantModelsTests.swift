@@ -37,4 +37,48 @@ import Testing
     @Test func errorFoodCannotJumpStraightToEstimate() {
         #expect(!FoodCardState.error.canMove(to: .estimate))
     }
+
+    @Test func searchingChoosingAndProposalsCanEnterDecidingPortions() {
+        #expect(RequestStage.searching.canMove(to: .decidingPortions))
+        #expect(RequestStage.choosing.canMove(to: .decidingPortions))
+        #expect(RequestStage.proposals.canMove(to: .decidingPortions))
+    }
+
+    @Test func decidingPortionsLeadsToEstimatingOrProposalsOnly() {
+        #expect(RequestStage.decidingPortions.canMove(to: .estimating))
+        #expect(RequestStage.decidingPortions.canMove(to: .proposals))
+        #expect(!RequestStage.decidingPortions.canMove(to: .choosing))
+        #expect(!RequestStage.decidingPortions.canMove(to: .searching))
+        #expect(!RequestStage.decidingPortions.canMove(to: .logging))
+    }
+
+    @Test func decidingPortionsIsActiveAndCanFailOrBeCancelled() {
+        #expect(RequestStage.decidingPortions.isActive)
+        #expect(RequestStage.decidingPortions.canMove(to: .failed(.unreachable)))
+        #expect(RequestStage.decidingPortions.canMove(to: .cancelled))
+    }
+
+    @Test func requestedFoodWithoutPortionNeedsOne() {
+        let food = RequestedFood(
+            index: 0, query: "panino kebab", displayName: "Panino kebab",
+            portion: nil, meal: .dinner, day: Date(), origin: .text)
+        #expect(food.needsPortion)
+        #expect(food.portion == nil)
+    }
+
+    @Test func requestedFoodWithPortionDoesNotNeedOne() {
+        let food = RequestedFood(
+            index: 0, query: "pasta", displayName: "Pasta",
+            portion: RequestedPortion(quantity: 80, unit: .g, grams: 80, portionAssumed: false),
+            meal: .lunch, day: Date(), origin: .text)
+        #expect(!food.needsPortion)
+    }
+
+    @Test func newFoodStartsWithoutReasonOrFallback() {
+        let food = RequestedFood(
+            index: 0, query: "pasta", displayName: "Pasta",
+            portion: nil, meal: .lunch, day: Date(), origin: .text)
+        #expect(food.portionReason == nil)
+        #expect(food.portionFallback == nil)
+    }
 }

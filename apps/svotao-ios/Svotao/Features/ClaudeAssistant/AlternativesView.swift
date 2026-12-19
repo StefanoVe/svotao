@@ -6,9 +6,10 @@ import SwiftUI
 struct AlternativesView: View {
     @State private var isRefining = false
     @State private var refineText = ""
+    @FocusState private var isRefineFocused: Bool
     private let foodName: String
     private let index: Int
-    private let grams: Double
+    private let grams: Double?
     private let candidates: [Candidate]
     private let onPick: (Candidate) -> Void
     private let onSearchAgain: (String?) -> Void
@@ -18,7 +19,7 @@ struct AlternativesView: View {
     init(
         foodName: String,
         index: Int,
-        grams: Double,
+        grams: Double?,
         candidates: [Candidate],
         onPick: @escaping (Candidate) -> Void,
         onSearchAgain: @escaping (String?) -> Void = { _ in },
@@ -61,8 +62,9 @@ struct AlternativesView: View {
     }
 
     private func alternativeRow(_ candidate: Candidate, position: Int) -> some View {
-        let kcal = candidate.nutrients.forAmount(grams).kcal
+        let kcal = grams.map { candidate.nutrients.forAmount($0).kcal }
         return Button {
+            isRefineFocused = false
             onPick(candidate)
         } label: {
             HStack(alignment: .center, spacing: 10) {
@@ -80,9 +82,11 @@ struct AlternativesView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text("\(kcal, format: .number.precision(.fractionLength(0))) kcal")
-                    .font(.subheadline.weight(.semibold))
-                    .monospacedDigit()
+                if let kcal {
+                    Text("\(kcal, format: .number.precision(.fractionLength(0))) kcal")
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                }
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
@@ -97,7 +101,7 @@ struct AlternativesView: View {
                 candidate.name,
                 candidate.brand,
                 FoodFigures.sourceTitle(candidate.provider),
-                "\(kcal.formatted(.number.precision(.fractionLength(0)))) kcal",
+                kcal.map { "\($0.formatted(.number.precision(.fractionLength(0)))) kcal" },
             ]
             .compactMap { $0 }
             .joined(separator: ", ")
@@ -112,6 +116,7 @@ struct AlternativesView: View {
                 TextField("Precisa (facoltativo)", text: $refineText)
                     .textFieldStyle(.roundedBorder)
                     .submitLabel(.search)
+                    .focused($isRefineFocused)
                     .onSubmit(runSearchAgain)
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("assistant.card.\(index).refine")
@@ -174,6 +179,7 @@ struct AlternativesView: View {
     }
 
     private func runSearchAgain() {
+        isRefineFocused = false
         let trimmed = refineText.trimmingCharacters(in: .whitespacesAndNewlines)
         onSearchAgain(trimmed.isEmpty ? nil : trimmed)
     }

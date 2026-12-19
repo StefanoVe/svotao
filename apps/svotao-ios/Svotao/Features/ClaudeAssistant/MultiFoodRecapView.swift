@@ -8,6 +8,8 @@ struct MultiFoodRecapView: View {
     private let diaryDay: Date
     private let latestDay: Date
     private let busyLabel: LocalizedStringResource
+    private let busyFoodIndices: Set<Int>
+    private let decidingPortionIndices: Set<Int>
     private let aiEstimateFoodIndices: Set<Int>
     private let alternativesByFood: [Int: [Candidate]]
     private let onPortionChange: (Int, RequestedPortion) -> Void
@@ -26,6 +28,8 @@ struct MultiFoodRecapView: View {
         diaryDay: Date,
         latestDay: Date,
         busyLabel: LocalizedStringResource = "Capisco la richiesta…",
+        busyFoodIndices: Set<Int> = [],
+        decidingPortionIndices: Set<Int> = [],
         aiEstimateFoodIndices: Set<Int> = [],
         alternativesByFood: [Int: [Candidate]] = [:],
         onPortionChange: @escaping (Int, RequestedPortion) -> Void,
@@ -43,6 +47,8 @@ struct MultiFoodRecapView: View {
         self.diaryDay = diaryDay
         self.latestDay = latestDay
         self.busyLabel = busyLabel
+        self.busyFoodIndices = busyFoodIndices
+        self.decidingPortionIndices = decidingPortionIndices
         self.aiEstimateFoodIndices = aiEstimateFoodIndices
         self.alternativesByFood = alternativesByFood
         self.onPortionChange = onPortionChange
@@ -90,14 +96,11 @@ struct MultiFoodRecapView: View {
                 GroupedSection {
                     FoodSummaryView(figures: figures, index: food.index)
                 }
-                GroupedSection("Quantità") {
-                    FoodPortionControl(
-                        portion: food.portion,
-                        candidate: food.chosen,
-                        index: food.index,
-                        onChange: { onPortionChange(food.index, $0) }
-                    )
-                }
+                FoodPortionSection(
+                    food: food,
+                    isDeciding: decidingPortionIndices.contains(food.index),
+                    onChange: { onPortionChange(food.index, $0) }
+                )
                 GroupedSection {
                     FoodWhenControl(
                         day: food.day,
@@ -120,7 +123,7 @@ struct MultiFoodRecapView: View {
                         errorSection(for: food)
                     }
                 }
-                if food.state == .busy {
+                if food.state == .busy || busyFoodIndices.contains(food.index) {
                     GroupedSection {
                         FoodBusyIndicator(index: food.index, label: busyLabel)
                     }
@@ -169,7 +172,7 @@ struct MultiFoodRecapView: View {
         AlternativesView(
             foodName: FoodFigures(food: food).name,
             index: food.index,
-            grams: food.portion.grams,
+            grams: food.portion?.grams,
             candidates: alternativesByFood[food.index] ?? [],
             onPick: { onPickAlternative(food.index, $0) },
             onSearchAgain: { onSearchAgain(food.index, $0) },
@@ -286,10 +289,12 @@ struct FoodBusyIndicator: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let index: Int
     private let label: LocalizedStringResource
+    private let identifier: String
 
-    init(index: Int, label: LocalizedStringResource) {
+    init(index: Int, label: LocalizedStringResource, identifier: String = "busy") {
         self.index = index
         self.label = label
+        self.identifier = identifier
     }
 
     var body: some View {
@@ -303,7 +308,7 @@ struct FoodBusyIndicator: View {
         .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
-        .accessibilityIdentifier("assistant.card.\(index).busy")
+        .accessibilityIdentifier("assistant.card.\(index).\(identifier)")
     }
 
     @ViewBuilder

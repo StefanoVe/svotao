@@ -4,76 +4,94 @@ import MealAssistant
 import NutritionCore
 import Testing
 
-private func candidate(servings: [Serving] = []) -> Candidate {
-    SearchCandidate(
-        provider: .library, name: "Yogurt", productId: "yogurt-1", basis: .per100g,
-        nutrients: Nutrients(kcal: 60, fat: 3, carbs: 5, protein: 4), servings: servings)
-}
-
-private func claimed(_ quantity: Double, _ unit: PortionUnit, grams: Double, assumed: Bool = true) -> RequestedPortion {
-    RequestedPortion(quantity: quantity, unit: unit, grams: grams, portionAssumed: assumed)
-}
-
 private let cup = Serving(label: "vasetto", grams: 125)
+private let fetta = Serving(label: "fetta", grams: 7)
+
+private func decision(
+    _ quantity: Double, _ unit: PortionUnit, grams: Double, servingUsed: String? = nil, assumed: Bool = true
+) -> PortionDecision {
+    PortionDecision(
+        foodIndex: 0, quantity: quantity, unit: unit, grams: grams, servingUsed: servingUsed,
+        portionAssumed: assumed, reason: "una porzione media")
+}
 
 @Suite struct PortionResolverTests {
-    @Test func gramsAreLoggedAsClaimed() {
-        let resolved = PortionResolver.resolve(claimed(150, .g, grams: 150, assumed: false), candidate: candidate())
-        #expect(resolved == RequestedPortion(quantity: 150, unit: .g, grams: 150, portionAssumed: false))
+    @Test func statedGramsAreTakenAsTheWeight() {
+        #expect(PortionResolver.stated(quantity: 150, unit: .g) == RequestedPortion(quantity: 150, unit: .g, grams: 150, portionAssumed: false))
     }
 
-    @Test func millilitresOnAGramBasisFoodUseGramsOneToOne() {
-        let resolved = PortionResolver.resolve(claimed(250, .ml, grams: 260), candidate: candidate())
-        #expect(resolved == RequestedPortion(quantity: 250, unit: .ml, grams: 250, portionAssumed: true))
+    @Test func statedMillilitresUseGramsOneToOne() {
+        #expect(PortionResolver.stated(quantity: 250, unit: .ml) == RequestedPortion(quantity: 250, unit: .ml, grams: 250, portionAssumed: false))
     }
 
-    @Test func servingUsesTheCandidatesOwnServingNotClaudesGrams() {
-        let resolved = PortionResolver.resolve(claimed(2, .serving, grams: 80), candidate: candidate(servings: [cup]))
-        #expect(resolved == RequestedPortion(quantity: 2, unit: .serving, grams: 250, portionAssumed: true))
+    @Test func countedUnitsAreNeverStatedWithoutADecision() {
+        #expect(PortionResolver.stated(quantity: 2, unit: .serving) == nil)
+        #expect(PortionResolver.stated(quantity: 2, unit: .piece) == nil)
     }
 
-    @Test func pieceWithACandidateServingIsLoggedAsServings() {
-        let resolved = PortionResolver.resolve(claimed(3, .piece, grams: 90), candidate: candidate(servings: [Serving(label: "biscotto", grams: 30)]))
-        #expect(resolved == RequestedPortion(quantity: 3, unit: .serving, grams: 90, portionAssumed: true))
+    @Test func decisionWithAServingUsesTheRecordWeightNotClaudesGrams() {
+        let applied = PortionResolver.apply(decision(2, .serving, grams: 15, servingUsed: "fetta", assumed: false), to: [fetta, cup])
+        #expect(applied == RequestedPortion(quantity: 2, unit: .serving, grams: 14, portionAssumed: false, servingLabel: "fetta"))
     }
 
-    @Test func servingWithoutCandidateServingFallsBackToClaudesGrams() {
-        let resolved = PortionResolver.resolve(claimed(2, .serving, grams: 110), candidate: candidate())
-        #expect(resolved == RequestedPortion(quantity: 110, unit: .g, grams: 110, portionAssumed: true))
+    @Test func servingLabelMatchesIgnoringCaseAndKeepsTheSentLabel() {
+        let applied = PortionResolver.apply(decision(1, .serving, grams: 125, servingUsed: " VASETTO ", assumed: false), to: [cup])
+        #expect(applied == RequestedPortion(quantity: 1, unit: .serving, grams: 125, portionAssumed: false, servingLabel: "vasetto"))
     }
 
-    @Test func pieceWithoutCandidateServingFallsBackToClaudesGrams() {
-        let resolved = PortionResolver.resolve(claimed(2, .piece, grams: 110), candidate: nil)
-        #expect(resolved == RequestedPortion(quantity: 110, unit: .g, grams: 110, portionAssumed: true))
+    @Test func decisionWithAServingLabelThatIsNotThereAppliesNothing() {
+        #expect(PortionResolver.apply(decision(1, .serving, grams: 7, servingUsed: "scatola", assumed: false), to: [fetta]) == nil)
     }
 
-    @Test func assumedPortionStaysAssumedAndIsNotAnEstimate() {
-        let resolved = PortionResolver.resolve(claimed(120, .g, grams: 120, assumed: true), candidate: candidate())
-        #expect(resolved.portionAssumed)
+    @Test func gramDecisionWithoutAServingIsQuantityAsAnswered() {
+        let applied = PortionResolver.apply(decision(150, .g, grams: 150.5, assumed: false), to: [])
+        #expect(applied == RequestedPortion(quantity: 150, unit: .g, grams: 150, portionAssumed: false))
     }
 
-    @Test func userEditReplacesThePortionAndClearsTheAssumedFlag() {
-        let edited = PortionResolver.edited(quantity: 200, unit: .g, candidate: candidate())
+    @Test func assumedCountedDecisionWithoutAServingKeepsItsGramsAndUnit() {
+        let applied = PortionResolver.apply(decision(2, .piece, grams: 300), to: [])
+        #expect(applied == RequestedPortion(quantity: 2, unit: .piece, grams: 300, portionAssumed: true))
+    }
+
+    @Test func perUnitWeightIsThePortionWeightOverItsQuantity() {
+        let portion = RequestedPortion(quantity: 2, unit: .piece, grams: 300, portionAssumed: true)
+        #expect(PortionResolver.perUnit(of: portion) == 150)
+    }
+
+    @Test func perUnitWeightIsMissingForAZeroQuantity() {
+        let portion = RequestedPortion(quantity: 0, unit: .piece, grams: 0, portionAssumed: true)
+        #expect(PortionResolver.perUnit(of: portion) == nil)
+    }
+
+    @Test func editedCountedPortionScalesByThePerUnitWeightAndIsNotAssumed() {
+        let edited = PortionResolver.edited(quantity: 3, unit: .piece, perUnitGrams: 150)
+        #expect(edited == RequestedPortion(quantity: 3, unit: .piece, grams: 450, portionAssumed: false))
+    }
+
+    @Test func editedGramsReplaceTheAmountAndClearTheAssumedFlag() {
+        let edited = PortionResolver.edited(quantity: 200, unit: .g, perUnitGrams: nil)
         #expect(edited == RequestedPortion(quantity: 200, unit: .g, grams: 200, portionAssumed: false))
     }
 
-    @Test func userEditInMillilitresUsesGramsOneToOne() {
-        let edited = PortionResolver.edited(quantity: 100, unit: .ml, candidate: candidate())
+    @Test func editedMillilitresUseGramsOneToOne() {
+        let edited = PortionResolver.edited(quantity: 100, unit: .ml, perUnitGrams: nil)
         #expect(edited == RequestedPortion(quantity: 100, unit: .ml, grams: 100, portionAssumed: false))
     }
 
-    @Test func userEditInServingsUsesTheCandidatesServing() {
-        let edited = PortionResolver.edited(quantity: 3, unit: .serving, candidate: candidate(servings: [cup]))
-        #expect(edited == RequestedPortion(quantity: 3, unit: .serving, grams: 375, portionAssumed: false))
+    @Test func editedCountedPortionWithoutAPerUnitWeightCannotBeResolved() {
+        #expect(PortionResolver.edited(quantity: 2, unit: .piece, perUnitGrams: nil) == nil)
+        #expect(PortionResolver.edited(quantity: 2, unit: .serving, perUnitGrams: nil) == nil)
     }
 
-    @Test func userEditInPiecesWithoutAServingCannotBeResolved() {
-        #expect(PortionResolver.edited(quantity: 2, unit: .piece, candidate: candidate()) == nil)
+    @Test func editedValuesOutsideTheWeightLimitsAreRefused() {
+        #expect(PortionResolver.edited(quantity: 0, unit: .g, perUnitGrams: nil) == nil)
+        #expect(PortionResolver.edited(quantity: 5001, unit: .g, perUnitGrams: nil) == nil)
+        #expect(PortionResolver.edited(quantity: 100, unit: .piece, perUnitGrams: 60) == nil)
     }
 
     @Test func editedGramsRecomputeTheValuesLive() {
-        let edited = PortionResolver.edited(quantity: 200, unit: .g, candidate: candidate())
-        let values = candidate().nutrients.forAmount(edited?.grams ?? 0)
+        let edited = PortionResolver.edited(quantity: 200, unit: .g, perUnitGrams: nil)
+        let values = Nutrients(kcal: 60, fat: 3, carbs: 5, protein: 4).forAmount(edited?.grams ?? 0)
         #expect(values.kcal == 120)
     }
 }

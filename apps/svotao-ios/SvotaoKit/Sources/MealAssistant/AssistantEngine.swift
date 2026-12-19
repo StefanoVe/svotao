@@ -43,6 +43,15 @@ private enum EngineLimits {
     static let answerAttempts = 2
 }
 
+private enum PortionRoundFailure: Error {
+    case invalidAnswer
+}
+
+private enum PortionOutcome {
+    case decided(PortionDecision)
+    case unavailable(PortionFallback)
+}
+
 public enum PhotoRoute: Equatable, Sendable {
     case barcode(digits: String?)
     case nutritionTable
@@ -114,8 +123,12 @@ public final class AssistantEngine<Time: Clock<Duration>> {
     }
 
     public var canConfirmFoods: Bool {
-        let kept = request?.foods.filter { !Self.isRemoved($0.state) } ?? []
-        return !kept.isEmpty && kept.allSatisfy { $0.state == .proposed || $0.state == .estimate }
+        Self.canConfirm(foods: request?.foods ?? [])
+    }
+
+    public static func canConfirm(foods: [RequestedFood]) -> Bool {
+        let kept = foods.filter { !isRemoved($0.state) }
+        return !kept.isEmpty && kept.allSatisfy { ($0.state == .proposed || $0.state == .estimate) && $0.portion != nil }
     }
 
     public func alternatives(forFood foodIndex: Int) -> [Candidate] {
@@ -131,19 +144,33 @@ public final class AssistantEngine<Time: Clock<Duration>> {
             }
             food.chosen = nil
             food.estimate = nil
+            Self.clearDecidedPortion(&food)
         }
     }
 
     @discardableResult
-    public func pickAlternative(foodIndex: Int, candidateId: Candidate.ID) -> Bool {
-        guard let candidate = alternatives(forFood: foodIndex).first(where: { $0.id == candidateId }) else {
-            return false
-        }
-        return moveFood(foodIndex, to: .proposed) { food in
-            food.chosen = candidate
-            food.estimate = nil
-            food.portion = PortionResolver.resolve(food.portion, candidate: candidate)
-        }
+    public func pickAlternative(foodIndex: Int, candidateId: Candidate.ID) -> Task<Void, Never>? {
+        guard let candidate = alternatives(forFood: foodIndex).first(where: { $0.id == candidateId }),
+              moveFood(foodIndex, to: .proposed, change: { food in
+                  food.chosen = candidate
+                  food.estimate = nil
+                  Self.clearDecidedPortion(&food)
+              })
+        else { return nil }
+        return decidePortion(foodIndex: foodIndex)
+    }
+
+    @discardableResult
+    public func decidePortion(foodIndex: Int) -> Task<Void, Never> {
+        guard let current = request, current.stage == .proposals,
+              let food = current.foods.first(where: { $0.index == foodIndex }),
+              [.proposed, .alternatives].contains(food.state),
+              Self.needsPortionDecision(food),
+              beginPortionDecision(current.id)
+        else { return Task {} }
+        let started = Task { await runPortionDecision(current.id, foodIndex: foodIndex) }
+        task = started
+        return started
     }
 
     @discardableResult
@@ -229,7 +256,6 @@ public final class AssistantEngine<Time: Clock<Duration>> {
         _ id: UUID, _ client: BridgeClient, foods interpreted: [InterpretedFood], origin: FoodOrigin,
         descriptions: [FoodDescription], context: ChooseContext
     ) async throws {
-        let claims = interpreted.map(Self.claim(for:))
         var foods = plannedFoods(interpreted, origin: origin, descriptions: descriptions)
         update(id) { $0.foods = foods }
 
@@ -263,9 +289,9 @@ public final class AssistantEngine<Time: Clock<Duration>> {
         }
 
         for position in foods.indices {
-            foods[position].portion = PortionResolver.resolve(claims[position], candidate: foods[position].chosen)
             foods[position].state = foods[position].chosen == nil ? .error : .proposed
         }
+        try await decidePortions(id, client, foods: &foods, context: context)
         await estimateUnmatched(id, client, foods: &foods, positions: unmatched)
         finish(id, foods: foods)
     }
@@ -279,9 +305,155 @@ public final class AssistantEngine<Time: Clock<Duration>> {
         for position in eligible {
             Self.advance(&foods[position], to: .busy)
             let estimate = await estimateRound(id, client, food: foods[position], automatic: true)
-            foods[position].estimate = estimate
+            if let estimate {
+                Self.adoptEstimate(estimate, into: &foods[position])
+            }
             Self.advance(&foods[position], to: estimate == nil ? .error : .estimate)
         }
+    }
+
+    private func decidePortions(
+        _ id: UUID, _ client: BridgeClient, foods: inout [RequestedFood], context: ChooseContext
+    ) async throws {
+        let positions = foods.indices.filter { Self.needsPortionDecision(foods[$0]) }
+        guard !positions.isEmpty else { return }
+        move(id, to: .decidingPortions)
+        let batch = positions.map { foods[$0] }
+        do {
+            let answer = try await portionAnswer(id, client, foods: batch, context: context)
+            for decision in answer.decisions {
+                if let position = foods.firstIndex(where: { $0.index == decision.foodIndex }) {
+                    Self.applyDecision(decision, to: &foods[position])
+                }
+            }
+        } catch BridgeError.cancelled {
+            throw BridgeError.cancelled
+        } catch PortionRoundFailure.invalidAnswer {
+            Self.markPortionsUnavailable(positions, in: &foods, .invalidAnswer)
+        } catch {
+            Self.markPortionsUnavailable(positions, in: &foods, .bridgeUnavailable)
+        }
+    }
+
+    private func portionAnswer(
+        _ id: UUID, _ client: BridgeClient, foods: [RequestedFood], context: ChooseContext
+    ) async throws -> PortionsAnswer {
+        let sent = foods.map { PortionFood(foodIndex: $0.index, servings: $0.chosen?.servings ?? []) }
+        let prompt = AssistantPrompts.portionsRequest(context: context, foods: foods)
+        for attempt in 0..<EngineLimits.answerAttempts {
+            let text = try await ask(id, client, attempt == 0 ? prompt : AssistantPrompts.afterInvalidAnswer(prompt))
+            if let answer = try? AssistantAnswers.portions(text, for: sent) {
+                return answer
+            }
+        }
+        throw PortionRoundFailure.invalidAnswer
+    }
+
+    private static func needsPortionDecision(_ food: RequestedFood) -> Bool {
+        guard food.chosen != nil, food.portion == nil, let unit = food.amount?.unit else { return false }
+        return unit == .serving || unit == .piece
+    }
+
+    private static func clearDecidedPortion(_ food: inout RequestedFood) {
+        food.portion = food.portion.flatMap { PortionResolver.stated(quantity: $0.quantity, unit: $0.unit) }
+        food.portionReason = nil
+        food.portionFallback = nil
+    }
+
+    private func beginPortionDecision(_ id: UUID) -> Bool {
+        var began = false
+        update(id) { request in
+            guard request.stage.canMove(to: .decidingPortions) else { return }
+            request.stage = .decidingPortions
+            began = true
+        }
+        return began
+    }
+
+    private func runPortionDecision(_ id: UUID, foodIndex: Int) async {
+        guard let current = request, current.id == id,
+              let food = current.foods.first(where: { $0.index == foodIndex })
+        else { return }
+        let client = makeClient()
+        let outcome: PortionOutcome
+        do {
+            let answer = try await portionAnswer(
+                id, client, foods: [food], context: Self.portionContext(for: food, in: current))
+            outcome = answer.decisions.first.map { .decided($0) } ?? .unavailable(.invalidAnswer)
+        } catch BridgeError.cancelled {
+            return
+        } catch PortionRoundFailure.invalidAnswer {
+            outcome = .unavailable(.invalidAnswer)
+        } catch {
+            outcome = .unavailable(.bridgeUnavailable)
+        }
+        commitPortionDecision(id, foodIndex: foodIndex, outcome)
+    }
+
+    private func commitPortionDecision(_ id: UUID, foodIndex: Int, _ outcome: PortionOutcome) {
+        update(id) { current in
+            guard current.stage.canMove(to: .proposals),
+                  let position = current.foods.firstIndex(where: { $0.index == foodIndex })
+            else { return }
+            switch outcome {
+            case let .decided(decision):
+                Self.applyDecision(decision, to: &current.foods[position])
+            case let .unavailable(fallback):
+                Self.markPortionsUnavailable([position], in: &current.foods, fallback)
+            }
+            current.stage = .proposals
+        }
+    }
+
+    private static func portionContext(for food: RequestedFood, in current: AssistantRequest) -> ChooseContext {
+        if case let .text(text)? = current.input {
+            return .request(text)
+        }
+        let descriptions = food.description.map { [FoodDescription(foodIndex: food.index, text: $0)] } ?? []
+        return .descriptions(descriptions)
+    }
+
+    private static func applyDecision(_ decision: PortionDecision, to food: inout RequestedFood) {
+        let servings = PortionFood(foodIndex: food.index, servings: food.chosen?.servings ?? []).sentServings
+        guard let portion = PortionResolver.apply(decision, to: servings) else {
+            food.portion = nil
+            food.portionReason = nil
+            food.portionFallback = .invalidAnswer
+            return
+        }
+        food.portion = portion
+        food.portionReason = decision.reason
+        food.portionFallback = nil
+    }
+
+    private static func markPortionsUnavailable(
+        _ positions: [Int], in foods: inout [RequestedFood], _ fallback: PortionFallback
+    ) {
+        for position in positions {
+            foods[position].portion = nil
+            foods[position].portionReason = nil
+            foods[position].portionFallback = fallback
+        }
+    }
+
+    private static func adoptEstimate(_ estimate: Estimate, into food: inout RequestedFood) {
+        food.estimate = estimate
+        guard food.portion == nil, let portion = estimatedPortion(for: food, portionGrams: estimate.portionGrams) else {
+            return
+        }
+        food.portion = portion
+        food.portionReason = estimate.reason
+        food.portionFallback = nil
+    }
+
+    private static func estimatedPortion(for food: RequestedFood, portionGrams: Double) -> RequestedPortion? {
+        guard let amount = food.amount else { return nil }
+        if let stated = PortionResolver.stated(quantity: amount.quantity, unit: amount.unit) {
+            return stated
+        }
+        let grams = amount.quantity * portionGrams
+        guard grams <= PortionLimits.maxGrams else { return nil }
+        return RequestedPortion(quantity: amount.quantity, unit: amount.unit, grams: grams, portionAssumed: true)
     }
 
     private func estimateRound(
@@ -293,7 +465,7 @@ public final class AssistantEngine<Time: Clock<Duration>> {
             }
             return Estimate(
                 name: reply.name, basis: reply.basis, per100: reply.per100, portionGrams: reply.portionGrams,
-                automatic: automatic, sourcesAsked: Self.askedSources(food))
+                automatic: automatic, sourcesAsked: Self.askedSources(food), reason: reply.reason)
         } catch {
             return nil
         }
@@ -346,7 +518,7 @@ public final class AssistantEngine<Time: Clock<Duration>> {
                   let position = current.foods.firstIndex(where: { $0.index == foodIndex })
             else { return }
             if let estimate {
-                current.foods[position].estimate = estimate
+                Self.adoptEstimate(estimate, into: &current.foods[position])
                 current.foods[position].state = .estimate
             } else {
                 current.foods[position].state = .error
@@ -482,7 +654,7 @@ public final class AssistantEngine<Time: Clock<Duration>> {
         return interpreted.enumerated().map { index, item in
             RequestedFood(
                 index: index, query: item.query, altQueries: item.altQueries, displayName: item.displayName,
-                portion: PortionResolver.resolve(Self.claim(for: item), candidate: nil),
+                portion: Self.statedPortion(for: item), amount: Self.requestedAmount(for: item),
                 meal: item.meal ?? current.screenMeal,
                 day: DayResolver(calendar: calendar, now: today).resolve(item.day, diaryDay: current.diaryDay),
                 description: descriptions.first { $0.foodIndex == index }?.text,
@@ -604,11 +776,12 @@ public final class AssistantEngine<Time: Clock<Duration>> {
         }
     }
 
-    private static func claim(for item: InterpretedFood) -> RequestedPortion {
-        let isMassOrVolume = item.unit == .g || item.unit == .ml
-        return RequestedPortion(
-            quantity: isMassOrVolume ? item.grams : (item.quantity ?? 1), unit: item.unit, grams: item.grams,
-            portionAssumed: item.portionAssumed)
+    private static func statedPortion(for item: InterpretedFood) -> RequestedPortion? {
+        item.quantity.flatMap { PortionResolver.stated(quantity: $0, unit: item.unit) }
+    }
+
+    private static func requestedAmount(for item: InterpretedFood) -> RequestedAmount {
+        RequestedAmount(quantity: item.quantity ?? 1, unit: item.unit, quantityAssumed: item.portionAssumed)
     }
 
     private static func failure(for error: any Error) -> AssistantFailure? {

@@ -74,7 +74,7 @@ struct AssistantContentView: View {
                     onSearchManually()
                 },
                 onDismiss: { session.cancel() })
-        case .understanding, .lookingAtPhoto, .searching, .choosing, .estimating, .logging:
+        case .understanding, .lookingAtPhoto, .searching, .choosing, .decidingPortions, .estimating, .logging:
             if session.hasFoodsOnScreen {
                 VStack(spacing: 14) {
                     proposals(for: request)
@@ -96,6 +96,7 @@ struct AssistantContentView: View {
                     food: food,
                     diaryDay: request.diaryDay,
                     latestDay: latestDay,
+                    isDecidingPortion: isDecidingPortion(food, in: request),
                     alternatives: alternatives(for: food),
                     onPortionChange: { session.updatePortion(food.index, $0) },
                     onDayChange: { session.updateDay(food.index, $0) },
@@ -104,7 +105,7 @@ struct AssistantContentView: View {
                     onEstimateAnyway: { session.estimate(food.index) },
                     onManualSearch: { searchManually(for: food) },
                     onRetry: { session.retryFood(food.index) })
-                if food.state == .busy {
+                if isBusy(food) {
                     GroupedSection {
                         FoodBusyIndicator(index: food.index, label: thinkingLabel(for: request.stage))
                     }
@@ -117,6 +118,8 @@ struct AssistantContentView: View {
                 diaryDay: request.diaryDay,
                 latestDay: latestDay,
                 busyLabel: thinkingLabel(for: request.stage),
+                busyFoodIndices: Set(request.foods.filter { isBusy($0) }.map(\.index)),
+                decidingPortionIndices: Set(request.foods.filter { isDecidingPortion($0, in: request) }.map(\.index)),
                 alternativesByFood: alternativesByFood(for: request.foods),
                 onPortionChange: { session.updatePortion($0, $1) },
                 onDayChange: { session.updateDay($0, $1) },
@@ -132,6 +135,14 @@ struct AssistantContentView: View {
                 },
                 onRetry: { session.retryFood($0) })
         }
+    }
+
+    private func isBusy(_ food: RequestedFood) -> Bool {
+        food.state == .busy
+    }
+
+    private func isDecidingPortion(_ food: RequestedFood, in request: AssistantRequest) -> Bool {
+        request.stage == .decidingPortions && food.portion == nil
     }
 
     private func alternatives(for food: RequestedFood) -> [Candidate] {
@@ -224,6 +235,8 @@ struct AssistantContentView: View {
             return "Cerco su Open Food Facts…"
         case .choosing:
             return "Scelgo il prodotto…"
+        case .decidingPortions:
+            return "Decido le porzioni…"
         case .estimating:
             return "Preparo la stima…"
         default:

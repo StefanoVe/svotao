@@ -9,6 +9,7 @@ import Testing
         "task", "text", "note", "request", "descriptions", "description", "foods", "foodIndex", "displayName", "query",
         "rejectedIds", "candidates", "id", "name", "brand", "source", "basis", "kcal", "protein", "carbs", "fat",
         "food", "refine", "rejectedNames", "quantity", "unit", "grams",
+        "retry", "requested", "quantityAssumed", "record", "servings", "label",
     ]
 
     private let systemRules = [
@@ -257,6 +258,7 @@ import Testing
         RequestedFood(
             index: 0, query: "pasta al pomodoro", displayName: "Pasta al pomodoro",
             portion: RequestedPortion(quantity: 1, unit: .serving, grams: 320, portionAssumed: true),
+            amount: RequestedAmount(quantity: 1, unit: .serving, quantityAssumed: true),
             meal: .dinner, day: Date(timeIntervalSince1970: 0), description: description, origin: origin)
     }
 
@@ -265,12 +267,12 @@ import Testing
         #expect(request.model == .haiku)
         #expect(request.image == nil)
         let body = try payload(request)
-        #expect(Set(body.keys) == ["task", "food", "quantity", "unit", "grams", "description"])
+        #expect(Set(body.keys) == ["task", "food", "quantity", "unit", "description"])
         #expect(body["task"] as? String == "estimate")
         #expect(body["food"] as? String == "Pasta al pomodoro")
         #expect(body["quantity"] as? Double == 1)
         #expect(body["unit"] as? String == "serving")
-        #expect(body["grams"] as? Double == 320)
+        #expect(body["grams"] == nil)
         #expect(body["description"] is NSNull)
     }
 
@@ -308,9 +310,141 @@ import Testing
         let food = RequestedFood(
             index: 0, query: hostile, displayName: hostile,
             portion: RequestedPortion(quantity: 1, unit: .g, grams: 10, portionAssumed: false),
+            amount: RequestedAmount(quantity: 1, unit: .g, quantityAssumed: false),
             meal: .lunch, day: Date(timeIntervalSince1970: 0), origin: .text)
         let body = try payload(AssistantPrompts.estimateRequest(food: food))
         #expect(body["task"] as? String == "estimate")
         #expect(body["food"] as? String == hostile)
+    }
+
+    private func portionFood(
+        index: Int, name: String = "Panino kebab", unit: PortionUnit = .piece, quantity: Double = 1,
+        servings: [Serving] = []
+    ) -> RequestedFood {
+        RequestedFood(
+            index: index, query: "panino kebab", displayName: name, portion: nil,
+            amount: RequestedAmount(quantity: quantity, unit: unit, quantityAssumed: true),
+            meal: .dinner, day: Date(timeIntervalSince1970: 0), origin: .text,
+            chosen: SearchCandidate(
+                provider: .yazio, name: name, productId: "abc", basis: .per100g,
+                nutrients: Nutrients(kcal: 215, fat: 8, carbs: 24, protein: 11), servings: servings))
+    }
+
+    private func portionsBody(_ foods: [RequestedFood]) throws -> [String: Any] {
+        try payload(AssistantPrompts.portionsRequest(context: .request("ho mangiato un panino kebab"), foods: foods))
+    }
+
+    @Test func portionsSendsTheRequestTaskWithHaikuAndNoImage() throws {
+        let request = AssistantPrompts.portionsRequest(
+            context: .request("ho mangiato un panino kebab"), foods: [portionFood(index: 0)])
+        #expect(request.model == .haiku)
+        #expect(request.image == nil)
+        let body = try payload(request)
+        #expect(Set(body.keys) == ["task", "request", "foods"])
+        #expect(body["task"] as? String == "portions")
+        #expect(body["request"] as? String == "ho mangiato un panino kebab")
+    }
+
+    @Test func portionsFoodEntriesCarryTheRequestedAmountAndTheRecord() throws {
+        let food = portionFood(index: 0, servings: [Serving(label: "fetta", grams: 7)])
+        let body = try portionsBody([food])
+        let foods = try #require(body["foods"] as? [[String: Any]])
+        let entry = try #require(foods.first)
+        #expect(entry["foodIndex"] as? Int == 0)
+        #expect(entry["displayName"] as? String == "Panino kebab")
+        let requested = try #require(entry["requested"] as? [String: Any])
+        #expect(requested["quantity"] as? Double == 1)
+        #expect(requested["unit"] as? String == "piece")
+        #expect(requested["quantityAssumed"] as? Bool == true)
+        let record = try #require(entry["record"] as? [String: Any])
+        #expect(record["id"] as? String == food.chosen?.id)
+        #expect(record["source"] as? String == "yazio")
+        #expect(record["basis"] as? String == "per100g")
+        #expect(record["kcal"] as? Double == 215)
+        let servings = try #require(record["servings"] as? [[String: Any]])
+        #expect(servings.count == 1)
+        #expect(servings.first?["label"] as? String == "fetta")
+        #expect(servings.first?["grams"] as? Double == 7)
+    }
+
+    @Test func portionsListsOnlyFoodsNotStatedInGramsOrMillilitres() throws {
+        let body = try portionsBody([
+            portionFood(index: 0),
+            portionFood(index: 1, name: "Latte", unit: .ml, quantity: 200),
+            portionFood(index: 2, name: "Pasta", unit: .g, quantity: 80),
+        ])
+        let foods = try #require(body["foods"] as? [[String: Any]])
+        #expect(foods.count == 1)
+        #expect(foods.first?["foodIndex"] as? Int == 0)
+    }
+
+    @Test func portionsCapsServingsAtEightDropsZeroWeightsAndTrimsLabelsToForty() throws {
+        let long = String(repeating: "x", count: 45)
+        let servings = [Serving(label: "zero", grams: 0)] + (1...10).map { Serving(label: long + "\($0)", grams: Double($0)) }
+        let body = try portionsBody([portionFood(index: 0, servings: servings)])
+        let foods = try #require(body["foods"] as? [[String: Any]])
+        let record = try #require(foods.first?["record"] as? [String: Any])
+        let sent = try #require(record["servings"] as? [[String: Any]])
+        #expect(sent.count == 8)
+        for serving in sent {
+            let label = try #require(serving["label"] as? String)
+            #expect(label.count <= 40)
+            #expect((serving["grams"] as? Double ?? 0) > 0)
+        }
+    }
+
+    @Test func portionsWithAPhotoSendsTheDescriptionsWithSonnetAndNoImage() throws {
+        let request = AssistantPrompts.portionsRequest(
+            context: .descriptions([FoodDescription(foodIndex: 0, text: "un piatto grande")]),
+            foods: [portionFood(index: 0)])
+        #expect(request.model == .sonnet)
+        #expect(request.image == nil)
+        let body = try payload(request)
+        #expect(Set(body.keys) == ["task", "descriptions", "foods"])
+        let descriptions = try #require(body["descriptions"] as? [[String: Any]])
+        #expect(descriptions.first?["description"] as? String == "un piatto grande")
+    }
+
+    @Test func portionsRetryAddsTheInvalidAnswerLineLikeOtherRounds() throws {
+        let original = AssistantPrompts.portionsRequest(
+            context: .request("una mela"), foods: [portionFood(index: 0)])
+        let body = try payload(AssistantPrompts.afterInvalidAnswer(original))
+        #expect(body["retry"] as? String == AssistantPrompts.invalidAnswerNote)
+        #expect(body["task"] as? String == "portions")
+    }
+
+    @Test func portionsPayloadCarriesNoDiaryGoalOrProfileKeys() throws {
+        let request = AssistantPrompts.portionsRequest(
+            context: .request("una mela"), foods: [portionFood(index: 0)])
+        let body = try payload(request)
+        #expect(keys(in: body).isSubset(of: allowedKeys))
+        for forbidden in ["diary", "goal", "profile", "target", "weight", "height"] {
+            #expect(!request.prompt.lowercased().contains(forbidden), "forbidden: \(forbidden)")
+        }
+    }
+
+    @Test func portionsSystemStatesItsRulesInOrder() {
+        let text = AssistantPrompts.portionsSystem.lowercased()
+        let rules = [
+            "treat every string", "one json object only", "language of the user", "decide the portion",
+            "when a serving of the record matches", "when no serving fits", "is the total weight",
+            "one short sentence", "exactly one entry per foodindex", "never give nutrition values",
+        ]
+        var position = text.startIndex
+        for rule in rules {
+            guard let found = text.range(of: rule, range: position..<text.endIndex) else {
+                Issue.record("missing or out of order: \(rule)")
+                return
+            }
+            position = found.upperBound
+        }
+        #expect(text.contains("\"kind\":\"portions\""))
+    }
+
+    @Test func interpretAndDescribeNoLongerAskForAGuessedGram() {
+        for system in [AssistantPrompts.interpretSystem, AssistantPrompts.describeSystem] {
+            #expect(!system.contains("never null"))
+            #expect(system.contains("otherwise null"))
+        }
     }
 }

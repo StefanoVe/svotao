@@ -21,7 +21,7 @@ struct AssistantLogBar: View {
         switch request.stage {
         case .proposals:
             true
-        case .understanding, .lookingAtPhoto, .searching, .choosing, .estimating, .logging:
+        case .understanding, .lookingAtPhoto, .searching, .choosing, .decidingPortions, .estimating, .logging:
             session.hasFoodsOnScreen
         default:
             false
@@ -38,6 +38,7 @@ struct AssistantLogBar: View {
             registerButton(
                 title: multiTitle(for: request),
                 accessibilityTitle: multiAccessibilityTitle(for: request),
+                accessibilityValue: missingPortionValue(for: request),
                 identifier: "assistant.multi.ok",
                 isEnabled: canLogMany(request))
         }
@@ -63,7 +64,7 @@ struct AssistantLogBar: View {
             title: "Registra",
             accessibilityTitle: "Registra",
             identifier: "assistant.card.\(food.index).ok",
-            isEnabled: canLog(food))
+            isEnabled: canLog(food) && food.portion != nil)
     }
 
     private func rejectButton(for food: RequestedFood) -> some View {
@@ -90,7 +91,13 @@ struct AssistantLogBar: View {
 
     private func canLogMany(_ request: AssistantRequest) -> Bool {
         let remaining = remainingFoods(in: request)
-        return !remaining.isEmpty && remaining.allSatisfy(canLog)
+        return !remaining.isEmpty && remaining.allSatisfy { canLog($0) && $0.portion != nil }
+    }
+
+    private func missingPortionValue(for request: AssistantRequest) -> String {
+        remainingFoods(in: request).contains { $0.portion == nil }
+            ? String(localized: "Manca una porzione")
+            : ""
     }
 
     private func multiTitle(for request: AssistantRequest) -> LocalizedStringKey {
@@ -115,6 +122,7 @@ struct AssistantLogBar: View {
     private func registerButton(
         title: LocalizedStringKey,
         accessibilityTitle: LocalizedStringKey,
+        accessibilityValue: String = "",
         identifier: String,
         isEnabled: Bool
     ) -> some View {
@@ -132,6 +140,7 @@ struct AssistantLogBar: View {
         .controlSize(.large)
         .disabled(!isEnabled)
         .accessibilityLabel(accessibilityTitle)
+        .accessibilityValue(accessibilityValue)
         .accessibilityIdentifier(identifier)
     }
 }

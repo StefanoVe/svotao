@@ -1,42 +1,45 @@
 import Foundation
-import FoodLookup
 import NutritionCore
 
 public enum PortionResolver {
-    public static func resolve(_ claimed: RequestedPortion, candidate: Candidate?) -> RequestedPortion {
-        if let portion = servingPortion(
-            quantity: claimed.quantity, unit: claimed.unit, assumed: claimed.portionAssumed, candidate: candidate)
-        {
-            return portion
-        }
-        guard isMassOrVolume(claimed.unit) else {
-            return RequestedPortion(
-                quantity: claimed.grams, unit: .g, grams: claimed.grams, portionAssumed: claimed.portionAssumed)
-        }
-        return RequestedPortion(
-            quantity: claimed.quantity, unit: claimed.unit, grams: claimed.quantity,
-            portionAssumed: claimed.portionAssumed)
-    }
-
-    public static func edited(quantity: Double, unit: PortionUnit, candidate: Candidate?) -> RequestedPortion? {
-        if let portion = servingPortion(quantity: quantity, unit: unit, assumed: false, candidate: candidate) {
-            return portion
-        }
+    public static func stated(quantity: Double, unit: PortionUnit) -> RequestedPortion? {
         guard isMassOrVolume(unit) else { return nil }
         return RequestedPortion(quantity: quantity, unit: unit, grams: quantity, portionAssumed: false)
     }
 
-    private static func servingPortion(
-        quantity: Double, unit: PortionUnit, assumed: Bool, candidate: Candidate?
-    ) -> RequestedPortion? {
-        guard
-            unit == .serving || unit == .piece,
-            let servings = candidate?.servings,
-            !servings.isEmpty,
-            let grams = QuantityConverter.amount(
-                quantity: quantity, unit: .serving, servingLabel: nil, servings: servings)
-        else { return nil }
-        return RequestedPortion(quantity: quantity, unit: .serving, grams: grams, portionAssumed: assumed)
+    public static func apply(_ decision: PortionDecision, to servings: [Serving]) -> RequestedPortion? {
+        guard let servingUsed = decision.servingUsed else {
+            return RequestedPortion(
+                quantity: decision.quantity, unit: decision.unit,
+                grams: isMassOrVolume(decision.unit) ? decision.quantity : decision.grams,
+                portionAssumed: decision.portionAssumed)
+        }
+        let wanted = normalizedLabel(servingUsed)
+        let matches = servings.filter { normalizedLabel($0.label) == wanted }
+        guard let serving = matches.first else { return nil }
+        return RequestedPortion(
+            quantity: decision.quantity, unit: .serving, grams: decision.quantity * serving.grams,
+            portionAssumed: decision.portionAssumed, servingLabel: serving.label)
+    }
+
+    public static func perUnit(of portion: RequestedPortion) -> Double? {
+        guard portion.quantity > 0 else { return nil }
+        return portion.grams / portion.quantity
+    }
+
+    public static func edited(quantity: Double, unit: PortionUnit, perUnitGrams: Double?) -> RequestedPortion? {
+        guard quantity > 0, quantity <= PortionLimits.maxQuantity else { return nil }
+        if isMassOrVolume(unit) {
+            return RequestedPortion(quantity: quantity, unit: unit, grams: quantity, portionAssumed: false)
+        }
+        guard let perUnitGrams, perUnitGrams > 0 else { return nil }
+        let grams = quantity * perUnitGrams
+        guard grams <= PortionLimits.maxGrams else { return nil }
+        return RequestedPortion(quantity: quantity, unit: unit, grams: grams, portionAssumed: false)
+    }
+
+    private static func normalizedLabel(_ label: String) -> String {
+        label.lowercased().filter { !$0.isWhitespace }
     }
 
     private static func isMassOrVolume(_ unit: PortionUnit) -> Bool {

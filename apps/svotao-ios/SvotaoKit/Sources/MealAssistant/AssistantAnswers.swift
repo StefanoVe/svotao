@@ -12,14 +12,14 @@ public struct InterpretedFood: Equatable, Sendable {
     public let altQueries: [String]
     public let quantity: Double?
     public let unit: PortionUnit
-    public let grams: Double
+    public let grams: Double?
     public let portionAssumed: Bool
     public let meal: MealSlot?
     public let day: DayToken
 
     public init(
         displayName: String, query: String, altQueries: [String], quantity: Double?, unit: PortionUnit,
-        grams: Double, portionAssumed: Bool, meal: MealSlot?, day: DayToken
+        grams: Double?, portionAssumed: Bool, meal: MealSlot?, day: DayToken
     ) {
         self.displayName = displayName
         self.query = query
@@ -119,15 +119,44 @@ public struct EstimateAnswer: Equatable, Sendable {
     public let per100: Nutrients
     public let portionGrams: Double
     public let consistencyWarning: Bool
+    public let reason: String?
 
     public init(
-        name: String, basis: Basis, per100: Nutrients, portionGrams: Double, consistencyWarning: Bool
+        name: String, basis: Basis, per100: Nutrients, portionGrams: Double, consistencyWarning: Bool,
+        reason: String? = nil
     ) {
         self.name = name
         self.basis = basis
         self.per100 = per100
         self.portionGrams = portionGrams
         self.consistencyWarning = consistencyWarning
+        self.reason = reason
+    }
+}
+
+public struct PortionFood: Equatable, Sendable {
+    public let foodIndex: Int
+    public let sentServings: [Serving]
+
+    public init(foodIndex: Int, servings: [Serving]) {
+        self.foodIndex = foodIndex
+        sentServings = Array(servings.compactMap(Self.sentServing).prefix(PortionLimits.servingsSent))
+    }
+
+    private static func sentServing(_ serving: Serving) -> Serving? {
+        guard serving.grams > 0 else { return nil }
+        let label = String(
+            serving.label.trimmingCharacters(in: .whitespacesAndNewlines).prefix(PortionLimits.servingLabelLength))
+        guard !label.isEmpty else { return nil }
+        return Serving(label: label, grams: serving.grams)
+    }
+}
+
+public struct PortionsAnswer: Equatable, Sendable {
+    public let decisions: [PortionDecision]
+
+    public init(decisions: [PortionDecision]) {
+        self.decisions = decisions
     }
 }
 
@@ -155,6 +184,63 @@ public enum AssistantAnswers {
             }
             return foods.isEmpty ? .nothing : .foods(foods)
         }
+    }
+
+    public static func portions(_ text: String, for foods: [PortionFood]) throws(AssistantAnswerError) -> PortionsAnswer {
+        let dto: PortionsDTO = try decodeObject(text)
+        guard dto.kind == "portions" else { throw .invalid }
+        let answered = dto.portions.map(\.foodIndex)
+        guard Set(answered).count == answered.count, Set(answered) == Set(foods.map(\.foodIndex)) else {
+            throw .invalid
+        }
+        var decisions: [PortionDecision] = []
+        for entry in dto.portions {
+            decisions.append(try validate(entry, against: foods))
+        }
+        return PortionsAnswer(decisions: decisions.sorted { $0.foodIndex < $1.foodIndex })
+    }
+
+    private static func validate(
+        _ entry: PortionDTO, against foods: [PortionFood]
+    ) throws(AssistantAnswerError) -> PortionDecision {
+        guard let food = foods.first(where: { $0.foodIndex == entry.foodIndex }) else { throw .invalid }
+        guard
+            entry.quantity > 0, entry.quantity <= PortionLimits.maxQuantity,
+            entry.grams > 0, entry.grams <= PortionLimits.maxGrams,
+            let unit = PortionUnit(rawValue: entry.unit)
+        else { throw .invalid }
+        let reason = try trimmedText(entry.reason, lengths: PortionLimits.reasonLength)
+        if let servingUsed = entry.servingUsed {
+            let serving = try matchingServing(servingUsed, in: food)
+            let expected = entry.quantity * serving.grams
+            guard abs(entry.grams - expected) <= expected * PortionLimits.servingTolerance else { throw .invalid }
+            return PortionDecision(
+                foodIndex: entry.foodIndex, quantity: entry.quantity, unit: unit, grams: entry.grams,
+                servingUsed: serving.label, portionAssumed: entry.portionAssumed, reason: reason)
+        }
+        switch unit {
+        case .g, .ml:
+            guard abs(entry.grams - entry.quantity) <= entry.quantity * PortionLimits.statedTolerance else {
+                throw .invalid
+            }
+        case .serving, .piece:
+            guard entry.portionAssumed else { throw .invalid }
+        }
+        return PortionDecision(
+            foodIndex: entry.foodIndex, quantity: entry.quantity, unit: unit, grams: entry.grams,
+            servingUsed: nil, portionAssumed: entry.portionAssumed, reason: reason)
+    }
+
+    private static func matchingServing(_ label: String, in food: PortionFood) throws(AssistantAnswerError) -> Serving {
+        let wanted = normalizedLabel(label)
+        guard let serving = food.sentServings.first(where: { normalizedLabel($0.label) == wanted }) else {
+            throw .invalid
+        }
+        return serving
+    }
+
+    private static func normalizedLabel(_ label: String) -> String {
+        label.lowercased().filter { !$0.isWhitespace }
     }
 
     public static func describe(_ text: String) throws(AssistantAnswerError) -> PhotoAnswer {
@@ -250,7 +336,7 @@ private struct FoodDTO: Decodable {
     let altQueries: [String]
     let quantity: Double?
     let unitName: String
-    let grams: Double
+    let grams: Double?
     let portionAssumed: Bool
     let meal: MealSlot?
     let day: DayToken
@@ -266,7 +352,7 @@ private struct FoodDTO: Decodable {
         altQueries = try container.decode([String].self, forKey: .altQueries)
         quantity = try container.requiredNullable(Double.self, forKey: .quantity)
         unitName = try container.decode(String.self, forKey: .unit)
-        grams = try container.decode(Double.self, forKey: .grams)
+        grams = try container.requiredNullable(Double.self, forKey: .grams)
         portionAssumed = try container.decode(Bool.self, forKey: .portionAssumed)
         meal = try container.requiredNullable(MealSlot.self, forKey: .meal)
         day = try container.decode(DayToken.self, forKey: .day)
@@ -280,8 +366,10 @@ private struct FoodDTO: Decodable {
         for alternative in altQueries {
             alternatives.append(try trimmedText(alternative, lengths: 2...80))
         }
-        if let quantity, !(quantity > 0 && quantity <= 5000) { throw .invalid }
-        guard grams > 0, grams <= 5000, let unit = PortionUnit(rawValue: unitName) else { throw .invalid }
+        if let quantity, !(quantity > 0 && quantity <= PortionLimits.maxQuantity) { throw .invalid }
+        guard let unit = PortionUnit(rawValue: unitName) else { throw .invalid }
+        if unit == .g || unit == .ml, quantity == nil { throw .invalid }
+        if let grams, !(grams > 0 && grams <= PortionLimits.maxGrams) { throw .invalid }
         return InterpretedFood(
             displayName: name, query: search, altQueries: alternatives, quantity: quantity, unit: unit,
             grams: grams, portionAssumed: portionAssumed, meal: meal, day: try validatedDay())
@@ -346,9 +434,10 @@ private struct EstimateDTO: Decodable {
     let basisName: String
     let per100: Per100DTO
     let portionGrams: Double
+    let reason: String?
 
     enum CodingKeys: String, CodingKey {
-        case name, basisName = "basis", per100, portionGrams
+        case name, basisName = "basis", per100, portionGrams, reason
     }
 
     func validated() throws(AssistantAnswerError) -> EstimateAnswer {
@@ -358,9 +447,15 @@ private struct EstimateDTO: Decodable {
         let nutrients = try per100.validated()
         let validation = NutrientValidation.validate(nutrients, basis: basis)
         guard validation.isValid else { throw .invalid }
+        let explanation: String?
+        if let reason {
+            explanation = try trimmedText(reason, lengths: PortionLimits.reasonLength)
+        } else {
+            explanation = nil
+        }
         return EstimateAnswer(
             name: title, basis: basis, per100: nutrients, portionGrams: portionGrams,
-            consistencyWarning: validation.consistencyWarning)
+            consistencyWarning: validation.consistencyWarning, reason: explanation)
     }
 }
 
@@ -384,6 +479,36 @@ private struct Per100DTO: Decodable {
         return Nutrients(
             kcal: kcal, fat: fat, saturatedFat: saturatedFat, carbs: carbs, sugars: sugars, fiber: fiber,
             protein: protein, salt: salt)
+    }
+}
+
+private struct PortionsDTO: Decodable {
+    let kind: String
+    let portions: [PortionDTO]
+}
+
+private struct PortionDTO: Decodable {
+    let foodIndex: Int
+    let quantity: Double
+    let unit: String
+    let grams: Double
+    let servingUsed: String?
+    let portionAssumed: Bool
+    let reason: String
+
+    enum CodingKeys: String, CodingKey {
+        case foodIndex, quantity, unit, grams, servingUsed, portionAssumed, reason
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        foodIndex = try container.decode(Int.self, forKey: .foodIndex)
+        quantity = try container.decode(Double.self, forKey: .quantity)
+        unit = try container.decode(String.self, forKey: .unit)
+        grams = try container.decode(Double.self, forKey: .grams)
+        servingUsed = try container.requiredNullable(String.self, forKey: .servingUsed)
+        portionAssumed = try container.decode(Bool.self, forKey: .portionAssumed)
+        reason = try container.decode(String.self, forKey: .reason)
     }
 }
 

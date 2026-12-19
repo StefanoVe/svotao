@@ -8,6 +8,7 @@ struct ProposalCardView: View {
     private let diaryDay: Date
     private let latestDay: Date
     private let isAIEstimateFood: Bool
+    private let isDecidingPortion: Bool
     private let onPortionChange: (RequestedPortion) -> Void
     private let onDayChange: (Date) -> Void
     private let alternatives: [Candidate]
@@ -22,6 +23,7 @@ struct ProposalCardView: View {
         diaryDay: Date,
         latestDay: Date,
         isAIEstimateFood: Bool = false,
+        isDecidingPortion: Bool = false,
         alternatives: [Candidate] = [],
         onPortionChange: @escaping (RequestedPortion) -> Void,
         onDayChange: @escaping (Date) -> Void,
@@ -35,6 +37,7 @@ struct ProposalCardView: View {
         self.diaryDay = diaryDay
         self.latestDay = latestDay
         self.isAIEstimateFood = isAIEstimateFood
+        self.isDecidingPortion = isDecidingPortion
         self.alternatives = alternatives
         self.onPortionChange = onPortionChange
         self.onDayChange = onDayChange
@@ -58,14 +61,7 @@ struct ProposalCardView: View {
                         .accessibilityIdentifier("assistant.card.\(food.index).estimateNote")
                 }
             }
-            GroupedSection("Quantità") {
-                FoodPortionControl(
-                    portion: food.portion,
-                    candidate: food.chosen,
-                    index: food.index,
-                    onChange: onPortionChange
-                )
-            }
+            FoodPortionSection(food: food, isDeciding: isDecidingPortion, onChange: onPortionChange)
             GroupedSection {
                 FoodWhenControl(
                     day: food.day,
@@ -92,7 +88,7 @@ struct ProposalCardView: View {
                 AlternativesView(
                     foodName: FoodFigures(food: food).name,
                     index: food.index,
-                    grams: food.portion.grams,
+                    grams: food.portion?.grams,
                     candidates: alternatives,
                     onPick: onPickAlternative,
                     onSearchAgain: onSearchAgain,
@@ -183,7 +179,7 @@ struct FoodFigures {
     let brand: String?
     let provider: ProviderID?
     let showsEstimate: Bool
-    let portion: RequestedPortion
+    let portion: RequestedPortion?
     let nutrients: Nutrients?
     let categoryKey: String?
 
@@ -194,14 +190,14 @@ struct FoodFigures {
             brand = nil
             provider = nil
             showsEstimate = true
-            nutrients = estimate.per100.forAmount(food.portion.grams)
+            nutrients = food.portion.map { estimate.per100.forAmount($0.grams) }
             categoryKey = nil
         } else if let chosen = food.chosen {
             name = chosen.name
             brand = chosen.brand
             provider = chosen.provider
             showsEstimate = isAIEstimateFood
-            nutrients = chosen.nutrients.forAmount(food.portion.grams)
+            nutrients = food.portion.map { chosen.nutrients.forAmount($0.grams) }
             categoryKey = chosen.categoryKey
         } else {
             name = food.displayName
@@ -228,7 +224,7 @@ struct FoodFigures {
     }
 
     var accessibilitySummary: String {
-        var parts = [name, sourceLabel, Self.portionDescription(portion)]
+        var parts = [name, sourceLabel, portion.map(Self.portionDescription) ?? ""]
         if let nutrients {
             parts.append("\(nutrients.kcal.formatted(.number.precision(.fractionLength(0)))) kcal")
         }
@@ -327,20 +323,21 @@ struct FoodPortionControl: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isEditing = false
     @State private var quantity: Double
+    @State private var isQuantityRejected = false
     @FocusState private var isQuantityFocused: Bool
     private let portion: RequestedPortion
-    private let candidate: Candidate?
+    private let reason: String?
     private let index: Int
     private let onChange: (RequestedPortion) -> Void
 
     init(
         portion: RequestedPortion,
-        candidate: Candidate?,
+        reason: String? = nil,
         index: Int,
         onChange: @escaping (RequestedPortion) -> Void
     ) {
         self.portion = portion
-        self.candidate = candidate
+        self.reason = reason
         self.index = index
         self.onChange = onChange
         _quantity = State(initialValue: portion.quantity)
@@ -374,6 +371,16 @@ struct FoodPortionControl: View {
                 Text("Porzione ipotizzata")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("assistant.card.\(index).portionAssumed")
+            }
+            if let reason {
+                Text(reason)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel("Motivo della porzione: \(reason)")
+                    .accessibilityIdentifier("assistant.card.\(index).portionReason")
             }
             if isEditing {
                 editor
@@ -392,15 +399,18 @@ struct FoodPortionControl: View {
     }
 
     private var editor: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                quantityField
-                stepper
+        VStack(alignment: .leading, spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    quantityField
+                    stepper
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    quantityField
+                    stepper
+                }
             }
-            VStack(alignment: .leading, spacing: 8) {
-                quantityField
-                stepper
-            }
+            FieldError(isQuantityRejected ? PortionEditMessage.weightOutOfRange : nil)
         }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
@@ -439,8 +449,13 @@ struct FoodPortionControl: View {
     }
 
     private func commit(_ value: Double) {
-        guard value > 0, let updated = PortionResolver.edited(quantity: value, unit: portion.unit, candidate: candidate)
-        else { return }
+        guard let updated = PortionResolver.edited(
+            quantity: value, unit: portion.unit, perUnitGrams: PortionResolver.perUnit(of: portion))
+        else {
+            isQuantityRejected = true
+            return
+        }
+        isQuantityRejected = false
         onChange(updated)
     }
 }

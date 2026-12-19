@@ -7,6 +7,10 @@
     {
       "status": 200,
       "text": "{\"choices\": [{\"foodIndex\": 0, \"candidateId\": \"yazio:fixture-yazio-2\", \"alternativeIds\": []}]}"
+    },
+    {
+      "status": 200,
+      "text": "{\"kind\": \"portions\", \"portions\": [{\"foodIndex\": 0, \"quantity\": 1, \"unit\": \"piece\", \"grams\": 40, \"servingUsed\": null, \"portionAssumed\": true, \"reason\": \"una barretta media, circa 40 g\"}, {\"foodIndex\": 1, \"quantity\": 1, \"unit\": \"piece\", \"grams\": 180, \"servingUsed\": null, \"portionAssumed\": true, \"reason\": \"una mela media, circa 180 g\"}]}"
     }
   ],
   "sources": {

@@ -30,6 +30,7 @@ public enum RequestStage: Equatable, Sendable {
     case lookingAtPhoto
     case searching
     case choosing
+    case decidingPortions
     case estimating
     case proposals
     case logging
@@ -40,7 +41,7 @@ public enum RequestStage: Equatable, Sendable {
 
     public var isActive: Bool {
         switch self {
-        case .understanding, .lookingAtPhoto, .searching, .choosing, .estimating, .logging:
+        case .understanding, .lookingAtPhoto, .searching, .choosing, .decidingPortions, .estimating, .logging:
             true
         case .idle, .proposals, .recap, .closed, .failed, .cancelled:
             false
@@ -62,10 +63,11 @@ public enum RequestStage: Equatable, Sendable {
         switch self {
         case .idle: [.understanding, .lookingAtPhoto]
         case .understanding, .lookingAtPhoto: [.searching]
-        case .searching: [.choosing, .proposals, .estimating]
-        case .choosing: [.proposals, .estimating]
+        case .searching: [.choosing, .decidingPortions, .proposals, .estimating]
+        case .choosing: [.decidingPortions, .proposals, .estimating]
+        case .decidingPortions: [.estimating, .proposals]
         case .estimating: [.proposals]
-        case .proposals: [.searching, .choosing, .estimating, .logging]
+        case .proposals: [.searching, .choosing, .decidingPortions, .estimating, .logging]
         case .logging: [.recap]
         case .recap: [.idle, .closed]
         case .failed, .cancelled: [.idle]
@@ -86,12 +88,28 @@ public struct RequestedPortion: Equatable, Sendable {
     public var unit: PortionUnit
     public var grams: Double
     public var portionAssumed: Bool
+    public var servingLabel: String?
 
-    public init(quantity: Double, unit: PortionUnit, grams: Double, portionAssumed: Bool) {
+    public init(
+        quantity: Double, unit: PortionUnit, grams: Double, portionAssumed: Bool, servingLabel: String? = nil
+    ) {
         self.quantity = quantity
         self.unit = unit
         self.grams = grams
         self.portionAssumed = portionAssumed
+        self.servingLabel = servingLabel
+    }
+}
+
+public struct RequestedAmount: Equatable, Sendable {
+    public var quantity: Double
+    public var unit: PortionUnit
+    public var quantityAssumed: Bool
+
+    public init(quantity: Double, unit: PortionUnit, quantityAssumed: Bool) {
+        self.quantity = quantity
+        self.unit = unit
+        self.quantityAssumed = quantityAssumed
     }
 }
 
@@ -107,10 +125,11 @@ public struct Estimate: Equatable, Sendable {
     public var portionGrams: Double
     public var automatic: Bool
     public var sourcesAsked: Set<ProviderID>
+    public var reason: String?
 
     public init(
         name: String, basis: Basis, per100: Nutrients, portionGrams: Double,
-        automatic: Bool, sourcesAsked: Set<ProviderID>
+        automatic: Bool, sourcesAsked: Set<ProviderID>, reason: String? = nil
     ) {
         self.name = name
         self.basis = basis
@@ -118,6 +137,7 @@ public struct Estimate: Equatable, Sendable {
         self.portionGrams = portionGrams
         self.automatic = automatic
         self.sourcesAsked = sourcesAsked
+        self.reason = reason
     }
 }
 
@@ -152,7 +172,10 @@ public struct RequestedFood: Identifiable, Equatable, Sendable {
     public var query: String
     public var altQueries: [String]
     public var displayName: String
-    public var portion: RequestedPortion
+    public var portion: RequestedPortion?
+    public var amount: RequestedAmount?
+    public var portionReason: String?
+    public var portionFallback: PortionFallback?
     public var meal: MealSlot
     public var day: Date
     public var description: String?
@@ -167,19 +190,35 @@ public struct RequestedFood: Identifiable, Equatable, Sendable {
 
     public var id: Int { index }
 
+    public var needsPortion: Bool { portion == nil }
+
+    public func withEditedPortion(_ portion: RequestedPortion) -> RequestedFood {
+        var edited = self
+        var userPortion = portion
+        userPortion.portionAssumed = false
+        edited.portion = userPortion
+        edited.portionReason = nil
+        edited.portionFallback = nil
+        return edited
+    }
+
     public init(
         index: Int, query: String, altQueries: [String] = [], displayName: String,
-        portion: RequestedPortion, meal: MealSlot, day: Date, description: String? = nil,
-        origin: FoodOrigin, candidates: [Candidate] = [],
+        portion: RequestedPortion? = nil, amount: RequestedAmount? = nil, meal: MealSlot, day: Date,
+        description: String? = nil, origin: FoodOrigin, candidates: [Candidate] = [],
         sourceOutcomes: [ProviderID: SourceOutcome] = [:], chosen: Candidate? = nil,
         alternativeOrder: [Candidate.ID] = [], rejectedIds: Set<Candidate.ID> = [],
-        estimate: Estimate? = nil, state: FoodCardState = .proposed
+        estimate: Estimate? = nil, state: FoodCardState = .proposed,
+        portionReason: String? = nil, portionFallback: PortionFallback? = nil
     ) {
         self.index = index
         self.query = query
         self.altQueries = altQueries
         self.displayName = displayName
         self.portion = portion
+        self.amount = amount
+        self.portionReason = portionReason
+        self.portionFallback = portionFallback
         self.meal = meal
         self.day = day
         self.description = description

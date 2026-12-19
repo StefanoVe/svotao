@@ -322,4 +322,276 @@ import Testing
         #expect(answer.basis == .per100ml)
         #expect(answer.consistencyWarning)
     }
+
+    private func answerText(_ object: [String: Any]) throws -> String {
+        String(decoding: try JSONSerialization.data(withJSONObject: object), as: UTF8.self)
+    }
+
+    private func portionsText(_ entries: [[String: Any]]) throws -> String {
+        try answerText(["kind": "portions", "portions": entries])
+    }
+
+    private func portionEntry(
+        _ index: Int = 0, quantity: Double = 1, unit: String = "piece", grams: Double = 300,
+        servingUsed: String? = nil, assumed: Bool = true, reason: String = "un panino medio"
+    ) -> [String: Any] {
+        PortionEntry(
+            foodIndex: index, quantity: quantity, unit: unit, grams: grams, servingUsed: servingUsed,
+            portionAssumed: assumed, reason: reason
+        ).json
+    }
+
+    private func sentPortionFoods() -> [PortionFood] {
+        [
+            PortionFood(foodIndex: 0, servings: [Serving(label: "fetta", grams: 7), Serving(label: "porzione", grams: 30)]),
+            PortionFood(foodIndex: 1, servings: []),
+        ]
+    }
+
+    private func validPair() -> [[String: Any]] {
+        [
+            portionEntry(0, quantity: 2, unit: "serving", grams: 14, servingUsed: "fetta", assumed: false),
+            portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false),
+        ]
+    }
+
+    private func estimateText(_ extra: [String: Any] = [:]) throws -> String {
+        var object: [String: Any] = [
+            "name": "Pasta al pomodoro", "basis": "per100g",
+            "per100": ["kcal": 155, "protein": 5.2, "carbs": 28, "fat": 2.6],
+            "portionGrams": 320,
+        ]
+        object.merge(extra) { _, new in new }
+        return try answerText(object)
+    }
+
+    private func interpretFoodText(
+        unit: String, quantity: Any = 1, grams: Any = NSNull()
+    ) throws -> String {
+        try answerText([
+            "kind": "foods",
+            "foods": [[
+                "displayName": "Panino kebab", "query": "panino kebab", "altQueries": [],
+                "quantity": quantity, "unit": unit, "grams": grams, "portionAssumed": true,
+                "meal": NSNull(), "day": ["kind": "none"],
+            ]],
+        ])
+    }
+
+    @Test func portionsAnswerDecodesOneDecisionPerFood() throws {
+        let answer = try AssistantAnswers.portions(try portionsText(validPair()), for: sentPortionFoods())
+        #expect(answer.decisions.count == 2)
+        #expect(answer.decisions[0].foodIndex == 0)
+        #expect(answer.decisions[0].quantity == 2)
+        #expect(answer.decisions[0].unit == .serving)
+        #expect(answer.decisions[0].servingUsed == "fetta")
+        #expect(answer.decisions[1].unit == .g)
+        #expect(answer.decisions[1].grams == 150)
+        #expect(answer.decisions[1].portionAssumed == false)
+    }
+
+    @Test func portionsReasonIsStoredTrimmed() throws {
+        let text = try portionsText([portionEntry(0, reason: "  un panino medio  "), portionEntry(1, unit: "piece", reason: "due pezzi")])
+        let answer = try AssistantAnswers.portions(text, for: sentPortionFoods())
+        #expect(answer.decisions[0].reason == "un panino medio")
+    }
+
+    @Test func portionsRejectsAnotherKind() throws {
+        let text = try answerText(["kind": "foods", "portions": validPair()])
+        #expect(throws: AssistantAnswerError.self) {
+            try AssistantAnswers.portions(text, for: sentPortionFoods())
+        }
+    }
+
+    @Test func portionsRejectsProseAroundTheObject() {
+        #expect(throws: AssistantAnswerError.self) {
+            try AssistantAnswers.portions("Ecco: {\"kind\":\"portions\"}", for: sentPortionFoods())
+        }
+    }
+
+    @Test func portionsRejectsAMissingFoodEntry() throws {
+        let text = try portionsText([portionEntry(0)])
+        #expect(throws: AssistantAnswerError.self) {
+            try AssistantAnswers.portions(text, for: sentPortionFoods())
+        }
+    }
+
+    @Test func portionsRejectsADuplicateFoodIndex() throws {
+        let text = try portionsText([portionEntry(0), portionEntry(0), portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        #expect(throws: AssistantAnswerError.self) {
+            try AssistantAnswers.portions(text, for: sentPortionFoods())
+        }
+    }
+
+    @Test func portionsRejectsAnUnknownFoodIndex() throws {
+        let text = try portionsText([portionEntry(0), portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false), portionEntry(7)])
+        #expect(throws: AssistantAnswerError.self) {
+            try AssistantAnswers.portions(text, for: sentPortionFoods())
+        }
+    }
+
+    @Test func portionsRejectsQuantityGramsAndUnitOutsideTheLimits() throws {
+        let zeroQuantity = try portionsText([portionEntry(0, quantity: 0), portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        let hugeQuantity = try portionsText([portionEntry(0, quantity: 5001, grams: 5001), portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        let zeroGrams = try portionsText([portionEntry(0, grams: 0), portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        let hugeGrams = try portionsText([portionEntry(0, grams: 5001), portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        let unknownUnit = try portionsText([portionEntry(0, unit: "cup"), portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        for text in [zeroQuantity, hugeQuantity, zeroGrams, hugeGrams, unknownUnit] {
+            #expect(throws: AssistantAnswerError.self) {
+                try AssistantAnswers.portions(text, for: sentPortionFoods())
+            }
+        }
+    }
+
+    @Test func portionsAcceptsTheLimitsThemselves() throws {
+        let text = try portionsText([portionEntry(0, quantity: 5000, grams: 5000), portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        #expect(try AssistantAnswers.portions(text, for: sentPortionFoods()).decisions[0].grams == 5000)
+    }
+
+    @Test func portionsRejectsAServingLabelThatWasNotSent() throws {
+        let text = try portionsText([portionEntry(0, quantity: 1, grams: 7, servingUsed: "scatola", assumed: false), portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        #expect(throws: AssistantAnswerError.self) {
+            try AssistantAnswers.portions(text, for: sentPortionFoods())
+        }
+    }
+
+    @Test func portionsMatchesAServingLabelIgnoringCaseAndSpacing() throws {
+        let text = try portionsText([portionEntry(0, quantity: 2, grams: 14, servingUsed: "  FETTA ", assumed: false), portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        let answer = try AssistantAnswers.portions(text, for: sentPortionFoods())
+        #expect(answer.decisions[0].servingUsed == "fetta")
+    }
+
+    @Test func portionsWithAServingAllowsTenPercentAroundQuantityTimesServing() throws {
+        let inside = try portionsText([portionEntry(0, quantity: 2, grams: 15, servingUsed: "fetta", assumed: false), portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        #expect(try AssistantAnswers.portions(inside, for: sentPortionFoods()).decisions[0].grams == 15)
+        let outside = try portionsText([portionEntry(0, quantity: 2, grams: 20, servingUsed: "fetta", assumed: false), portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        #expect(throws: AssistantAnswerError.self) {
+            try AssistantAnswers.portions(outside, for: sentPortionFoods())
+        }
+    }
+
+    @Test func portionsInGramsAllowsOnePercentAroundQuantity() throws {
+        let inside = try portionsText([portionEntry(0), portionEntry(1, quantity: 150, unit: "g", grams: 151.4, assumed: false)])
+        #expect(try AssistantAnswers.portions(inside, for: sentPortionFoods()).decisions[1].grams == 151.4)
+        let outside = try portionsText([portionEntry(0), portionEntry(1, quantity: 150, unit: "g", grams: 152, assumed: false)])
+        #expect(throws: AssistantAnswerError.self) {
+            try AssistantAnswers.portions(outside, for: sentPortionFoods())
+        }
+    }
+
+    @Test func portionsWithoutAServingMustBeAssumedForCountedUnits() throws {
+        let text = try portionsText([portionEntry(0, unit: "piece", assumed: false), portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        #expect(throws: AssistantAnswerError.self) {
+            try AssistantAnswers.portions(text, for: sentPortionFoods())
+        }
+    }
+
+    @Test func portionsRejectsAnEmptyOrTooLongReason() throws {
+        let empty = try portionsText([portionEntry(0, reason: "   "), portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        let long = try portionsText([portionEntry(0, reason: String(repeating: "a", count: 161)), portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        for text in [empty, long] {
+            #expect(throws: AssistantAnswerError.self) {
+                try AssistantAnswers.portions(text, for: sentPortionFoods())
+            }
+        }
+        let exact = try portionsText([portionEntry(0, reason: String(repeating: "a", count: 160)), portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        #expect(try AssistantAnswers.portions(exact, for: sentPortionFoods()).decisions[0].reason.count == 160)
+    }
+
+    @Test func portionsRequiresTheNullableServingKeyToBePresent() throws {
+        var entry = portionEntry(0)
+        entry.removeValue(forKey: "servingUsed")
+        let text = try portionsText([entry, portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        #expect(throws: AssistantAnswerError.self) {
+            try AssistantAnswers.portions(text, for: sentPortionFoods())
+        }
+    }
+
+    @Test func portionsIgnoresUnknownExtraKeys() throws {
+        var entry = portionEntry(0)
+        entry["extra"] = "ignored"
+        let text = try portionsText([entry, portionEntry(1, quantity: 150, unit: "g", grams: 150, assumed: false)])
+        #expect(try AssistantAnswers.portions(text, for: sentPortionFoods()).decisions.count == 2)
+    }
+
+    @Test func interpretAcceptsNullGramsWhenThePortionWasNotStatedInGrams() throws {
+        let answer = try AssistantAnswers.interpret(try interpretFoodText(unit: "piece"))
+        guard case let .foods(foods) = answer else {
+            Issue.record("expected foods")
+            return
+        }
+        #expect(foods[0].grams == nil)
+        #expect(foods[0].unit == .piece)
+    }
+
+    @Test func interpretKeepsGramsWhenTheUserStatedThemInGrams() throws {
+        let answer = try AssistantAnswers.interpret(try interpretFoodText(unit: "g", quantity: 80, grams: 80))
+        guard case let .foods(foods) = answer else {
+            Issue.record("expected foods")
+            return
+        }
+        #expect(foods[0].grams == 80)
+        #expect(foods[0].quantity == 80)
+    }
+
+    @Test func interpretRejectsAMissingGramsKey() throws {
+        let text = try answerText([
+            "kind": "foods",
+            "foods": [[
+                "displayName": "Panino kebab", "query": "panino kebab", "altQueries": [],
+                "quantity": 1, "unit": "piece", "portionAssumed": true, "meal": NSNull(), "day": ["kind": "none"],
+            ]],
+        ])
+        #expect(throws: AssistantAnswerError.self) {
+            try AssistantAnswers.interpret(text)
+        }
+    }
+
+    @Test func interpretRejectsNullableGramsOutOfRange() throws {
+        for grams in [0.0, 5001.0] {
+            let text = try interpretFoodText(unit: "piece", grams: grams)
+            #expect(throws: AssistantAnswerError.self) {
+                try AssistantAnswers.interpret(text)
+            }
+        }
+    }
+
+    @Test func interpretRejectsAGramUnitWithoutAQuantity() throws {
+        let text = try interpretFoodText(unit: "g", quantity: NSNull(), grams: 80)
+        #expect(throws: AssistantAnswerError.self) {
+            try AssistantAnswers.interpret(text)
+        }
+    }
+
+    @Test func describeAcceptsNullGramsForAFoodInAPhoto() throws {
+        let text = try answerText([
+            "kind": "foods", "photoKind": "food", "barcode": NSNull(),
+            "foods": [[
+                "displayName": "Panino kebab", "query": "panino kebab", "altQueries": [],
+                "quantity": 1, "unit": "piece", "grams": NSNull(), "portionAssumed": true,
+                "meal": NSNull(), "day": ["kind": "none"], "description": "un panino grande",
+            ]],
+        ])
+        let answer = try AssistantAnswers.describe(text)
+        #expect(answer.foods[0].food.grams == nil)
+        #expect(answer.foods[0].description == "un panino grande")
+    }
+
+    @Test func estimateReasonIsOptionalAndStoredWhenPresent() throws {
+        let withReason = try AssistantAnswers.estimate(try estimateText(["reason": "un piatto medio di pasta al pomodoro"]))
+        #expect(withReason.reason == "un piatto medio di pasta al pomodoro")
+        let absent = try AssistantAnswers.estimate(try estimateText())
+        #expect(absent.reason == nil)
+        let null = try AssistantAnswers.estimate(try estimateText(["reason": NSNull()]))
+        #expect(null.reason == nil)
+    }
+
+    @Test func estimateRejectsAnEmptyOrTooLongReason() throws {
+        for reason in ["", String(repeating: "a", count: 161)] {
+            let text = try estimateText(["reason": reason])
+            #expect(throws: AssistantAnswerError.self) {
+                try AssistantAnswers.estimate(text)
+            }
+        }
+    }
 }

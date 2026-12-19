@@ -7,6 +7,7 @@ import SwiftData
 enum AssistantLoggerError: Error, Equatable {
     case noChosenCandidate
     case libraryFoodMissing
+    case missingPortion
 }
 
 struct AssistantLogResult: Equatable {
@@ -23,12 +24,13 @@ struct AssistantLogger {
         var result = AssistantLogResult(entryIds: [], estimateUndo: [])
         do {
             for row in rows {
+                guard let grams = row.portion?.grams else { throw AssistantLoggerError.missingPortion }
                 let (food, estimateUndo) = try food(for: row)
                 if let estimateUndo {
                     result.estimateUndo.append(estimateUndo)
                 }
                 let entry = try DiaryRepository(context: context).log(
-                    food: food, quantity: row.portion.grams, unit: .g,
+                    food: food, quantity: grams, unit: .g,
                     slot: row.meal, day: row.day, origin: .assistant)
                 result.entryIds.append(entry.id)
             }
@@ -51,6 +53,7 @@ struct AssistantLogger {
     }
 
     private func requireConfirmable(_ row: RequestedFood) throws {
+        guard row.portion != nil else { throw AssistantLoggerError.missingPortion }
         if row.state == .estimate {
             guard row.estimate != nil else { throw AssistantLoggerError.noChosenCandidate }
         } else if row.chosen == nil {

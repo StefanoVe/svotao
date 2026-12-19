@@ -7,6 +7,10 @@
     {
       "status": 200,
       "text": "{\"choices\": [{\"foodIndex\": 0, \"candidateId\": \"library:6F1B3C4D-0A1E-4B2C-8D3E-9F0A1B2C3D03\", \"alternativeIds\": []}]}"
+    },
+    {
+      "status": 200,
+      "text": "{\"kind\": \"portions\", \"portions\": [{\"foodIndex\": 0, \"quantity\": 1, \"unit\": \"serving\", \"grams\": 320, \"servingUsed\": null, \"portionAssumed\": true, \"reason\": \"piatto fondo abbondante, circa 320 g\"}]}"
     }
   ],
   "sources": {

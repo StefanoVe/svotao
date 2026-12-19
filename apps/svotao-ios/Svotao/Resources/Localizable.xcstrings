@@ -941,6 +941,22 @@
         }
       }
     },
+    "Calcolo la porzione…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Working out the portion…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calcolo la porzione…"
+          }
+        }
+      }
+    },
     "Calorie, %lld mangiate" : {
       "localizations" : {
         "en" : {
@@ -1309,6 +1325,22 @@
         }
       }
     },
+    "Claude non ha dato una porzione valida. Inserisci tu il peso." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude did not give a valid portion. Enter the weight yourself."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude non ha dato una porzione valida. Inserisci tu il peso."
+          }
+        }
+      }
+    },
     "Codice a barre" : {
       "localizations" : {
         "en" : {
@@ -1513,6 +1545,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Debug"
+          }
+        }
+      }
+    },
+    "Decido le porzioni…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Working out portions…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decido le porzioni…"
           }
         }
       }
@@ -2109,6 +2157,38 @@
         }
       }
     },
+    "Inserisci il peso della porzione." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the weight of the portion."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci il peso della porzione."
+          }
+        }
+      }
+    },
+    "Inserisci un peso tra 1 e 5000" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a weight between 1 and 5000"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci un peso tra 1 e 5000"
+          }
+        }
+      }
+    },
     "L'energia non torna con i macronutrienti (oltre il 15%). Controlla i valori." : {
       "localizations" : {
         "en" : {
@@ -2185,6 +2265,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Macronutrienti"
+          }
+        }
+      }
+    },
+    "Manca una porzione" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A portion is missing"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manca una porzione"
           }
         }
       }
@@ -2297,6 +2393,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostra o nasconde le voci"
+          }
+        }
+      }
+    },
+    "Motivo della porzione: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portion reason: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motivo della porzione: %@"
           }
         }
       }
@@ -2425,6 +2537,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nome"
+          }
+        }
+      }
+    },
+    "Non ho potuto chiedere la porzione a Claude. Inserisci tu il peso." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I could not ask Claude for the portion. Enter the weight yourself."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ho potuto chiedere la porzione a Claude. Inserisci tu il peso."
           }
         }
       }
@@ -2829,6 +2957,22 @@
         }
       }
     },
+    "Peso in grammi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight in grams"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peso in grammi"
+          }
+        }
+      }
+    },
     "Porzione" : {
       "localizations" : {
         "en" : {
@@ -2841,6 +2985,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Porzione"
+          }
+        }
+      }
+    },
+    "Porzione da impostare" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portion to set"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porzione da impostare"
           }
         }
       }

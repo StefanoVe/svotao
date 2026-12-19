@@ -30,6 +30,7 @@ final class AssistantSession {
     @ObservationIgnored private var submission: Submission?
     @ObservationIgnored private var edits: [Int: FoodEdit] = [:]
     @ObservationIgnored private var isDetachedFromEngine = false
+    @ObservationIgnored private var logsWhenProposed = false
 
     init(dependencies: AppDependencies, context: ModelContext) {
         self.dependencies = dependencies
@@ -45,7 +46,7 @@ final class AssistantSession {
     }
 
     var canConfirmFoods: Bool {
-        engine?.canConfirmFoods ?? false
+        request.map { AssistantEngine<ContinuousClock>.canConfirm(foods: $0.foods) } ?? false
     }
 
     func alternatives(forFood index: Int) -> [Candidate] {
@@ -76,8 +77,8 @@ final class AssistantSession {
         cancel()
         submission = Submission(input: input, diaryDay: diaryDay, screenMeal: screenMeal)
         engine = next
-        next.stageObserver = { [weak self] _ in
-            self?.sync()
+        next.stageObserver = { [weak self] stage in
+            self?.engineStageChanged(stage)
         }
         switch input {
         case .text(let text):
@@ -111,15 +112,15 @@ final class AssistantSession {
 
     func reject(_ index: Int) {
         engine?.reject(foodIndex: index)
+        edits[index]?.portion = nil
         sync()
     }
 
     func pickAlternative(_ index: Int, _ candidate: Candidate) {
-        guard engine?.pickAlternative(foodIndex: index, candidateId: candidate.id) == true else { return }
+        guard engine?.pickAlternative(foodIndex: index, candidateId: candidate.id) != nil else { return }
+        edits[index]?.portion = nil
+        logsWhenProposed = request?.foods.count == 1
         sync()
-        if request?.foods.count == 1 {
-            logAll()
-        }
     }
 
     func searchAgain(_ index: Int, refine: String?) {
@@ -173,6 +174,13 @@ final class AssistantSession {
         }
     }
 
+    private func engineStageChanged(_ stage: RequestStage) {
+        sync()
+        guard stage == .proposals, logsWhenProposed else { return }
+        logsWhenProposed = false
+        logAll()
+    }
+
     private func sync() {
         guard !isDetachedFromEngine, let engine else { return }
         if let route = engine.photoRoute {
@@ -192,6 +200,7 @@ final class AssistantSession {
         submission = nil
         edits = [:]
         isDetachedFromEngine = false
+        logsWhenProposed = false
         hasFoodsOnScreen = false
         request = nil
     }
@@ -208,8 +217,7 @@ final class AssistantSession {
         var result = current
         result.foods = current.foods.map { food in
             guard let edit = edits[food.index] else { return food }
-            var edited = food
-            edited.portion = edit.portion ?? food.portion
+            var edited = edit.portion.map { food.withEditedPortion($0) } ?? food
             edited.meal = edit.meal ?? food.meal
             edited.day = edit.day ?? food.day
             return edited

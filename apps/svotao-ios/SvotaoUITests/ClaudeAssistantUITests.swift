@@ -317,7 +317,7 @@ final class ClaudeAssistantUITests: XCTestCase {
         scrollUntilHittable(app, removeSecond)
         removeSecond.tap()
         let multiOK = element(app, "assistant.multi.ok")
-        scrollUntilHittable(app, multiOK)
+        waitUntilHittable(multiOK)
         multiOK.tap()
         waitForDisappearance(element(app, "addFood.meal"))
         openYesterdayInDiary(app)
@@ -398,6 +398,50 @@ final class ClaudeAssistantUITests: XCTestCase {
         XCTAssertEqual(calls(failed), "2")
         element(failed, "assistant.card.0.ok").tap()
         waitForDisappearance(element(failed, "addFood.meal"))
+        failed.terminate()
+    }
+
+    private func waitUntilEnabled(_ element: XCUIElement, timeout: TimeInterval = 5) {
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: timeout), .completed, "\(element.identifier) is not enabled")
+    }
+
+    func testKebabPortionIsDecidedAndFailureNeedsAWeight() {
+        let decided = launch(scenario: "kebab")
+        openAddSheet(decided)
+        enterClaudeMode(decided)
+        sendFromComposer(decided, text: "un panino kebab")
+
+        XCTAssertTrue(element(decided, "assistant.card.0").waitForExistence(timeout: 15))
+        let decidedPortion = element(decided, "assistant.card.0.portion")
+        XCTAssertTrue(decidedPortion.label.contains("1 pezzo (300 g)"), decidedPortion.label)
+        XCTAssertTrue(element(decided, "assistant.card.0.portionAssumed").exists)
+        XCTAssertTrue(element(decided, "assistant.card.0.portionReason").exists)
+        XCTAssertTrue(staticText(decided, containing: "un panino kebab medio, circa 300 g").exists)
+        waitUntilEnabled(element(decided, "assistant.card.0.ok"))
+        XCTAssertEqual(calls(decided), "2")
+        decided.terminate()
+
+        let failed = launch(scenario: "kebabPortionsFail")
+        openAddSheet(failed)
+        enterClaudeMode(failed)
+        sendFromComposer(failed, text: "un panino kebab")
+
+        XCTAssertTrue(element(failed, "assistant.card.0.portionToSet").waitForExistence(timeout: 15))
+        XCTAssertTrue(element(failed, "assistant.card.0.portion").label.contains("Porzione da impostare"))
+        XCTAssertFalse(element(failed, "assistant.card.0.portionAssumed").exists)
+        XCTAssertFalse(element(failed, "assistant.card.0.ok").isEnabled)
+        let weight = element(failed, "assistant.card.0.portion.field")
+        XCTAssertTrue(weight.waitForExistence(timeout: 5))
+        weight.typeText("250\n")
+        waitUntilEnabled(element(failed, "assistant.card.0.ok"))
+        XCTAssertFalse(element(failed, "assistant.card.0.portionToSet").exists)
+        XCTAssertEqual(calls(failed), "2")
+        element(failed, "assistant.card.0.ok").tap()
+        waitForDisappearance(element(failed, "addFood.meal"))
+        openYesterdayInDiary(failed)
+        XCTAssertTrue(diaryEntryLabels(failed).contains("Panino Kebab Fixture"), diaryEntryLabels(failed))
+        XCTAssertTrue(diaryEntryLabels(failed).contains("250"), diaryEntryLabels(failed))
         failed.terminate()
     }
 }

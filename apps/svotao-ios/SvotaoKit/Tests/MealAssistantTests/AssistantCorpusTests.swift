@@ -8,7 +8,7 @@ private struct CorpusFood: Sendable {
     let name: String
     let provider: ProviderID
     let kcal: Double
-    var unit = "g"
+    var unit = "piece"
     var grams: Double = 100
     var meal: String?
     var dayKind = "none"
@@ -23,8 +23,21 @@ private struct CorpusFood: Sendable {
     }
 
     var entry: [String: Any] {
-        foodEntry(
+        var entry = foodEntry(
             name, unit: unit, grams: grams, meal: meal, day: ["kind": dayKind], portionAssumed: portionAssumed)
+        if unit != "g" {
+            entry["grams"] = NSNull()
+        }
+        return entry
+    }
+
+    func portion(at index: Int) -> PortionEntry {
+        if let serving = servings.first {
+            return PortionEntry(
+                foodIndex: index, quantity: 1, unit: unit, grams: serving.grams, servingUsed: serving.label,
+                reason: "una porzione di \(name)")
+        }
+        return PortionEntry(foodIndex: index, quantity: 1, unit: unit, grams: 120, reason: "una porzione media")
     }
 }
 
@@ -96,6 +109,8 @@ private let corpus: [CorpusCase] = [
                 openFoodFacts: item.foods.filter { $0.provider == .openFoodFacts }.map(\.candidate),
                 yazio: item.foods.filter { $0.provider == .yazio }.map(\.candidate))
             await harness.answer(chatResponseBody(answer: foodAnswer(item.foods.map(\.entry))))
+            await harness.answer(chatResponseBody(answer: portionsAnswer(
+                item.foods.enumerated().map { $0.element.portion(at: $0.offset) })))
             let task = harness.run(item.sentence, meal: .lunch)
             await drive(harness.clock, until: task)
 
@@ -103,17 +118,25 @@ private let corpus: [CorpusCase] = [
             #expect(request.stage == .proposals, "\(item.sentence)")
             #expect(request.failure == nil, "\(item.sentence)")
             #expect(request.foods.count == item.foods.count, "\(item.sentence)")
-            #expect(await harness.transport.requests.count == 1, "\(item.sentence)")
+            #expect(await harness.transport.requests.count == 2, "\(item.sentence)")
+            #expect(await harness.transport.portionsCallCount() == 1, "\(item.sentence)")
 
             for (food, source) in zip(request.foods, item.foods) {
                 let chosen = try #require(food.chosen, "\(item.sentence)")
                 #expect(chosen == source.candidate, "\(item.sentence)")
                 #expect(food.estimate == nil, "\(item.sentence)")
                 #expect(food.state == .proposed, "\(item.sentence)")
-                #expect(
-                    CandidateSelector.scaledValues(of: chosen, grams: food.portion.grams)
-                        == chosen.nutrients.forAmount(food.portion.grams),
-                    "\(item.sentence)")
+                #expect(food.portion != nil, "\(item.sentence)")
+                #expect(food.portion?.grams != 100, "\(item.sentence)")
+                if let grams = food.portion?.grams {
+                    #expect(
+                        CandidateSelector.scaledValues(of: chosen, grams: grams)
+                            == chosen.nutrients.forAmount(grams),
+                        "\(item.sentence)")
+                }
+                if let portionGrams = food.portion?.grams {
+                    #expect(portionGrams == source.portion(at: food.index).grams, "\(item.sentence)")
+                }
                 if let named = source.meal {
                     #expect(food.meal == MealSlot(rawValue: named), "\(item.sentence)")
                 } else {
