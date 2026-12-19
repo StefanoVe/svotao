@@ -1,0 +1,13 @@
+diff --git a/apps/svotao-ios/SvotaoKit/Sources/NutritionCore/DaySummary.swift b/apps/svotao-ios/SvotaoKit/Sources/NutritionCore/DaySummary.swift
+index 559d683..5cf7ca7 100644
+--- a/apps/svotao-ios/SvotaoKit/Sources/NutritionCore/DaySummary.swift
++++ b/apps/svotao-ios/SvotaoKit/Sources/NutritionCore/DaySummary.swift
+@@ -99,7 +99,7 @@ public struct DaySummary: Sendable, Equatable {
+         }
+ 
+         let budget: Double? = target.flatMap { target in
+-            target.kcal > 0 ? Double(target.kcal) + max(activeEnergyKcal, 0) : nil
++            target.kcal > 0 ? Double(target.kcal) : nil
+         }
+         let kcal = MacroProgress.make(goal: .kcal, eaten: totals.kcal, target: budget)
+ 

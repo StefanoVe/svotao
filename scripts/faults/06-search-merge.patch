@@ -1,0 +1,12 @@
+diff --git a/apps/svotao-ios/SvotaoKit/Sources/FoodLookup/SearchRanking.swift b/apps/svotao-ios/SvotaoKit/Sources/FoodLookup/SearchRanking.swift
+index bd2296f..ee4f32f 100644
+--- a/apps/svotao-ios/SvotaoKit/Sources/FoodLookup/SearchRanking.swift
++++ b/apps/svotao-ios/SvotaoKit/Sources/FoodLookup/SearchRanking.swift
+@@ -13,7 +13,6 @@ enum SearchRanking {
+     static let kcalTolerance = 0.03
+ 
+     static func isSameProduct(_ a: SearchCandidate, _ b: SearchCandidate) -> Bool {
+-        if let x = nonEmpty(a.barcode), let y = nonEmpty(b.barcode), x == y { return true }
+         guard SearchText.fold(a.name) == SearchText.fold(b.name), a.basis == b.basis else { return false }
+         let ka = a.nutrients.kcal
+         let kb = b.nutrients.kcal

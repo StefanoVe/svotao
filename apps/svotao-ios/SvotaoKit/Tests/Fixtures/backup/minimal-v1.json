@@ -1,0 +1,11 @@
+{
+  "format": "svotao-backup", "schemaVersion": 1, "exportedAt": "2026-12-16T10:00:00Z", "appVersion": "1.0",
+  "foods": [{ "id": "00000000-0000-4000-8000-0000000000A1", "source": "aiEstimate" }, { "id": "00000000-0000-4000-8000-0000000000A2", "source": "manual" }],
+  "diaryEntries": [
+    { "id": "00000000-0000-4000-8000-0000000000E1", "foodId": "00000000-0000-4000-8000-0000000000A2", "recipeId": null, "isEstimate": true },
+    { "id": "00000000-0000-4000-8000-0000000000E2", "foodId": "00000000-0000-4000-8000-0000000000A1", "recipeId": null, "isEstimate": false },
+    { "id": "00000000-0000-4000-8000-0000000000E3", "foodId": null, "recipeId": "00000000-0000-4000-8000-0000000000R1", "isEstimate": true },
+    { "id": "00000000-0000-4000-8000-0000000000E4", "foodId": "00000000-0000-4000-8000-0000000000Z9", "recipeId": null, "isEstimate": true }
+  ],
+  "assistantSettings": { "id": "00000000-0000-4000-8000-0000000000S1", "freeTextEnabled": true }
+}

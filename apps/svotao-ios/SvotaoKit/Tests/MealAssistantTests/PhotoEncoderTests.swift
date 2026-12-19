@@ -5,18 +5,39 @@ import MealAssistant
 import Testing
 import UniformTypeIdentifiers
 
-@Suite struct PhotoEncoderTests {
-    @Test func longSideIsCappedAt1280() throws {
-        let photo = try PhotoEncoder.encode(sourceData(width: 3000, height: 2000, type: .jpeg))
-        let size = try dimensions(of: photo.jpeg)
-        #expect(size.width == 1280)
-        #expect(size.height == 853)
-    }
+typealias PhotoSizeInput = (type: UTType, width: Int, height: Int, orientation: Int?, expectedWidth: Int, expectedHeight: Int)
 
-    @Test func outputIsJPEG() throws {
-        let photo = try PhotoEncoder.encode(sourceData(width: 800, height: 600, type: .png))
+private let photoSizeRows: [Row<PhotoSizeInput>] = [
+    Row("long side is capped at 1280", (.jpeg, 3000, 2000, nil, 1280, 853)),
+    Row("orientation is applied to the pixels", (.jpeg, 3000, 2000, 6, 853, 1280)),
+    Row("small image is not upscaled", (.jpeg, 400, 300, nil, 400, 300)),
+    Row("PNG input yields a capped JPEG", (.png, 2000, 1000, nil, 1280, 640)),
+]
+
+private let gpsKey = "{GPS}"
+private let exifKey = "{Exif}"
+private let tiffKey = "{TIFF}"
+
+private let heicEncodingIsAvailable: Bool = {
+    CGImageDestinationCreateWithData(NSMutableData(), UTType.heic.identifier as CFString, 1, nil) != nil
+}()
+
+@Suite struct PhotoEncoderTests {
+    @Test(arguments: photoSizeRows)
+    func encodedPhotoIsJPEGWithCappedAndOrientedPixels(_ row: Row<PhotoSizeInput>) throws {
+        let source = sourceData(width: row.value.width, height: row.value.height, type: row.value.type, orientation: row.value.orientation)
+        let photo = try PhotoEncoder.encode(source)
         #expect(photo.jpeg.prefix(3) == Data([0xFF, 0xD8, 0xFF]))
         #expect(imageType(of: photo.jpeg) == UTType.jpeg.identifier)
+        let size = try dimensions(of: photo.jpeg)
+        #expect((size.width, size.height) == (row.value.expectedWidth, row.value.expectedHeight))
+    }
+
+    @Test(.enabled(if: heicEncodingIsAvailable))
+    func heicInputYieldsJPEG() throws {
+        let photo = try PhotoEncoder.encode(sourceData(width: 2000, height: 1000, type: .heic))
+        #expect(imageType(of: photo.jpeg) == UTType.jpeg.identifier)
+        #expect(try dimensions(of: photo.jpeg).width == 1280)
     }
 
     @Test func locationCameraAndTIFFMetadataAreStripped() throws {
@@ -29,94 +50,37 @@ import UniformTypeIdentifiers
         #expect(exif[kCGImagePropertyExifDateTimeOriginal as String] == nil)
     }
 
-    @Test func orientationIsAppliedToThePixels() throws {
-        let rotated = sourceData(width: 3000, height: 2000, type: .jpeg, orientation: 6)
-        let photo = try PhotoEncoder.encode(rotated)
-        let size = try dimensions(of: photo.jpeg)
-        #expect(size.height == 1280)
-        #expect(size.width == 853)
-    }
-
-    @Test func smallImageIsNotUpscaled() throws {
-        let photo = try PhotoEncoder.encode(sourceData(width: 400, height: 300, type: .jpeg))
-        let size = try dimensions(of: photo.jpeg)
-        #expect(size.width == 400)
-        #expect(size.height == 300)
-    }
-
-    @Test func pngInputYieldsJPEG() throws {
-        let photo = try PhotoEncoder.encode(sourceData(width: 2000, height: 1000, type: .png))
-        #expect(imageType(of: photo.jpeg) == UTType.jpeg.identifier)
-        #expect(try dimensions(of: photo.jpeg).width == 1280)
-    }
-
-    @Test(.enabled(if: heicEncodingIsAvailable))
-    func heicInputYieldsJPEG() throws {
-        let photo = try PhotoEncoder.encode(sourceData(width: 2000, height: 1000, type: .heic))
-        #expect(imageType(of: photo.jpeg) == UTType.jpeg.identifier)
-        #expect(try dimensions(of: photo.jpeg).width == 1280)
-    }
-
-    @Test func noisyLargePhotoStaysWithinOneMegabyte() throws {
-        let photo = try PhotoEncoder.encode(noisySourceData(width: 3000, height: 2000))
+    @Test func noisyPhotoStaysWithinOneMegabyteAndUnreadableInputIsRejected() throws {
+        let photo = try PhotoEncoder.encode(sourceData(width: 3000, height: 2000, type: .jpeg, noisy: true))
         #expect(photo.jpeg.count <= 1_000_000)
         #expect(imageType(of: photo.jpeg) == UTType.jpeg.identifier)
-    }
-
-    @Test func unreadableInputIsRejected() {
-        #expect(throws: PhotoEncodingError.unreadable) {
-            try PhotoEncoder.encode(Data([1, 2, 3, 4]))
-        }
+        #expect(throws: PhotoEncodingError.unreadable) { try PhotoEncoder.encode(Data([1, 2, 3, 4])) }
     }
 }
 
-private let gpsKey = "{GPS}"
-private let exifKey = "{Exif}"
-private let tiffKey = "{TIFF}"
-
-private let heicEncodingIsAvailable: Bool = {
-    let output = NSMutableData()
-    return CGImageDestinationCreateWithData(output, UTType.heic.identifier as CFString, 1, nil) != nil
-}()
-
-private func sourceData(width: Int, height: Int, type: UTType, orientation: Int? = nil) -> Data {
-    let image = makeImage(width: width, height: height) { x, y in
-        (UInt8(x * 255 / width), UInt8(y * 255 / height), UInt8((x + y) % 256))
-    }
-    return encodeSource(image, type: type, orientation: orientation)
-}
-
-private func noisySourceData(width: Int, height: Int) -> Data {
+private func sourceData(width: Int, height: Int, type: UTType, orientation: Int? = nil, noisy: Bool = false) -> Data {
     var generator = SystemRandomNumberGenerator()
-    let image = makeImage(width: width, height: height) { _, _ in
-        (UInt8.random(in: 0...255, using: &generator),
-         UInt8.random(in: 0...255, using: &generator),
-         UInt8.random(in: 0...255, using: &generator))
+    let image = makeImage(width: width, height: height) { x, y in
+        if noisy {
+            return (UInt8.random(in: 0...255, using: &generator), UInt8.random(in: 0...255, using: &generator), UInt8.random(in: 0...255, using: &generator))
+        }
+        return (UInt8(x * 255 / width), UInt8(y * 255 / height), UInt8((x + y) % 256))
     }
-    return encodeSource(image, type: .jpeg, orientation: nil)
+    return encodeSource(image, type: noisy ? .jpeg : type, orientation: noisy ? nil : orientation)
 }
 
-private func makeImage(
-    width: Int, height: Int, pixel: (Int, Int) -> (UInt8, UInt8, UInt8)
-) -> CGImage {
+private func makeImage(width: Int, height: Int, pixel: (Int, Int) -> (UInt8, UInt8, UInt8)) -> CGImage {
     var bytes = [UInt8](repeating: 255, count: width * height * 4)
     for y in 0..<height {
         for x in 0..<width {
             let offset = (y * width + x) * 4
-            let (red, green, blue) = pixel(x, y)
-            bytes[offset] = red
-            bytes[offset + 1] = green
-            bytes[offset + 2] = blue
+            (bytes[offset], bytes[offset + 1], bytes[offset + 2]) = pixel(x, y)
         }
     }
-    let provider = CGDataProvider(data: Data(bytes) as CFData)!
     return CGImage(
-        width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32,
-        bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
-        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
-        provider: provider, decode: nil, shouldInterpolate: false,
-        intent: .defaultIntent
-    )!
+        width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+        provider: CGDataProvider(data: Data(bytes) as CFData)!, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
 }
 
 private func encodeSource(_ image: CGImage, type: UTType, orientation: Int?) -> Data {
@@ -130,18 +94,11 @@ private func encodeSource(_ image: CGImage, type: UTType, orientation: Int?) -> 
 private func sourceProperties(orientation: Int?) -> [CFString: Any] {
     var properties: [CFString: Any] = [
         kCGImagePropertyGPSDictionary: [
-            kCGImagePropertyGPSLatitude: 48.8566,
-            kCGImagePropertyGPSLatitudeRef: "N",
-            kCGImagePropertyGPSLongitude: 2.3522,
-            kCGImagePropertyGPSLongitudeRef: "E",
+            kCGImagePropertyGPSLatitude: 48.8566, kCGImagePropertyGPSLatitudeRef: "N",
+            kCGImagePropertyGPSLongitude: 2.3522, kCGImagePropertyGPSLongitudeRef: "E",
         ],
-        kCGImagePropertyExifDictionary: [
-            kCGImagePropertyExifUserComment: "private",
-        ],
-        kCGImagePropertyTIFFDictionary: [
-            kCGImagePropertyTIFFMake: "TestCam",
-            kCGImagePropertyTIFFModel: "Model X",
-        ],
+        kCGImagePropertyExifDictionary: [kCGImagePropertyExifUserComment: "private"],
+        kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFMake: "TestCam", kCGImagePropertyTIFFModel: "Model X"],
     ]
     if let orientation {
         properties[kCGImagePropertyOrientation] = orientation
@@ -150,16 +107,14 @@ private func sourceProperties(orientation: Int?) -> [CFString: Any] {
 }
 
 private func metadata(of jpeg: Data) throws -> [String: Any] {
-    let source = try imageSource(jpeg)
-    let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any]
-    return properties ?? [:]
+    (CGImageSourceCopyPropertiesAtIndex(try imageSource(jpeg), 0, nil) as? [String: Any]) ?? [:]
 }
 
 private func dimensions(of jpeg: Data) throws -> (width: Int, height: Int) {
     let properties = try metadata(of: jpeg)
-    let width = properties[kCGImagePropertyPixelWidth as String] as? Int
-    let height = properties[kCGImagePropertyPixelHeight as String] as? Int
-    return (try #require(width), try #require(height))
+    return (
+        try #require(properties[kCGImagePropertyPixelWidth as String] as? Int),
+        try #require(properties[kCGImagePropertyPixelHeight as String] as? Int))
 }
 
 private func imageType(of jpeg: Data) -> String? {

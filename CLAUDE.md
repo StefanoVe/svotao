@@ -56,7 +56,9 @@ npx nx run svotao-ios:build                # xcodebuild, generic iOS Simulator, 
 npx nx run svotao-ios:test                 # needs the iOS 27 simulator runtime (iPhone Air)
 ```
 
-- `test` uses `name=iPhone Air`. It needs an iOS 27 simulator runtime. If two iPhone Air simulators exist, pass the id.
+- `test` calls `scripts/test-full.sh`, which picks the first iOS 27 iPhone Air simulator by id automatically. Without that simulator it exits with `FULL TIER NOT RUN`.
+- `bun run test:fast` is the fast tier: SvotaoKit plus both Jest configs, no simulator, about 15 s warm.
+- `bun run test:full` is the full tier: simulator app tests and UI flows, through `scripts/test-full.sh`.
 - Live API tests are off by default. Set `OFF_LIVE_TESTS=1`, `YAZIO_LIVE_TESTS=1` and/or `BRIDGE_LIVE_TESTS=1` to enable them for `test-kit`. The bridge tests also read `BRIDGE_URL` and `BRIDGE_PASSWORD` from the environment only. Never write their values into a file or a command that is logged.
 
 ### Svotao iOS: publishing the build (LiveContainer / SideStore)
@@ -64,7 +66,7 @@ npx nx run svotao-ios:test                 # needs the iOS 27 simulator runtime 
 The IPA is built **locally on the Mac** (hosted macOS runners don't pick up jobs and don't have the iOS 27 SDK; a Linux VPS can't build iOS). GitHub only publishes the source.
 
 Before pushing any change to `apps/svotao-ios` that should reach the installed app:
-1. Run `npx nx run svotao-ios:test-kit` (and `svotao-ios:build` if app code changed). Do not publish a red build.
+1. Run `bun run test:fast` (and `svotao-ios:build` if app code changed). Do not publish a red build.
 2. Bump `MARKETING_VERSION` in `apps/svotao-ios/project.yml` when it is a new version. The release tag is `svotao-v<MARKETING_VERSION>`.
 3. Commit and push the branch, so the release matches the pushed code.
 4. Run `scripts/ios-release.sh`. It runs xcodegen, builds the unsigned Release IPA, and creates the release or, if the tag exists, replaces the asset, then always dispatches the workflow.
@@ -75,6 +77,15 @@ Before pushing any change to `apps/svotao-ios` that should reach the installed a
 Source URL for LiveContainer: `https://stefanove.github.io/svotao/apps.json`. Needs `gh` logged in, XcodeGen, and Pages set to "GitHub Actions" in the repo settings. The IPA is unsigned on purpose: LiveContainer signs it. Never commit `apps/svotao-ios/build-ipa/`.
 
 Set `DEVELOPMENT_TEAM` in `apps/svotao-ios/project.yml` to run on a device. `OFF_CONTACT` is the Open Food Facts User-Agent contact; it must never contain user data.
+
+## Testing
+
+The full policy is in `docs/testing-policy.md`. Its section 3 has the command for each area.
+
+- Before every push and release, run `bun run test:fast`. Also run `npx nx run svotao-ios:build` when app code changed.
+- Between implementation steps, run only the targeted run of each affected area. Area commands: `docs/testing-policy.md`, section 3.
+- Run `bun run test:full` once, at a feature's final gate.
+- Budget: at most one UI flow test per user story, at most 10 app launches and 270 tests in total (`scripts/test-inventory.sh`).
 
 ## Architecture
 

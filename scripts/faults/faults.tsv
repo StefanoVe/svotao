@@ -1,0 +1,11 @@
+id	area	file	filter
+01	nutrition totals	NutritionCore/Nutrients.swift	NutritionCoreTests
+02	nutrition totals	NutritionCore/DaySummary.swift	NutritionCoreTests
+03	portion resolution	MealAssistant/PortionResolver.swift	MealAssistantTests.PortionResolverTests
+04	portion resolution	MealAssistant/PortionDecision.swift	MealAssistantTests.AssistantAnswersTests
+05	barcode merge	FoodLookup/BarcodeLookup.swift	FoodLookupTests.BarcodeLookupBehaviourTests
+06	search merge	FoodLookup/SearchRanking.swift	FoodLookupTests.SearchRuleTests
+07	backup import	Portability/MergePlan.swift	PortabilityTests
+08	backup export	Portability/SvotaoBackup.swift	PortabilityTests
+09	answer parsing	MealAssistant/AssistantAnswers.swift	MealAssistantTests.AssistantAnswersTests
+10	answer parsing	MealAssistant/AssistantAnswers.swift	MealAssistantTests.AssistantAnswersTests

@@ -88,7 +88,7 @@ struct LibrarySearchPerformanceTests {
         return Double(parts.seconds) * 1_000 + Double(parts.attoseconds) / 1e15
     }
 
-    @Test func searchStaysUnderMedianThresholdWithSeededLibrary() throws {
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["PERF_TESTS"] == "1")) func searchStaysUnderMedianThresholdWithSeededLibrary() throws {
         _ = try seedLibrary()
         let repo = FoodRepository(context: context)
         let clock = ContinuousClock()

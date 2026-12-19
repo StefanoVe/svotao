@@ -27,9 +27,7 @@ actor StubBridgeTransport: BridgeTransport {
     func send(_ request: URLRequest) async throws -> BridgeHTTPResponse {
         requests.append(request)
         let path = request.url?.path ?? ""
-        guard var queue = scripts[path], !queue.isEmpty else {
-            throw StubBridgeError.unscripted(path)
-        }
+        guard var queue = scripts[path], !queue.isEmpty else { throw StubBridgeError.unscripted(path) }
         let step = queue.removeFirst()
         scripts[path] = queue
         switch step {
@@ -64,15 +62,11 @@ final class TestClock: Clock, Sendable {
 
     private let state = Mutex(State())
 
-    var now: Instant {
-        state.withLock { $0.now }
-    }
+    var now: Instant { state.withLock { $0.now } }
 
     var minimumResolution: Duration { .zero }
 
-    var pendingSleepCount: Int {
-        state.withLock { $0.sleepers.count }
-    }
+    var pendingSleepCount: Int { state.withLock { $0.sleepers.count } }
 
     func advance(by duration: Duration) {
         let due: [CheckedContinuation<Void, any Error>] = state.withLock { state in
@@ -99,12 +93,8 @@ final class TestClock: Clock, Sendable {
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
                 let immediate: Result<Void, any Error>? = state.withLock { state in
-                    if state.cancelled.remove(id) != nil {
-                        return .failure(CancellationError())
-                    }
-                    if deadline <= state.now {
-                        return .success(())
-                    }
+                    if state.cancelled.remove(id) != nil { return .failure(CancellationError()) }
+                    if deadline <= state.now { return .success(()) }
                     state.sleepers[id] = Sleeper(deadline: deadline, continuation: continuation)
                     return nil
                 }

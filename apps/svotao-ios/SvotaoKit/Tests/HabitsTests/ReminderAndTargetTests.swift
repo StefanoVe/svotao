@@ -3,171 +3,106 @@ import Testing
 import NutritionCore
 @testable import Habits
 
-private struct ReminderClock {
-    let calendar: Calendar
-    let now: Date
+private let clock = HabitsTestClock(nowHour: 8)
 
-    init() {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Europe/Rome")!
-        self.calendar = calendar
-        self.now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 8))!
+private func reminderBreakfasts(daysAgo: [Int]) -> [LoggedItem] {
+    daysAgo.map { clock.item("a", .breakfast, daysAgo: $0, hour: 8) }
+}
+
+private typealias UsualRow = Row<(items: [LoggedItem], expected: Int?, reminder: Int?)>
+
+private let usualMinuteRows: [UsualRow] = [
+    .init("usual minute is the median of first logs per day", ([
+        clock.item("a", .breakfast, daysAgo: 1, hour: 7),
+        clock.item("b", .breakfast, daysAgo: 1, hour: 9),
+        clock.item("a", .breakfast, daysAgo: 2, hour: 7, minute: 30),
+        clock.item("a", .breakfast, daysAgo: 3, hour: 8),
+        clock.item("a", .breakfast, daysAgo: 4, hour: 8, minute: 30),
+        clock.item("a", .breakfast, daysAgo: 5, hour: 9),
+        clock.item("c", .lunch, daysAgo: 1, hour: 13),
+    ], 8 * 60, 8 * 60 + 30)),
+    .init("three days are not enough", (reminderBreakfasts(daysAgo: [1, 2, 3]), nil, nil)),
+    .init("four days are enough", (reminderBreakfasts(daysAgo: [1, 2, 3, 4]), 8 * 60, nil)),
+]
+
+@Test(arguments: usualMinuteRows)
+private func usualMinuteFromFirstLogsPerDay(_ row: UsualRow) {
+    let usual = ReminderModel.usualMinute(for: .breakfast, items: row.value.items, now: clock.now, calendar: clock.calendar)
+    #expect(usual == row.value.expected)
+    if let reminder = row.value.reminder, let usual {
+        #expect(ReminderModel.reminderMinute(usual: usual) == reminder)
     }
-
-    func at(daysAgo: Int, hour: Int, minute: Int = 0) -> Date {
-        let day = calendar.date(byAdding: .day, value: -daysAgo, to: calendar.startOfDay(for: now))!
-        return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day)!
-    }
 }
 
-@Test func usualMinuteIsTheMedianOfFirstLogsPerDay() {
-    let clock = ReminderClock()
-    let items = [
-        LoggedItem(key: "a", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 1, hour: 7)),
-        LoggedItem(key: "b", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 1, hour: 9)),
-        LoggedItem(key: "a", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 2, hour: 7, minute: 30)),
-        LoggedItem(key: "a", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 3, hour: 8)),
-        LoggedItem(key: "a", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 4, hour: 8, minute: 30)),
-        LoggedItem(key: "a", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 5, hour: 9)),
-        LoggedItem(key: "c", mealSlot: .lunch, loggedAt: clock.at(daysAgo: 1, hour: 13)),
-    ]
+private typealias PlanRow = Row<(
+    usual: [MealSlot: Int], logged: Set<MealSlot>, count: Int, firstIdentifier: String?, perSlotDays: Int?, present: [String], absent: [String]
+)>
 
-    let usual = ReminderModel.usualMinute(for: .breakfast, items: items, now: clock.now, calendar: clock.calendar)
+private let planRows: [PlanRow] = [
+    .init("one reminder per slot per day for seven days", ([.breakfast: 8 * 60, .lunch: 12 * 60, .dinner: 19 * 60, .snack: 15 * 60], [], 7 * 4,
+                                                           "meal-breakfast-2026-12-16", 7, [], [])),
+    .init("logged slot today is skipped but later days stay", ([.breakfast: 8 * 60, .lunch: 12 * 60], [.breakfast], 6 + 7, nil, nil,
+                                                               ["meal-breakfast-2026-12-17", "meal-lunch-2026-12-16"], ["meal-breakfast-2026-12-16"])),
+    .init("past times today are skipped", ([.breakfast: 7 * 60], [], 6, nil, nil, [], ["meal-breakfast-2026-12-16"])),
+]
 
-    #expect(usual == 8 * 60)
-    #expect(ReminderModel.reminderMinute(usual: 8 * 60) == 8 * 60 + 30)
-}
+@Test(arguments: planRows)
+private func reminderPlanSchedulesFutureSlots(_ row: PlanRow) {
+    let value = row.value
+    let planned = ReminderModel.plan(from: clock.now, usualMinutes: value.usual, loggedSlotsToday: value.logged, calendar: clock.calendar)
 
-@Test func usualMinuteNeedsFourDays() {
-    let clock = ReminderClock()
-    let threeDays = [1, 2, 3].map {
-        LoggedItem(key: "a", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: $0, hour: 8)) }
-    #expect(ReminderModel.usualMinute(for: .breakfast, items: threeDays, now: clock.now, calendar: clock.calendar) == nil)
-
-    let fourDays = [1, 2, 3, 4].map {
-        LoggedItem(key: "a", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: $0, hour: 8)) }
-    #expect(ReminderModel.usualMinute(for: .breakfast, items: fourDays, now: clock.now, calendar: clock.calendar) == 8 * 60)
-}
-
-@Test func planHasOneReminderPerSlotPerDayForSevenDays() {
-    let clock = ReminderClock()
-    let usual: [MealSlot: Int] = [.breakfast: 8 * 60, .lunch: 12 * 60, .dinner: 19 * 60, .snack: 15 * 60]
-
-    let planned = ReminderModel.plan(
-        from: clock.now, usualMinutes: usual, loggedSlotsToday: [], calendar: clock.calendar)
-
-    #expect(planned.count == 7 * 4)
+    #expect(planned.count == value.count)
     #expect(Set(planned.map(\.identifier)).count == planned.count)
-    for slot in MealSlot.allCases {
-        #expect(planned.filter { $0.slot == slot }.count == 7)
-    }
-    #expect(planned.first?.identifier == "meal-breakfast-2026-12-16")
     #expect(planned.allSatisfy { $0.fireDate > clock.now })
+    if let first = value.firstIdentifier {
+        #expect(planned.first?.identifier == first)
+    }
+    if let days = value.perSlotDays {
+        for slot in value.usual.keys {
+            #expect(planned.filter { $0.slot == slot }.count == days)
+        }
+    }
+    #expect(value.present.allSatisfy { identifier in planned.contains { $0.identifier == identifier } })
+    #expect(value.absent.allSatisfy { identifier in !planned.contains { $0.identifier == identifier } })
 }
 
-@Test func loggedSlotTodayIsSkippedButLaterDaysStay() {
-    let clock = ReminderClock()
-    let usual: [MealSlot: Int] = [.breakfast: 8 * 60, .lunch: 12 * 60]
-
-    let planned = ReminderModel.plan(
-        from: clock.now, usualMinutes: usual, loggedSlotsToday: [.breakfast],
-        calendar: clock.calendar)
-
-    #expect(!planned.contains { $0.identifier == "meal-breakfast-2026-12-16" })
-    #expect(planned.contains { $0.identifier == "meal-breakfast-2026-12-17" })
-    #expect(planned.contains { $0.identifier == "meal-lunch-2026-12-16" })
-    #expect(planned.count == 6 + 7)
-}
-
-@Test func pastTodayTimesAreSkipped() {
-    let clock = ReminderClock()
-    let planned = ReminderModel.plan(
-        from: clock.now, usualMinutes: [.breakfast: 7 * 60], loggedSlotsToday: [],
-        calendar: clock.calendar)
-
-    #expect(planned.count == 6)
-    #expect(!planned.contains { $0.identifier == "meal-breakfast-2026-12-16" })
-}
-
-private func weightSeries(clock: ReminderClock, slopePerWeek: Double, startKg: Double = 80) -> [WeightPoint] {
+private func weightSeries(slopePerWeek: Double, startKg: Double = 80) -> [WeightPoint] {
     (0...20).map { index in
-        WeightPoint(
-            date: clock.at(daysAgo: 20 - index, hour: 7),
-            kg: startKg + slopePerWeek / 7 * Double(index))
+        WeightPoint(date: clock.at(daysAgo: 20 - index, hour: 7), kg: startKg + slopePerWeek / 7 * Double(index))
     }
 }
 
-@Test func stalledWeightWithLossGoalProposesCappedReduction() throws {
-    let clock = ReminderClock()
-    let points = weightSeries(clock: clock, slopePerWeek: 0)
+private typealias ProposalRow = Row<(points: [WeightPoint], current: Int, goal: Double, expected: Int?, observed: Double?)>
 
-    let proposal = try #require(AdaptiveTargetAdvisor.proposal(
-        points: points, currentKcal: 2000, goalRateKgPerWeek: -0.5,
-        now: clock.now, calendar: clock.calendar))
+private let proposalRows: [ProposalRow] = {
+    let stalled = weightSeries(slopePerWeek: 0)
+    let shortSpan = [10, 7, 4, 0].map { WeightPoint(date: clock.at(daysAgo: $0, hour: 7), kg: 80) }
+    let fewPoints = [0, 10, 20].map { WeightPoint(date: clock.at(daysAgo: 20 - $0, hour: 7), kg: 80) }
+    return [
+        .init("stalled weight with loss goal proposes capped reduction", (stalled, 2000, -0.5, 1700, 0)),
+        .init("energy floored at 1200", (stalled, 1300, -0.5, 1200, nil)),
+        .init("delta is rounded to tens", (stalled, 2000, 0.25, 2280, nil)),
+        .init("on-track weight proposes nothing", (weightSeries(slopePerWeek: -0.5), 2000, -0.5, nil, nil)),
+        .init("small deviation within tolerance proposes nothing", (weightSeries(slopePerWeek: -0.4), 2000, -0.5, nil, nil)),
+        .init("too few points propose nothing", (fewPoints, 2000, -0.5, nil, nil)),
+        .init("too short a span proposes nothing", (shortSpan, 2000, -0.5, nil, nil)),
+    ]
+}()
 
-    #expect(proposal.currentKcal == 2000)
-    #expect(proposal.proposedKcal == 1700)
-    #expect(abs(proposal.observedRateKgPerWeek) < 1e-9)
-    #expect(proposal.goalRateKgPerWeek == -0.5)
-}
-
-@Test func proposalIsFlooredAt1200() throws {
-    let clock = ReminderClock()
-    let points = weightSeries(clock: clock, slopePerWeek: 0)
-
-    let proposal = try #require(AdaptiveTargetAdvisor.proposal(
-        points: points, currentKcal: 1300, goalRateKgPerWeek: -0.5,
-        now: clock.now, calendar: clock.calendar))
-
-    #expect(proposal.proposedKcal == 1200)
-}
-
-@Test func proposalDeltaIsRoundedToTens() throws {
-    let clock = ReminderClock()
-    let points = weightSeries(clock: clock, slopePerWeek: 0)
-
-    let proposal = try #require(AdaptiveTargetAdvisor.proposal(
-        points: points, currentKcal: 2000, goalRateKgPerWeek: 0.25,
-        now: clock.now, calendar: clock.calendar))
-
-    #expect(proposal.proposedKcal == 2280)
-}
-
-@Test func onTrackWeightProposesNothing() {
-    let clock = ReminderClock()
-    let points = weightSeries(clock: clock, slopePerWeek: -0.5)
-
+@Test(arguments: proposalRows)
+private func targetProposalsFollowWeightTrend(_ row: ProposalRow) throws {
+    let value = row.value
     let proposal = AdaptiveTargetAdvisor.proposal(
-        points: points, currentKcal: 2000, goalRateKgPerWeek: -0.5,
-        now: clock.now, calendar: clock.calendar)
-
-    #expect(proposal == nil)
-}
-
-@Test func smallDeviationWithinToleranceProposesNothing() {
-    let clock = ReminderClock()
-    let points = weightSeries(clock: clock, slopePerWeek: -0.4)
-
-    let proposal = AdaptiveTargetAdvisor.proposal(
-        points: points, currentKcal: 2000, goalRateKgPerWeek: -0.5,
-        now: clock.now, calendar: clock.calendar)
-
-    #expect(proposal == nil)
-}
-
-@Test func tooFewPointsOrTooShortSpanProposesNothing() {
-    let clock = ReminderClock()
-    let three = [0, 10, 20].map {
-        WeightPoint(date: clock.at(daysAgo: 20 - $0, hour: 7), kg: 80)
+        points: value.points, currentKcal: value.current, goalRateKgPerWeek: value.goal, now: clock.now, calendar: clock.calendar)
+    guard let expected = value.expected else {
+        #expect(proposal == nil)
+        return
     }
-    #expect(AdaptiveTargetAdvisor.proposal(
-        points: three, currentKcal: 2000, goalRateKgPerWeek: -0.5,
-        now: clock.now, calendar: clock.calendar) == nil)
-
-    let short = [10, 7, 4, 0].map {
-        WeightPoint(date: clock.at(daysAgo: $0, hour: 7), kg: 80)
+    let result = try #require(proposal)
+    #expect(result.currentKcal == value.current)
+    #expect(result.proposedKcal == expected)
+    #expect(result.goalRateKgPerWeek == value.goal)
+    if let observed = value.observed {
+        #expect(abs(result.observedRateKgPerWeek - observed) < 1e-9)
     }
-    #expect(AdaptiveTargetAdvisor.proposal(
-        points: short, currentKcal: 2000, goalRateKgPerWeek: -0.5,
-        now: clock.now, calendar: clock.calendar) == nil)
 }

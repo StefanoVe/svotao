@@ -1,0 +1,7 @@
+[
+{"fixture":"choose-valid","label":"valid answer maps every food index"},
+{"fixture":"choose-unknown-id","label":"id that was not sent"},
+{"fixture":"choose-rejected-id","label":"id that was rejected"},
+{"fixture":"choose-duplicate-index","label":"duplicated food index"},
+{"fixture":"choose-missing-index","label":"missing food index"}
+]

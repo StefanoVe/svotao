@@ -1,0 +1,13 @@
+diff --git a/apps/svotao-ios/SvotaoKit/Sources/MealAssistant/PortionDecision.swift b/apps/svotao-ios/SvotaoKit/Sources/MealAssistant/PortionDecision.swift
+index 18ca832..aecdc27 100644
+--- a/apps/svotao-ios/SvotaoKit/Sources/MealAssistant/PortionDecision.swift
++++ b/apps/svotao-ios/SvotaoKit/Sources/MealAssistant/PortionDecision.swift
+@@ -5,7 +5,7 @@ public enum PortionLimits {
+     public static let maxQuantity: Double = 5000
+     public static let maxGrams: Double = 5000
+     public static let reasonLength = 1...160
+-    public static let servingTolerance = 0.10
++    public static let servingTolerance = 1.00
+     public static let statedTolerance = 0.01
+     public static let servingsSent = 8
+     public static let servingLabelLength = 40

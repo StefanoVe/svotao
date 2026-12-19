@@ -2,146 +2,97 @@ import Foundation
 import Testing
 @testable import NutritionCore
 
-private let rome: Calendar = {
-    var cal = Calendar(identifier: .gregorian)
-    cal.timeZone = TimeZone(identifier: "Europe/Rome")!
-    cal.firstWeekday = 2
-    return cal
-}()
+private func today(_ calendar: Calendar) -> Date { date(2026, 12, 17, in: calendar) }
 
-private let us: Calendar = {
-    var cal = Calendar(identifier: .gregorian)
-    cal.timeZone = TimeZone(identifier: "UTC")!
-    cal.firstWeekday = 1
-    return cal
-}()
+private typealias WeekRow = Row<(calendar: Calendar, day: Date, first: Date, last: Date)>
 
-private func date(_ year: Int, _ month: Int, _ day: Int, hour: Int = 0, in cal: Calendar) -> Date {
-    cal.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+private let weekRows: [WeekRow] = [
+    .init("Italian week starts on Monday", (rome, date(2026, 12, 17, hour: 15, in: rome), date(2026, 12, 14, in: rome), date(2026, 12, 20, in: rome))),
+    .init("US week starts on Sunday", (utc, date(2026, 12, 17, hour: 15), date(2026, 12, 13), date(2026, 12, 19))),
+    .init("spring DST week keeps midnight days", (rome, date(2026, 3, 29, hour: 12, in: rome), date(2026, 3, 23, in: rome), date(2026, 3, 29, in: rome))),
+    .init("autumn DST week keeps midnight days", (rome, date(2026, 10, 25, hour: 12, in: rome), date(2026, 10, 19, in: rome), date(2026, 10, 25, in: rome))),
+    .init("year boundary week", (rome, date(2027, 1, 1, hour: 9, in: rome), date(2026, 12, 28, in: rome), date(2027, 1, 3, in: rome))),
+]
+
+@Test(arguments: weekRows)
+private func weekStartAndSevenDays(_ row: WeekRow) {
+    let cal = row.value.calendar
+    let start = WeekStrip.weekStart(containing: row.value.day, calendar: cal)
+    #expect(start == row.value.first)
+    #expect(cal.component(.weekday, from: start) == cal.firstWeekday)
+
+    let days = WeekStrip.days(weekStart: start, calendar: cal)
+    #expect(days.count == 7)
+    #expect(Set(days).count == 7)
+    #expect(days == days.sorted())
+    #expect([days.first, days.last] == [row.value.first, row.value.last])
+    #expect(days.contains(cal.startOfDay(for: row.value.day)))
+    #expect(days.allSatisfy { cal.startOfDay(for: $0) == $0 })
+    for (previous, next) in zip(days, days.dropFirst()) {
+        #expect(cal.dateComponents([.day], from: previous, to: next).day == 1)
+    }
 }
 
-private func today(_ cal: Calendar) -> Date { date(2026, 12, 17, in: cal) }
+private typealias OffsetRow = Row<(offset: Int, anchor: Date, expectedStart: Date?)>
 
-@Test func weekStartHonoursFirstWeekdayItalian() {
-    let start = WeekStrip.weekStart(containing: date(2026, 12, 17, hour: 15, in: rome), calendar: rome)
-    #expect(start == date(2026, 12, 14, in: rome))
+private let offsetRows: [OffsetRow] = [
+    .init("offset -520 round trips", (-520, today(rome), nil)),
+    .init("offset -1 round trips", (-1, today(rome), nil)),
+    .init("offset 0 round trips", (0, today(rome), nil)),
+    .init("offset 1 round trips", (1, today(rome), nil)),
+    .init("offset 520 round trips", (520, today(rome), nil)),
+    .init("offset across DST lands on the autumn week", (30, date(2026, 3, 29, hour: 12, in: rome), date(2026, 10, 19, in: rome))),
+]
+
+@Test(arguments: offsetRows)
+private func weekOffsetsRoundTrip(_ row: OffsetRow) {
+    let start = WeekStrip.weekStart(offset: row.value.offset, from: row.value.anchor, calendar: rome)
     #expect(rome.component(.weekday, from: start) == rome.firstWeekday)
-}
-
-@Test func weekStartHonoursFirstWeekdayUS() {
-    let start = WeekStrip.weekStart(containing: date(2026, 12, 17, hour: 15, in: us), calendar: us)
-    #expect(start == date(2026, 12, 13, in: us))
-    #expect(us.component(.weekday, from: start) == 1)
-}
-
-@Test func daysReturnsSevenStartOfDayDatesFromFirstWeekday() {
-    let days = WeekStrip.days(weekStart: date(2026, 12, 13, in: us), calendar: us)
-    #expect(days.count == 7)
-    #expect(Set(days).count == 7)
-    #expect(days == days.sorted())
-    #expect(us.component(.weekday, from: days[0]) == us.firstWeekday)
-    #expect(days.allSatisfy { us.startOfDay(for: $0) == $0 })
-}
-
-@Test func springDSTWeekKeepsMidnightDays() {
-    let start = WeekStrip.weekStart(containing: date(2026, 3, 29, hour: 12, in: rome), calendar: rome)
-    #expect(start == date(2026, 3, 23, in: rome))
-
-    let days = WeekStrip.days(weekStart: start, calendar: rome)
-    #expect(days.count == 7)
-    #expect(Set(days).count == 7)
-    #expect(days == days.sorted())
-    #expect(days.allSatisfy { rome.component(.hour, from: $0) == 0 })
-    #expect(days.last == date(2026, 3, 29, in: rome))
-    for (previous, next) in zip(days, days.dropFirst()) {
-        #expect(rome.dateComponents([.day], from: previous, to: next).day == 1)
+    #expect(WeekStrip.offset(of: start, from: row.value.anchor, calendar: rome) == row.value.offset)
+    #expect(WeekStrip.weekStart(offset: row.value.offset, from: row.value.anchor, calendar: rome) == start)
+    if let expectedStart = row.value.expectedStart {
+        #expect(start == expectedStart)
     }
 }
 
-@Test func autumnDSTWeekKeepsMidnightDays() {
-    let start = WeekStrip.weekStart(containing: date(2026, 10, 25, hour: 12, in: rome), calendar: rome)
-    #expect(start == date(2026, 10, 19, in: rome))
+private typealias TitleKindRow = Row<(day: Date, expected: DayTitleKind)>
 
-    let days = WeekStrip.days(weekStart: start, calendar: rome)
-    #expect(days.count == 7)
-    #expect(days.allSatisfy { rome.component(.hour, from: $0) == 0 })
-    #expect(days.last == date(2026, 10, 25, in: rome))
-    for (previous, next) in zip(days, days.dropFirst()) {
-        #expect(rome.dateComponents([.day], from: previous, to: next).day == 1)
-    }
-}
+private let titleKindRows: [TitleKindRow] = [
+    .init("today late in the day", (date(2026, 12, 17, hour: 23), .today)),
+    .init("yesterday morning", (date(2026, 12, 16, hour: 8), .yesterday)),
+    .init("two days ago is other", (date(2026, 12, 15), .other)),
+    .init("tomorrow is other", (date(2026, 12, 18), .other)),
+]
 
-@Test func yearBoundaryWeek() {
-    let start = WeekStrip.weekStart(containing: date(2027, 1, 1, hour: 9, in: rome), calendar: rome)
-    #expect(start == date(2026, 12, 28, in: rome))
-
-    let days = WeekStrip.days(weekStart: start, calendar: rome)
-    #expect(days.contains(date(2027, 1, 1, in: rome)))
-    #expect(days.last == date(2027, 1, 3, in: rome))
-    #expect(days.count == 7)
-}
-
-@Test func farOffsetsRoundTrip() {
-    let anchor = today(rome)
-    for offset in [-520, -1, 0, 1, 520] {
-        let start = WeekStrip.weekStart(offset: offset, from: anchor, calendar: rome)
-        #expect(rome.component(.weekday, from: start) == rome.firstWeekday)
-        #expect(WeekStrip.offset(of: start, from: anchor, calendar: rome) == offset)
-    }
-}
-
-@Test func offsetOfWeekAcrossDST() {
-    let anchor = date(2026, 3, 29, hour: 12, in: rome)
-    let start = WeekStrip.weekStart(containing: date(2026, 10, 25, in: rome), calendar: rome)
-    let offset = WeekStrip.offset(of: start, from: anchor, calendar: rome)
-    #expect(offset == 30)
-    #expect(WeekStrip.weekStart(offset: offset, from: anchor, calendar: rome) == start)
-}
-
-@Test func titleKindIsTodayYesterdayOrOther() {
-    let now = today(us)
-    #expect(WeekStrip.titleKind(for: date(2026, 12, 17, hour: 23, in: us), today: now, calendar: us) == .today)
-    #expect(WeekStrip.titleKind(for: date(2026, 12, 16, hour: 8, in: us), today: now, calendar: us) == .yesterday)
-    #expect(WeekStrip.titleKind(for: date(2026, 12, 15, in: us), today: now, calendar: us) == .other)
-    #expect(WeekStrip.titleKind(for: date(2026, 12, 18, in: us), today: now, calendar: us) == .other)
+@Test(arguments: titleKindRows)
+private func titleKindIsTodayYesterdayOrOther(_ row: TitleKindRow) {
+    #expect(WeekStrip.titleKind(for: row.value.day, today: today(utc), calendar: utc) == row.value.expected)
 }
 
 @Test func markedDaysNormalisesAndDeduplicates() {
     let marked = WeekStrip.markedDays(
-        entryDays: [
-            date(2026, 12, 14, hour: 13, in: us),
-            date(2026, 12, 14, hour: 0, in: us),
-            date(2026, 12, 16, hour: 20, in: us),
-        ],
-        calendar: us)
+        entryDays: [date(2026, 12, 14, hour: 13), date(2026, 12, 14, hour: 0), date(2026, 12, 16, hour: 20)],
+        calendar: utc)
     #expect(marked.count == 2)
-    #expect(marked.contains(date(2026, 12, 14, in: us)))
-    #expect(marked.contains(date(2026, 12, 16, in: us)))
+    #expect(marked.contains(date(2026, 12, 14)))
+    #expect(marked.contains(date(2026, 12, 16)))
 }
 
-@Test func dayChipFlags() {
-    let now = today(us)
-    let marked: Set<Date> = [date(2026, 12, 16, in: us)]
+private typealias DayChipRow = Row<(day: Date, selectedDay: Date, isSelected: Bool, isToday: Bool, hasEntries: Bool, isFuture: Bool, expectedDate: Date?)>
 
-    let selectedToday = DayChip.make(
-        date: date(2026, 12, 17, hour: 10, in: us), selectedDay: date(2026, 12, 17, in: us),
-        today: now, markedDays: marked, calendar: us)
-    #expect(selectedToday.isSelected)
-    #expect(selectedToday.isToday)
-    #expect(!selectedToday.hasEntries)
-    #expect(!selectedToday.isFuture)
+private let dayChipRows: [DayChipRow] = [
+    .init("selected today without entries", (date(2026, 12, 17, hour: 10), date(2026, 12, 17), true, true, false, false, nil)),
+    .init("marked past day", (date(2026, 12, 16), date(2026, 12, 17), false, false, true, false, nil)),
+    .init("selected future day", (date(2026, 12, 20), date(2026, 12, 20), true, false, false, true, date(2026, 12, 20))),
+]
 
-    let markedPast = DayChip.make(
-        date: date(2026, 12, 16, in: us), selectedDay: date(2026, 12, 17, in: us),
-        today: now, markedDays: marked, calendar: us)
-    #expect(markedPast.hasEntries)
-    #expect(!markedPast.isSelected)
-    #expect(!markedPast.isToday)
-
-    let future = DayChip.make(
-        date: date(2026, 12, 20, in: us), selectedDay: date(2026, 12, 20, in: us),
-        today: now, markedDays: marked, calendar: us)
-    #expect(future.isFuture)
-    #expect(future.isSelected)
-    #expect(future.date == date(2026, 12, 20, in: us))
+@Test(arguments: dayChipRows)
+private func dayChipFlags(_ row: DayChipRow) {
+    let value = row.value
+    let chip = DayChip.make(
+        date: value.day, selectedDay: value.selectedDay, today: today(utc), markedDays: [date(2026, 12, 16)], calendar: utc)
+    #expect([chip.isSelected, chip.isToday, chip.hasEntries, chip.isFuture] == [value.isSelected, value.isToday, value.hasEntries, value.isFuture])
+    if let expectedDate = value.expectedDate {
+        #expect(chip.date == expectedDate)
+    }
 }

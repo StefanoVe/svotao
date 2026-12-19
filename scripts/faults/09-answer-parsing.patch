@@ -1,0 +1,15 @@
+diff --git a/apps/svotao-ios/SvotaoKit/Sources/MealAssistant/AssistantAnswers.swift b/apps/svotao-ios/SvotaoKit/Sources/MealAssistant/AssistantAnswers.swift
+index 90bb1d5..b379dff 100644
+--- a/apps/svotao-ios/SvotaoKit/Sources/MealAssistant/AssistantAnswers.swift
++++ b/apps/svotao-ios/SvotaoKit/Sources/MealAssistant/AssistantAnswers.swift
+@@ -302,7 +302,9 @@ public enum AssistantAnswers {
+     private static func jsonObjectData(from text: String) throws(AssistantAnswerError) -> Data {
+         var body = unfenced(text.trimmingCharacters(in: .whitespacesAndNewlines))
+         body = body.trimmingCharacters(in: .whitespacesAndNewlines)
+-        guard body.hasPrefix("{"), body.hasSuffix("}") else { throw .invalid }
++        if let open = body.firstIndex(of: "{"), let close = body.lastIndex(of: "}"), open <= close {
++            body = String(body[open...close])
++        }
+         return Data(body.utf8)
+     }
+ 

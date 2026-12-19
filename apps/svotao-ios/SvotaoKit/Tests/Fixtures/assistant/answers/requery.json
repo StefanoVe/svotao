@@ -1,0 +1,11 @@
+[
+{"fixture":"requery-valid","label":"valid fixture returns the query and alternatives"},
+{"fixture":"requery-invalid","label":"invalid fixture"},
+{"label":"query of one character","text":"{\"query\":\"a\",\"altQueries\":[]}"},
+{"label":"alternative of one character","text":"{\"query\":\"ab\",\"altQueries\":[\"a\"]}"},
+{"label":"more than two alternatives","text":"{\"query\":\"ab\",\"altQueries\":[\"x\",\"yy\",\"zz\"]}"},
+{"label":"alternatives missing","text":"{\"query\":\"ab\"}"},
+{"label":"query missing","text":"{\"altQueries\":[]}"},
+{"label":"array instead of an object","text":"[{\"query\":\"ab\",\"altQueries\":[]}]"},
+{"label":"empty alternative list is accepted","text":"{\"query\":\"soffio lime\",\"altQueries\":[]}"}
+]

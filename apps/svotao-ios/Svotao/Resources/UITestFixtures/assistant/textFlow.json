@@ -1,0 +1,116 @@
+{
+  "bridge": [
+    {
+      "status": 200,
+      "text": "{\"kind\": \"foods\", \"foods\": [{\"displayName\": \"Soffio alla granella di pistacchio\", \"query\": \"soffio granella pistacchio\", \"altQueries\": [\"soffio pistacchio\"], \"quantity\": 1, \"unit\": \"serving\", \"grams\": 30, \"portionAssumed\": true, \"meal\": \"dinner\", \"day\": {\"kind\": \"yesterday\"}}, {\"displayName\": \"Mela\", \"query\": \"mela\", \"altQueries\": [], \"quantity\": 1, \"unit\": \"piece\", \"grams\": 180, \"portionAssumed\": true, \"meal\": \"dinner\", \"day\": {\"kind\": \"yesterday\"}}]}"
+    },
+    {
+      "status": 200,
+      "text": "{\"choices\": [{\"foodIndex\": 0, \"candidateId\": \"yazio:fixture-yazio-1\", \"alternativeIds\": [\"library:6F1B3C4D-0A1E-4B2C-8D3E-9F0A1B2C3D02\", \"openFoodFacts:fixture-off-alt-1\", \"yazio:fixture-yazio-alt-2\"]}]}"
+    },
+    {
+      "status": 200,
+      "text": "{\"kind\": \"portions\", \"portions\": [{\"foodIndex\": 0, \"quantity\": 1, \"unit\": \"serving\", \"grams\": 30, \"servingUsed\": null, \"portionAssumed\": true, \"reason\": \"una barretta da circa 30 g\"}, {\"foodIndex\": 1, \"quantity\": 1, \"unit\": \"piece\", \"grams\": 180, \"servingUsed\": null, \"portionAssumed\": true, \"reason\": \"una mela media, circa 180 g\"}]}"
+    },
+    {
+      "status": 200,
+      "text": "{\"query\": \"soffio pistacchio lindt\", \"altQueries\": [\"lindt pistacchio\"]}"
+    },
+    {
+      "status": 200,
+      "text": "{\"kind\": \"portions\", \"portions\": [{\"foodIndex\": 0, \"quantity\": 1, \"unit\": \"serving\", \"grams\": 30, \"servingUsed\": null, \"portionAssumed\": true, \"reason\": \"una barretta da circa 30 g\"}]}"
+    },
+    {
+      "status": 200,
+      "text": "{\"kind\": \"foods\", \"foods\": [{\"displayName\": \"Soffio alla granella di pistacchio\", \"query\": \"soffio granella pistacchio\", \"altQueries\": [\"soffio pistacchio\"], \"quantity\": 1, \"unit\": \"serving\", \"grams\": 30, \"portionAssumed\": true, \"meal\": \"dinner\", \"day\": {\"kind\": \"yesterday\"}}]}"
+    },
+    {
+      "status": 200,
+      "text": "{\"choices\": [{\"foodIndex\": 0, \"candidateId\": \"yazio:fixture-yazio-1\", \"alternativeIds\": []}]}"
+    },
+    {
+      "status": 200,
+      "text": "{\"kind\": \"portions\", \"portions\": [{\"foodIndex\": 0, \"quantity\": 1, \"unit\": \"serving\", \"grams\": 30, \"servingUsed\": null, \"portionAssumed\": true, \"reason\": \"una barretta da circa 30 g\"}]}"
+    },
+    {
+      "status": 200,
+      "text": "{\"kind\": \"foods\", \"foods\": [{\"displayName\": \"Barretta Fixture\", \"query\": \"barretta fixture\", \"altQueries\": [], \"quantity\": 1, \"unit\": \"piece\", \"grams\": 40, \"portionAssumed\": true, \"meal\": \"dinner\", \"day\": {\"kind\": \"yesterday\"}}, {\"displayName\": \"Mela\", \"query\": \"mela\", \"altQueries\": [], \"quantity\": 1, \"unit\": \"piece\", \"grams\": 180, \"portionAssumed\": true, \"meal\": \"dinner\", \"day\": {\"kind\": \"yesterday\"}}]}"
+    },
+    {
+      "status": 200,
+      "text": "{\"choices\": [{\"foodIndex\": 0, \"candidateId\": \"yazio:fixture-yazio-2\", \"alternativeIds\": []}]}"
+    },
+    {
+      "status": 200,
+      "text": "{\"kind\": \"portions\", \"portions\": [{\"foodIndex\": 0, \"quantity\": 1, \"unit\": \"piece\", \"grams\": 40, \"servingUsed\": null, \"portionAssumed\": true, \"reason\": \"una barretta media, circa 40 g\"}, {\"foodIndex\": 1, \"quantity\": 1, \"unit\": \"piece\", \"grams\": 180, \"servingUsed\": null, \"portionAssumed\": true, \"reason\": \"una mela media, circa 180 g\"}]}"
+    }
+  ],
+  "sources": {
+    "library": [
+      {
+        "name": "Mela Fixture",
+        "brand": null,
+        "productId": "6F1B3C4D-0A1E-4B2C-8D3E-9F0A1B2C3D01",
+        "kcal": 52,
+        "protein": 0.3,
+        "carbs": 13.8,
+        "fat": 0.2,
+        "matches": ["mela"]
+      },
+      {
+        "name": "Soffio Fixture Pistacchio Biologico",
+        "brand": null,
+        "productId": "6F1B3C4D-0A1E-4B2C-8D3E-9F0A1B2C3D02",
+        "kcal": 528,
+        "protein": 10.8,
+        "carbs": 48.0,
+        "fat": 30.2,
+        "matches": ["soffio"]
+      }
+    ],
+    "yazio": [
+      {
+        "name": "Soffio Fixture Pistacchio",
+        "brand": "Marca Fixture",
+        "productId": "fixture-yazio-1",
+        "kcal": 537,
+        "protein": 11.3,
+        "carbs": 47.2,
+        "fat": 31.6,
+        "matches": ["soffio"]
+      },
+      {
+        "name": "Barretta Fixture",
+        "brand": "Marca Fixture",
+        "productId": "fixture-yazio-2",
+        "kcal": 471,
+        "protein": 9.6,
+        "carbs": 58.4,
+        "fat": 21.9,
+        "matches": ["barretta"]
+      },
+      {
+        "name": "Soffio Fixture Mandorla",
+        "brand": "Marca Fixture Tre",
+        "productId": "fixture-yazio-alt-2",
+        "kcal": 512,
+        "protein": 10.1,
+        "carbs": 50.4,
+        "fat": 29.8,
+        "matches": ["soffio"]
+      }
+    ],
+    "openFoodFacts": [
+      {
+        "name": "Soffio Fixture Nocciola",
+        "brand": "Marca Fixture Due",
+        "productId": "fixture-off-alt-1",
+        "kcal": 545,
+        "protein": 9.9,
+        "carbs": 44.1,
+        "fat": 33.0,
+        "matches": ["soffio"]
+      }
+    ]
+  }
+}

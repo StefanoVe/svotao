@@ -6,7 +6,6 @@ import Testing
 final class TestClock: Clock, @unchecked Sendable {
     struct Instant: InstantProtocol, Hashable {
         var offset: Duration
-
         func advanced(by duration: Duration) -> Instant { Instant(offset: offset + duration) }
         func duration(to other: Instant) -> Duration { other.offset - offset }
         static func < (lhs: Instant, rhs: Instant) -> Bool { lhs.offset < rhs.offset }
@@ -45,9 +44,7 @@ final class TestClock: Clock, @unchecked Sendable {
             }
         } onCancel: {
             let sleeper: Sleeper? = lock.withLock {
-                if let index = sleepers.firstIndex(where: { $0.id == id }) {
-                    return sleepers.remove(at: index)
-                }
+                if let index = sleepers.firstIndex(where: { $0.id == id }) { return sleepers.remove(at: index) }
                 cancelledIDs.insert(id)
                 return nil
             }
@@ -89,10 +86,9 @@ actor StubProvider: SearchProvider {
     private var budget = true
     private(set) var calls: [String] = []
 
-    init(
-        id: ProviderID, debounce: Duration, clock: TestClock, timeout: Duration = .seconds(5),
-        minimumCharacters: Int = 2, latency: Duration = .zero, ignoresCancellation: Bool = false,
-        pages: [String: SearchPage] = [:], failure: LookupError? = nil
+    init(id: ProviderID, debounce: Duration, clock: TestClock, timeout: Duration = .seconds(5), minimumCharacters: Int = 2,
+        latency: Duration = .zero, ignoresCancellation: Bool = false, pages: [String: SearchPage] = [:],
+        failure: LookupError? = nil
     ) {
         self.id = id
         self.debounce = debounce
@@ -105,97 +101,93 @@ actor StubProvider: SearchProvider {
         self.failure = failure
     }
 
-    func setBudget(_ available: Bool) { budget = available }
-
     func hasBudget() async -> Bool { budget }
 
     func search(_ query: String, page: Int) async throws(LookupError) -> SearchPage {
         calls.append("\(query)#\(page)")
-        if latency > .zero {
-            if ignoresCancellation {
-                let clock = self.clock
-                let delay = latency
-                await Task { _ = try? await clock.sleep(for: delay) }.value
-            } else {
-                do {
-                    try await clock.sleep(for: latency)
-                } catch {
-                    throw .offline
-                }
-            }
+        if latency > .zero && ignoresCancellation {
+            await Task { [clock, latency] in _ = try? await clock.sleep(for: latency) }.value
+        } else if latency > .zero {
+            do { try await clock.sleep(for: latency) } catch { throw .offline }
         }
         if let failure { throw failure }
         return pages["\(query)#\(page)"] ?? SearchPage(items: [], hasMore: false)
     }
 }
 
-func candidate(
-    _ provider: ProviderID, _ name: String, kcal: Double = 500, brand: String? = nil, barcode: String? = nil,
-    productId: String? = nil, complete: Bool = true, verified: Bool = false, score: Double = 0,
-    basis: Basis = .per100g
+func candidate(_ provider: ProviderID, _ name: String, kcal: Double = 500, brand: String? = nil, barcode: String? = nil,
+    productId: String? = nil, complete: Bool = true, verified: Bool = false, score: Double = 0, basis: Basis = .per100g
 ) -> SearchCandidate {
-    SearchCandidate(
-        provider: provider, name: name, brand: brand, barcode: barcode,
-        productId: productId ?? name.lowercased().replacingOccurrences(of: " ", with: "-"),
-        basis: basis,
-        nutrients: Nutrients(kcal: kcal, fat: 10, carbs: 50, protein: 5),
-        missingFields: complete ? [] : [.fat],
+    SearchCandidate(provider: provider, name: name, brand: brand, barcode: barcode,
+        productId: productId ?? name.lowercased().replacingOccurrences(of: " ", with: "-"), basis: basis,
+        nutrients: Nutrients(kcal: kcal, fat: 10, carbs: 50, protein: 5), missingFields: complete ? [] : [.fat],
         rankScore: score, isVerified: verified)
 }
 
-@MainActor
-func makeSearch(_ providers: [any SearchProvider], _ clock: TestClock) -> MergedSearch {
-    MergedSearch(providers: providers, clock: clock)
+private func page(_ items: [SearchCandidate], more: Bool = false) -> SearchPage {
+    SearchPage(items: items, hasMore: more)
 }
 
 @MainActor
-func names(_ search: MergedSearch) -> [String] {
-    search.state.rows.map(\.name)
+struct SearchRig {
+    let clock: TestClock
+    let search: MergedSearch
+
+    init(_ clock: TestClock, _ providers: [any SearchProvider]) {
+        self.clock = clock
+        search = MergedSearch(providers: providers, clock: clock)
+    }
+
+    func type(_ query: String, advance: Duration? = nil) async {
+        search.update(query: query)
+        if let advance { await clock.advance(by: advance) }
+    }
+
+    var names: [String] { search.state.rows.map(\.name) }
 }
+
+typealias SearchIdentityCase = (left: SearchCandidate, right: SearchCandidate, isSameProduct: Bool)
+typealias SurvivorCase = (candidates: [SearchCandidate], expected: [SearchCandidate])
 
 @Suite("Search text folding and same-product rule")
 struct SearchRuleTests {
+    static let yazioLow = candidate(.yazio, "Riso", verified: false, score: 10)
+    static let yazioHigh = candidate(.yazio, "Riso", verified: false, score: 90)
+    static let yazioVerified = candidate(.yazio, "Riso", verified: true, score: 1)
+    static let riceOpenFoodFacts = candidate(.openFoodFacts, "Riso", score: 0)
+
+    static let identityCases: [Row<SearchIdentityCase>] = [
+        .init("same barcode is same product whatever the name",
+              (candidate(.library, "Yogurt greco 0%", barcode: "8000123"), candidate(.openFoodFacts, "Greek yogurt", kcal: 90, barcode: "8000123"), true)),
+        .init("empty barcodes do not match each other",
+              (candidate(.library, "Pane", kcal: 260, barcode: ""), candidate(.openFoodFacts, "Pane bianco", kcal: 300, barcode: ""), false)),
+        .init("same folded name and kcal within 3 percent is same product whatever the brand",
+              (candidate(.openFoodFacts, "Nutella", kcal: 539, brand: "Ferrero"), candidate(.yazio, "nutélla", kcal: 545, brand: "Nutella"), true)),
+        .init("same name with kcal 4 percent apart is not same product",
+              (candidate(.openFoodFacts, "Nutella", kcal: 539, brand: "Ferrero"), candidate(.yazio, "NUTELLA", kcal: 515, brand: ""), false)),
+        .init("different basis is not same product",
+              (candidate(.openFoodFacts, "Latte", kcal: 64, basis: .per100ml), candidate(.yazio, "Latte", kcal: 64, basis: .per100g), false)),
+    ]
+
+    static let survivorCases: [Row<SurvivorCase>] = [
+        .init("verified yazio beats unverified yazio", ([yazioLow, yazioVerified], [yazioVerified])),
+        .init("higher score beats lower among unverified yazio", ([yazioHigh, yazioLow], [yazioHigh])),
+        .init("open food facts beats yazio", ([yazioVerified, riceOpenFoodFacts], [riceOpenFoodFacts])),
+    ]
+
     @Test func foldLowercasesRemovesDiacriticsAndCollapsesWhitespace() {
         #expect(SearchText.fold("  Crème   BRÛLÉE \t ") == "creme brulee")
         #expect(SearchText.fold("") == "")
     }
 
-    @Test func sameBarcodeIsSameProductWhateverTheName() {
-        let a = candidate(.library, "Yogurt greco 0%", barcode: "8000123")
-        let b = candidate(.openFoodFacts, "Greek yogurt", kcal: 90, barcode: "8000123")
-        #expect(SearchRanking.isSameProduct(a, b))
+    @Test(arguments: identityCases)
+    func sameProductRule(_ testCase: Row<SearchIdentityCase>) {
+        #expect(SearchRanking.isSameProduct(testCase.value.left, testCase.value.right) == testCase.value.isSameProduct)
     }
 
-    @Test func emptyBarcodesDoNotMatchEachOther() {
-        let a = candidate(.library, "Pane", kcal: 260, barcode: "")
-        let b = candidate(.openFoodFacts, "Pane bianco", kcal: 300, barcode: "")
-        #expect(!SearchRanking.isSameProduct(a, b))
-    }
-
-    @Test func sameFoldedNameBasisAndKcalWithinThreePercentIsSameProductWhateverTheBrand() {
-        let a = candidate(.openFoodFacts, "Nutella", kcal: 539, brand: "Ferrero")
-        let b = candidate(.yazio, "NUTELLA", kcal: 515, brand: "")
-        #expect(!SearchRanking.isSameProduct(a, b))
-        let c = candidate(.yazio, "nutélla", kcal: 545, brand: "Nutella")
-        #expect(SearchRanking.isSameProduct(a, c))
-    }
-
-    @Test func differentBasisIsNotSameProduct() {
-        let a = candidate(.openFoodFacts, "Latte", kcal: 64, basis: .per100ml)
-        let b = candidate(.yazio, "Latte", kcal: 64, basis: .per100g)
-        #expect(!SearchRanking.isSameProduct(a, b))
-    }
-
-    @Test func survivorPrefersLibraryThenOFFThenVerifiedYazioThenScore() {
-        let yazioLow = candidate(.yazio, "Riso", verified: false, score: 10)
-        let yazioVerified = candidate(.yazio, "Riso", verified: true, score: 1)
-        #expect(SearchRanking.deduplicate([yazioLow, yazioVerified]) == [yazioVerified])
-
-        let yazioHigh = candidate(.yazio, "Riso", verified: false, score: 90)
-        #expect(SearchRanking.deduplicate([yazioHigh, yazioLow]) == [yazioHigh])
-
-        let off = candidate(.openFoodFacts, "Riso", score: 0)
-        #expect(SearchRanking.deduplicate([yazioVerified, off]) == [off])
+    @Test(arguments: survivorCases)
+    func deduplicateKeepsTheSurvivor(_ testCase: Row<SurvivorCase>) {
+        #expect(SearchRanking.deduplicate(testCase.value.candidates) == testCase.value.expected)
     }
 
     @Test func rankingOrdersExactThenPrefixThenContainsThenCompleteThenOFFThenScore() {
@@ -204,16 +196,14 @@ struct SearchRuleTests {
         let prefixLow = candidate(.yazio, "Pastasciutta", score: 10)
         let prefixHigh = candidate(.yazio, "Pasta fresca", score: 50)
         let exact = candidate(.yazio, "Pasta", score: 1)
-        let ranked = SearchRanking.rank(
-            [contains, incompletePrefix, prefixLow, prefixHigh, exact], query: "Pasta")
+        let ranked = SearchRanking.rank([contains, incompletePrefix, prefixLow, prefixHigh, exact], query: "Pasta")
         #expect(ranked.map(\.name) == ["Pasta", "Pasta fresca", "Pastasciutta", "Pasta integrale", "Cous pasta"])
     }
 
     @Test func offBeforeYazioOnTiesInTheSameBand() {
         let yazio = candidate(.yazio, "Pasta fresca", score: 80)
         let off = candidate(.openFoodFacts, "Pasta fresca", score: 0)
-        let ranked = SearchRanking.rank([yazio, off], query: "pasta")
-        #expect(ranked.map(\.provider) == [.openFoodFacts, .yazio])
+        #expect(SearchRanking.rank([yazio, off], query: "pasta").map(\.provider) == [.openFoodFacts, .yazio])
     }
 }
 
@@ -224,18 +214,12 @@ struct MergedSearchTests {
         let clock = TestClock()
         let yazio = StubProvider(id: .yazio, debounce: .milliseconds(300), clock: clock)
         let off = StubProvider(id: .openFoodFacts, debounce: .seconds(1), clock: clock)
-        let search = makeSearch([off, yazio], clock)
-
-        search.update(query: "y")
-        await clock.advance(by: .milliseconds(100))
-        search.update(query: "yo")
-        await clock.advance(by: .milliseconds(100))
-        search.update(query: "yog")
-        await clock.advance(by: .milliseconds(300))
-
+        let rig = SearchRig(clock, [off, yazio])
+        await rig.type("y", advance: .milliseconds(100))
+        await rig.type("yo", advance: .milliseconds(100))
+        await rig.type("yog", advance: .milliseconds(300))
         #expect(await yazio.calls == ["yog#1"])
         #expect(await off.calls.isEmpty)
-
         await clock.advance(by: .milliseconds(700))
         #expect(await off.calls == ["yog#1"])
         #expect(await yazio.calls == ["yog#1"])
@@ -243,85 +227,55 @@ struct MergedSearchTests {
 
     @Test func slowAnswerForAnOlderQueryIsIgnored() async {
         let clock = TestClock()
-        let off = StubProvider(
-            id: .openFoodFacts, debounce: .seconds(1), clock: clock, latency: .seconds(3),
-            ignoresCancellation: true,
-            pages: [
-                "pa#1": SearchPage(items: [candidate(.openFoodFacts, "Pane")]),
-                "pasta#1": SearchPage(items: [candidate(.openFoodFacts, "Pasta")]),
-            ])
-        let search = makeSearch([off], clock)
-
-        search.update(query: "pa")
-        await clock.advance(by: .seconds(1))
-        search.update(query: "pasta")
-        await clock.advance(by: .seconds(1))
+        let off = StubProvider(id: .openFoodFacts, debounce: .seconds(1), clock: clock, latency: .seconds(3), ignoresCancellation: true,
+            pages: ["pa#1": page([candidate(.openFoodFacts, "Pane")]), "pasta#1": page([candidate(.openFoodFacts, "Pasta")])])
+        let rig = SearchRig(clock, [off])
+        await rig.type("pa", advance: .seconds(1))
+        await rig.type("pasta", advance: .seconds(1))
         await clock.advance(by: .seconds(2))
-
         #expect(await off.calls.contains("pa#1"))
-        #expect(!names(search).contains("Pane"))
-        #expect(search.state.rows.isEmpty)
-        #expect(search.state.pending.contains(.openFoodFacts))
-
+        #expect(!rig.names.contains("Pane"))
+        #expect(rig.search.state.rows.isEmpty)
+        #expect(rig.search.state.pending.contains(.openFoodFacts))
         await clock.advance(by: .seconds(1))
-        #expect(names(search) == ["Pasta"])
-        #expect(search.state.pending.isEmpty)
+        #expect(rig.names == ["Pasta"])
+        #expect(rig.search.state.pending.isEmpty)
     }
 
     @Test func libraryRowWithSameBarcodeWinsAndKeepsNewerValuesHint() async {
         let clock = TestClock()
-        let library = StubProvider(
-            id: .library, debounce: .zero, clock: clock, minimumCharacters: 0,
-            pages: ["yogurt#1": SearchPage(items: [
-                candidate(.library, "Yogurt greco 0%", kcal: 60, barcode: "8000123", productId: "food-1"),
-            ])])
-        let off = StubProvider(
-            id: .openFoodFacts, debounce: .seconds(1), clock: clock,
-            pages: ["yogurt#1": SearchPage(items: [
-                candidate(.openFoodFacts, "Yogurt greco", kcal: 70, brand: "Brand", barcode: "8000123", productId: "8000123"),
-            ])])
-        let search = makeSearch([library, off], clock)
-
-        search.update(query: "yogurt")
-        await clock.advance(by: .seconds(1))
-
-        #expect(search.state.rows.count == 1)
-        #expect(search.state.rows.first?.provider == .library)
-        #expect(search.state.newerValues["library:food-1"]?.provider == .openFoodFacts)
-        #expect(search.state.note == .none)
+        let library = StubProvider(id: .library, debounce: .zero, clock: clock, minimumCharacters: 0,
+            pages: ["yogurt#1": page([candidate(.library, "Yogurt greco 0%", kcal: 60, barcode: "8000123", productId: "food-1")])])
+        let off = StubProvider(id: .openFoodFacts, debounce: .seconds(1), clock: clock,
+            pages: ["yogurt#1": page([candidate(.openFoodFacts, "Yogurt greco", kcal: 70, brand: "Brand", barcode: "8000123", productId: "8000123")])])
+        let rig = SearchRig(clock, [library, off])
+        await rig.type("yogurt", advance: .seconds(1))
+        #expect(rig.search.state.rows.count == 1)
+        #expect(rig.search.state.rows.first?.provider == .library)
+        #expect(rig.search.state.newerValues["library:food-1"]?.provider == .openFoodFacts)
+        #expect(rig.search.state.note == .none)
     }
 
     @Test func offAndYazioWithSameNameAndKcalAreOneRowFromOFF() async {
         let clock = TestClock()
-        let off = StubProvider(
-            id: .openFoodFacts, debounce: .seconds(1), clock: clock,
-            pages: ["nutella#1": SearchPage(items: [candidate(.openFoodFacts, "Nutella", kcal: 539, brand: "Ferrero")])])
-        let yazio = StubProvider(
-            id: .yazio, debounce: .milliseconds(300), clock: clock,
-            pages: ["nutella#1": SearchPage(items: [candidate(.yazio, "Nutella", kcal: 545, brand: "Nutella", verified: true)])])
-        let search = makeSearch([off, yazio], clock)
-
-        search.update(query: "nutella")
-        await clock.advance(by: .seconds(2))
-
-        #expect(search.state.rows.count == 1)
-        #expect(search.state.rows.first?.provider == .openFoodFacts)
+        let off = StubProvider(id: .openFoodFacts, debounce: .seconds(1), clock: clock,
+            pages: ["nutella#1": page([candidate(.openFoodFacts, "Nutella", kcal: 539, brand: "Ferrero")])])
+        let yazio = StubProvider(id: .yazio, debounce: .milliseconds(300), clock: clock,
+            pages: ["nutella#1": page([candidate(.yazio, "Nutella", kcal: 545, brand: "Nutella", verified: true)])])
+        let rig = SearchRig(clock, [off, yazio])
+        await rig.type("nutella", advance: .seconds(2))
+        #expect(rig.search.state.rows.count == 1)
+        #expect(rig.search.state.rows.first?.provider == .openFoodFacts)
     }
 
     @Test func nutellaFixtureAloneDeduplicatesTo38RowsWithOneVerifiedNutella() async throws {
         let clock = TestClock()
-        let transport = MockTransport(replies: [
-            .init(status: 200, body: try yazioFixture("search-text-nutella")),
-        ])
-        let yazio = YazioSearchProvider(lookup: YazioClient(
-            appVersion: "0.1.0", locale: Locale(identifier: "it_IT"), transport: transport))
-        let search = makeSearch([yazio], clock)
-
-        search.update(query: "nutella")
-        await clock.advance(by: .milliseconds(300))
-
-        let folded = search.state.rows.filter { SearchText.fold($0.name) == "nutella" }
-        #expect(search.state.rows.count == 38)
+        let transport = MockTransport(replies: [.init(status: 200, body: try fixtureData("search-text-nutella", in: "yazio-api"))])
+        let yazio = YazioSearchProvider(lookup: YazioClient(appVersion: "0.1.0", locale: Locale(identifier: "it_IT"), transport: transport))
+        let rig = SearchRig(clock, [yazio])
+        await rig.type("nutella", advance: .milliseconds(300))
+        let folded = rig.search.state.rows.filter { SearchText.fold($0.name) == "nutella" }
+        #expect(rig.search.state.rows.count == 38)
         #expect(folded.count == 1)
         #expect(folded.first?.isVerified == true)
     }
@@ -329,83 +283,49 @@ struct MergedSearchTests {
     @Test func yazioAnswersFirstThenOFFReplacesItWhenTheUserDoesNotTouch() async {
         let clock = TestClock()
         let (off, yazio) = nutellaStubs(clock)
-        let search = makeSearch([off, yazio], clock)
-
-        search.update(query: "nutella")
-        await clock.advance(by: .milliseconds(300))
-        #expect(names(search) == ["Nutella", "Crema nutella"])
-        #expect(search.state.rows.first?.provider == .yazio)
-
+        let rig = SearchRig(clock, [off, yazio])
+        await rig.type("nutella", advance: .milliseconds(300))
+        #expect(rig.names == ["Nutella", "Crema nutella"])
+        #expect(rig.search.state.rows.first?.provider == .yazio)
         await clock.advance(by: .milliseconds(700))
-        #expect(names(search) == ["Nutella", "Nutella biscuits", "Crema nutella"])
-        #expect(search.state.rows.map(\.provider) == [.openFoodFacts, .openFoodFacts, .yazio])
-        #expect(search.state.rows.first?.barcode == "3017620422003")
+        #expect(rig.names == ["Nutella", "Nutella biscuits", "Crema nutella"])
+        #expect(rig.search.state.rows.map(\.provider) == [.openFoodFacts, .openFoodFacts, .yazio])
+        #expect(rig.search.state.rows.first?.barcode == "3017620422003")
     }
 
     @Test func aScrollAt500msFreezesYazioRowsAndAppendsNewOFFRowsBelow() async {
         let clock = TestClock()
         let (off, yazio) = nutellaStubs(clock)
-        let search = makeSearch([off, yazio], clock)
-
-        search.update(query: "nutella")
-        await clock.advance(by: .milliseconds(300))
+        let rig = SearchRig(clock, [off, yazio])
+        await rig.type("nutella", advance: .milliseconds(300))
         await clock.advance(by: .milliseconds(200))
-        search.markInteracted()
+        rig.search.markInteracted()
         await clock.advance(by: .milliseconds(500))
-
-        #expect(names(search) == ["Nutella", "Crema nutella", "Nutella biscuits"])
-        #expect(search.state.rows.map(\.provider) == [.yazio, .yazio, .openFoodFacts])
-    }
-
-    @Test func rankingPutsExactBeforePrefixBeforeContains() async {
-        let clock = TestClock()
-        let yazio = StubProvider(
-            id: .yazio, debounce: .milliseconds(300), clock: clock,
-            pages: ["pasta#1": SearchPage(items: [
-                candidate(.yazio, "Cous pasta", score: 90),
-                candidate(.yazio, "Pastasciutta", score: 1),
-                candidate(.yazio, "Pasta", score: 1),
-            ])])
-        let search = makeSearch([yazio], clock)
-
-        search.update(query: "pasta")
-        await clock.advance(by: .milliseconds(300))
-        #expect(names(search) == ["Pasta", "Pastasciutta", "Cous pasta"])
+        #expect(rig.names == ["Nutella", "Crema nutella", "Nutella biscuits"])
+        #expect(rig.search.state.rows.map(\.provider) == [.yazio, .yazio, .openFoodFacts])
     }
 
     @Test func offTimeoutKeepsOtherRowsShowsSourcesMissingAndCoolsOFFDownFor60s() async {
         let clock = TestClock()
-        let library = StubProvider(
-            id: .library, debounce: .zero, clock: clock, minimumCharacters: 0,
-            pages: ["pasta#1": SearchPage(items: [candidate(.library, "Pasta locale", barcode: "1")])])
-        let yazio = StubProvider(
-            id: .yazio, debounce: .milliseconds(300), clock: clock,
-            pages: ["pasta#1": SearchPage(items: [candidate(.yazio, "Pasta yazio")])])
-        let off = StubProvider(
-            id: .openFoodFacts, debounce: .seconds(1), clock: clock, timeout: .seconds(5),
-            latency: .seconds(10), pages: ["pasta#1": SearchPage(items: [candidate(.openFoodFacts, "Pasta off")])])
-        let search = makeSearch([library, yazio, off], clock)
-
-        search.update(query: "pasta")
-        await clock.advance(by: .seconds(1))
+        let library = StubProvider(id: .library, debounce: .zero, clock: clock, minimumCharacters: 0,
+            pages: ["pasta#1": page([candidate(.library, "Pasta locale", barcode: "1")])])
+        let yazio = StubProvider(id: .yazio, debounce: .milliseconds(300), clock: clock, pages: ["pasta#1": page([candidate(.yazio, "Pasta yazio")])])
+        let off = StubProvider(id: .openFoodFacts, debounce: .seconds(1), clock: clock, timeout: .seconds(5), latency: .seconds(10),
+            pages: ["pasta#1": page([candidate(.openFoodFacts, "Pasta off")])])
+        let rig = SearchRig(clock, [library, yazio, off])
+        await rig.type("pasta", advance: .seconds(1))
         await clock.advance(by: .seconds(5))
-        #expect(names(search) == ["Pasta locale", "Pasta yazio"])
-        #expect(search.state.note == .sourcesMissing)
-        #expect(search.state.pending.isEmpty)
-
-        search.update(query: "pastas")
-        await clock.advance(by: .seconds(2))
+        #expect(rig.names == ["Pasta locale", "Pasta yazio"])
+        #expect(rig.search.state.note == .sourcesMissing)
+        #expect(rig.search.state.pending.isEmpty)
+        await rig.type("pastas", advance: .seconds(2))
         #expect(await off.calls == ["pasta#1"])
-        #expect(search.state.note == .none)
-
+        #expect(rig.search.state.note == .none)
         await clock.advance(by: .seconds(57))
-        search.update(query: "pastasa")
-        await clock.advance(by: .seconds(1))
+        await rig.type("pastasa", advance: .seconds(1))
         #expect(await off.calls == ["pasta#1"])
-
         await clock.advance(by: .seconds(1))
-        search.update(query: "pastasb")
-        await clock.advance(by: .seconds(1))
+        await rig.type("pastasb", advance: .seconds(1))
         #expect(await off.calls == ["pasta#1", "pastasb#1"])
     }
 
@@ -413,101 +333,74 @@ struct MergedSearchTests {
         let clock = TestClock()
         let yazio = StubProvider(id: .yazio, debounce: .milliseconds(300), clock: clock)
         let off = StubProvider(id: .openFoodFacts, debounce: .seconds(1), clock: clock)
-        let search = makeSearch([off, yazio], clock)
-
-        search.setEnabled(.yazio, false)
-        search.update(query: "yog")
-        await clock.advance(by: .seconds(2))
-
+        let rig = SearchRig(clock, [off, yazio])
+        rig.search.setEnabled(.yazio, false)
+        await rig.type("yog", advance: .seconds(2))
         #expect(await yazio.calls.isEmpty)
         #expect(await off.calls == ["yog#1"])
-        #expect(search.state.note == .none)
+        #expect(rig.search.state.note == .none)
     }
 
-    @Test func emptySearchBucketMeansNoOFFRequestAndNoErrorState() async throws {
+    @Test func emptySearchBucketMeansNoOFFRequestAndNoErrorState() async {
         let clock = TestClock()
         let now = ContinuousClock.now
         let bucket = TokenBucket(capacity: 1, refillPer: .seconds(60), now: { now })
         _ = await bucket.take()
         let transport = MockTransport(replies: [])
-        let client = OFFClient(
-            configuration: OFFConfiguration(environment: .production, appVersion: "0.1.0", contact: "test"),
+        let client = OFFClient(configuration: OFFConfiguration(environment: .production, appVersion: "0.1.0", contact: "test"),
             transport: transport, searchBucket: bucket)
         let library = StubProvider(id: .library, debounce: .zero, clock: clock, minimumCharacters: 0)
-        let search = makeSearch([library, OFFSearchProvider(client: client)], clock)
-
-        search.update(query: "nutella")
-        await clock.advance(by: .seconds(2))
-
+        let rig = SearchRig(clock, [library, OFFSearchProvider(client: client)])
+        await rig.type("nutella", advance: .seconds(2))
         #expect(await transport.requests.isEmpty)
-        #expect(search.state.note == .none)
-        #expect(search.state.phase == .empty)
+        #expect(rig.search.state.note == .none)
+        #expect(rig.search.state.phase == .empty)
     }
 
     @Test func offlineSetsTheOfflineNoteWithoutCooldown() async {
         let clock = TestClock()
-        let off = StubProvider(
-            id: .openFoodFacts, debounce: .seconds(1), clock: clock, failure: .offline)
-        let search = makeSearch([off], clock)
-
-        search.update(query: "pasta")
-        await clock.advance(by: .seconds(1))
-        #expect(search.state.note == .offline)
-
-        search.update(query: "pastax")
-        await clock.advance(by: .seconds(1))
+        let off = StubProvider(id: .openFoodFacts, debounce: .seconds(1), clock: clock, failure: .offline)
+        let rig = SearchRig(clock, [off])
+        await rig.type("pasta", advance: .seconds(1))
+        #expect(rig.search.state.note == .offline)
+        await rig.type("pastax", advance: .seconds(1))
         #expect(await off.calls == ["pasta#1", "pastax#1"])
     }
 
     @Test func cachedQueryIsServedWithoutAnyNewRequest() async {
         let clock = TestClock()
-        let off = StubProvider(
-            id: .openFoodFacts, debounce: .seconds(1), clock: clock,
-            pages: ["pasta#1": SearchPage(items: [candidate(.openFoodFacts, "Pasta")])])
-        let search = makeSearch([off], clock)
-
-        search.update(query: "pasta")
-        await clock.advance(by: .seconds(1))
-        search.update(query: "pastax")
-        search.update(query: "pasta")
-        #expect(names(search) == ["Pasta"])
+        let off = StubProvider(id: .openFoodFacts, debounce: .seconds(1), clock: clock, pages: ["pasta#1": page([candidate(.openFoodFacts, "Pasta")])])
+        let rig = SearchRig(clock, [off])
+        await rig.type("pasta", advance: .seconds(1))
+        rig.search.update(query: "pastax")
+        rig.search.update(query: "pasta")
+        #expect(rig.names == ["Pasta"])
         await clock.advance(by: .seconds(2))
         #expect(await off.calls == ["pasta#1"])
     }
 
     @Test func loadMoreFetchesTheNextOFFPage() async {
         let clock = TestClock()
-        let off = StubProvider(
-            id: .openFoodFacts, debounce: .seconds(1), clock: clock,
-            pages: [
-                "pasta#1": SearchPage(items: [candidate(.openFoodFacts, "Pasta 1")], hasMore: true),
-                "pasta#2": SearchPage(items: [candidate(.openFoodFacts, "Pasta 2")], hasMore: false),
-            ])
-        let search = makeSearch([off], clock)
-
-        search.update(query: "pasta")
-        await clock.advance(by: .seconds(1))
-        #expect(search.state.canLoadMore)
-
-        search.loadMore()
+        let off = StubProvider(id: .openFoodFacts, debounce: .seconds(1), clock: clock,
+            pages: ["pasta#1": page([candidate(.openFoodFacts, "Pasta 1")], more: true), "pasta#2": page([candidate(.openFoodFacts, "Pasta 2")])])
+        let rig = SearchRig(clock, [off])
+        await rig.type("pasta", advance: .seconds(1))
+        #expect(rig.search.state.canLoadMore)
+        rig.search.loadMore()
         await clock.advance(by: .zero)
         #expect(await off.calls == ["pasta#1", "pasta#2"])
-        #expect(names(search) == ["Pasta 1", "Pasta 2"])
-        #expect(!search.state.canLoadMore)
-        #expect(!search.state.isLoadingMore)
+        #expect(rig.names == ["Pasta 1", "Pasta 2"])
+        #expect(!rig.search.state.canLoadMore)
+        #expect(!rig.search.state.isLoadingMore)
     }
 
     private func nutellaStubs(_ clock: TestClock) -> (StubProvider, StubProvider) {
-        let off = StubProvider(
-            id: .openFoodFacts, debounce: .seconds(1), clock: clock,
-            pages: ["nutella#1": SearchPage(items: [
-                candidate(.openFoodFacts, "Nutella", kcal: 539, brand: "Ferrero", barcode: "3017620422003"),
+        let off = StubProvider(id: .openFoodFacts, debounce: .seconds(1), clock: clock,
+            pages: ["nutella#1": page([candidate(.openFoodFacts, "Nutella", kcal: 539, brand: "Ferrero", barcode: "3017620422003"),
                 candidate(.openFoodFacts, "Nutella biscuits", kcal: 515),
             ])])
-        let yazio = StubProvider(
-            id: .yazio, debounce: .milliseconds(300), clock: clock,
-            pages: ["nutella#1": SearchPage(items: [
-                candidate(.yazio, "Nutella", kcal: 539, brand: "Ferrero", verified: true, score: 100),
+        let yazio = StubProvider(id: .yazio, debounce: .milliseconds(300), clock: clock,
+            pages: ["nutella#1": page([candidate(.yazio, "Nutella", kcal: 539, brand: "Ferrero", verified: true, score: 100),
                 candidate(.yazio, "Crema nutella", kcal: 500, score: 60),
             ])])
         return (off, yazio)

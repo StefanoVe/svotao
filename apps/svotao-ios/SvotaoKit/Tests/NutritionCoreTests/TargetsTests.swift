@@ -2,16 +2,6 @@ import Foundation
 import Testing
 @testable import NutritionCore
 
-private let utc: Calendar = {
-    var cal = Calendar(identifier: .gregorian)
-    cal.timeZone = TimeZone(identifier: "UTC")!
-    return cal
-}()
-
-private func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
-    utc.date(from: DateComponents(year: year, month: month, day: day))!
-}
-
 private let now = date(2026, 6, 15)
 private let thirtyYearsOld = date(1996, 1, 1)
 
@@ -19,94 +9,86 @@ private func input(
     sex: Sex = .male, heightCm: Double = 180, weightKg: Double = 80,
     activity: ActivityLevel = .sedentary, goal: Goal = .maintain, rate: Double = 0
 ) -> TargetInput {
-    TargetInput(
-        sex: sex, birthDate: thirtyYearsOld, heightCm: heightCm, weightKg: weightKg,
-        activityLevel: activity, goal: goal, weeklyRateKg: rate)
+    TargetInput(sex: sex, birthDate: thirtyYearsOld, heightCm: heightCm, weightKg: weightKg, activityLevel: activity,
+                goal: goal, weeklyRateKg: rate)
 }
 
-@Test func ageIsComputedFromBirthDate() {
-    #expect(TargetCalculator.age(birthDate: thirtyYearsOld, now: now, calendar: utc) == 30)
-    #expect(TargetCalculator.age(birthDate: date(1996, 7, 1), now: now, calendar: utc) == 29)
+private func age(_ birth: Date) -> Double {
+    Double(TargetCalculator.age(birthDate: birth, now: now, calendar: utc))
 }
 
-@Test func bmrMaleReferenceValue() {
-    let bmr = TargetCalculator.bmr(
-        sex: .male, weightKg: 80, heightCm: 180, birthDate: thirtyYearsOld, now: now, calendar: utc)
-    #expect(bmr == 1780)
+private func bmr(_ sex: Sex, _ kg: Double, _ cm: Double) -> Double {
+    TargetCalculator.bmr(sex: sex, weightKg: kg, heightCm: cm, birthDate: thirtyYearsOld, now: now, calendar: utc)
 }
 
-@Test func bmrFemaleReferenceValue() {
-    let bmr = TargetCalculator.bmr(
-        sex: .female, weightKg: 60, heightCm: 165, birthDate: thirtyYearsOld, now: now, calendar: utc)
-    #expect(bmr == 1320.25)
+private typealias ReferenceRow = Row<(measure: @Sendable () -> Double, expected: Double)>
+
+private let referenceRows: [ReferenceRow] = [
+    .init("age from birth date", ({ age(thirtyYearsOld) }, 30)),
+    .init("age before birthday this year", ({ age(date(1996, 7, 1)) }, 29)),
+    .init("male BMR reference", ({ bmr(.male, 80, 180) }, 1780)),
+    .init("female BMR reference", ({ bmr(.female, 60, 165) }, 1320.25)),
+]
+
+@Test(arguments: referenceRows)
+private func ageAndBmrReferenceValues(_ row: ReferenceRow) {
+    #expect(row.value.measure() == row.value.expected)
 }
 
-@Test func activityFactorsMatchDataModel() {
-    #expect(ActivityLevel.sedentary.factor == 1.2)
-    #expect(ActivityLevel.light.factor == 1.375)
-    #expect(ActivityLevel.moderate.factor == 1.55)
-    #expect(ActivityLevel.active.factor == 1.725)
-    #expect(ActivityLevel.veryActive.factor == 1.9)
+private typealias ActivityRow = Row<(level: ActivityLevel, factor: Double)>
+
+private let activityRows: [ActivityRow] = [
+    .init("sedentary", (.sedentary, 1.2)),
+    .init("light", (.light, 1.375)),
+    .init("moderate", (.moderate, 1.55)),
+    .init("active", (.active, 1.725)),
+    .init("very active", (.veryActive, 1.9)),
+]
+
+@Test(arguments: activityRows)
+private func activityFactorsMatchDataModel(_ row: ActivityRow) {
+    #expect(row.value.level.factor == row.value.factor)
 }
 
-@Test func maintainUsesTdeeWithoutDelta() {
-    let t = TargetCalculator.compute(input(activity: .moderate), now: now, calendar: utc)
-    #expect(t.bmr == 1780)
-    #expect(abs(t.tdee - 1780 * 1.55) < 1e-9)
-    #expect(t.kcal == 2759)
-    #expect(t.flooredAt1200 == false)
-}
+private typealias TargetRow = Row<(input: TargetInput, kcal: Int?, bmr: Double?, proteinG: Int?, flooredAt1200: Bool?)>
 
-@Test func loseSubtractsWeeklyRateDelta() {
-    let maintain = TargetCalculator.compute(input(activity: .sedentary), now: now, calendar: utc)
-    let lose = TargetCalculator.compute(
-        input(activity: .sedentary, goal: .lose, rate: 0.5), now: now, calendar: utc)
-    #expect(maintain.kcal - lose.kcal == 550)
-    #expect(lose.kcal == 2136 - 550)
-}
+private let targetRows: [TargetRow] = [
+    .init("maintain uses TDEE without delta", (input(activity: .moderate), 2759, 1780, 96, false)),
+    .init("lose subtracts weekly rate delta", (input(goal: .lose, rate: 0.5), 1586, 1780, 128, false)),
+    .init("gain adds weekly rate delta", (input(goal: .gain, rate: 0.5), 2686, 1780, nil, false)),
+    .init("energy floored at 1200", (input(sex: .female, heightCm: 150, weightKg: 50, goal: .lose, rate: 1.0), 1200, nil, nil, true)),
+    .init("very active gain stays consistent", (input(activity: .veryActive, goal: .gain, rate: 1.0), nil, nil, nil, nil)),
+]
 
-@Test func gainAddsWeeklyRateDelta() {
-    let maintain = TargetCalculator.compute(input(activity: .sedentary), now: now, calendar: utc)
-    let gain = TargetCalculator.compute(
-        input(activity: .sedentary, goal: .gain, rate: 0.5), now: now, calendar: utc)
-    #expect(gain.kcal - maintain.kcal == 550)
-}
-
-@Test func energyIsFlooredAt1200() {
-    let t = TargetCalculator.compute(
-        input(sex: .female, heightCm: 150, weightKg: 50, activity: .sedentary, goal: .lose, rate: 1.0),
-        now: now, calendar: utc)
-    #expect(t.kcal == 1200)
-    #expect(t.flooredAt1200 == true)
-}
-
-@Test func proteinDependsOnGoal() {
-    let lose = TargetCalculator.compute(input(goal: .lose, rate: 0.5), now: now, calendar: utc)
-    #expect(lose.proteinG == 128)
-    let maintain = TargetCalculator.compute(input(), now: now, calendar: utc)
-    #expect(maintain.proteinG == 96)
-}
-
-@Test func fatIsThirtyPercentOfKcalAndCarbsFillTheRest() {
-    let t = TargetCalculator.compute(input(activity: .moderate), now: now, calendar: utc)
+@Test(arguments: targetRows)
+private func computedTargetsFollowGoalAndStayConsistent(_ row: TargetRow) {
+    let value = row.value
+    let t = TargetCalculator.compute(value.input, now: now, calendar: utc)
+    if let kcal = value.kcal {
+        #expect(t.kcal == kcal)
+    }
+    if let bmr = value.bmr {
+        #expect(t.bmr == bmr)
+    }
+    if let proteinG = value.proteinG {
+        #expect(t.proteinG == proteinG)
+    }
+    if let floored = value.flooredAt1200 {
+        #expect(t.flooredAt1200 == floored)
+    }
     #expect(t.fatG == Int((Double(t.kcal) * 0.3 / 9).rounded()))
     #expect(t.carbsG == Int((Double(t.kcal - 4 * t.proteinG - 9 * t.fatG) / 4).rounded()))
+    #expect(TargetCalculator.macrosAreConsistent(kcal: t.kcal, proteinG: t.proteinG, carbsG: t.carbsG, fatG: t.fatG))
 }
 
-@Test func computedMacrosAreConsistent() {
-    let targets = [
-        TargetCalculator.compute(input(), now: now, calendar: utc),
-        TargetCalculator.compute(input(activity: .veryActive, goal: .gain, rate: 1.0), now: now, calendar: utc),
-        TargetCalculator.compute(
-            input(sex: .female, heightCm: 150, weightKg: 50, goal: .lose, rate: 1.0), now: now, calendar: utc),
-    ]
-    for t in targets {
-        #expect(TargetCalculator.macrosAreConsistent(
-            kcal: t.kcal, proteinG: t.proteinG, carbsG: t.carbsG, fatG: t.fatG))
-    }
-}
+private typealias MacroBoundaryRow = Row<(kcal: Int, carbsG: Int, expected: Bool)>
 
-@Test func macroConsistencyFivepercentBoundary() {
-    #expect(TargetCalculator.macrosAreConsistent(kcal: 1200, proteinG: 100, carbsG: 100, fatG: 50))
-    #expect(!TargetCalculator.macrosAreConsistent(kcal: 1100, proteinG: 100, carbsG: 100, fatG: 50))
+private let macroBoundaryRows: [MacroBoundaryRow] = [
+    .init("exactly within five percent", (1200, 100, true)),
+    .init("outside five percent", (1100, 100, false)),
+]
+
+@Test(arguments: macroBoundaryRows)
+private func macroConsistencyFivePercentBoundary(_ row: MacroBoundaryRow) {
+    #expect(TargetCalculator.macrosAreConsistent(kcal: row.value.kcal, proteinG: 100, carbsG: row.value.carbsG, fatG: 50) == row.value.expected)
 }

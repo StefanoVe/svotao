@@ -1,0 +1,13 @@
+diff --git a/apps/svotao-ios/SvotaoKit/Sources/MealAssistant/PortionResolver.swift b/apps/svotao-ios/SvotaoKit/Sources/MealAssistant/PortionResolver.swift
+index 287b626..8ed9931 100644
+--- a/apps/svotao-ios/SvotaoKit/Sources/MealAssistant/PortionResolver.swift
++++ b/apps/svotao-ios/SvotaoKit/Sources/MealAssistant/PortionResolver.swift
+@@ -18,7 +18,7 @@ public enum PortionResolver {
+         let matches = servings.filter { normalizedLabel($0.label) == wanted }
+         guard let serving = matches.first else { return nil }
+         return RequestedPortion(
+-            quantity: decision.quantity, unit: .serving, grams: decision.quantity * serving.grams,
++            quantity: decision.quantity, unit: .serving, grams: decision.grams,
+             portionAssumed: decision.portionAssumed, servingLabel: serving.label)
+     }
+ 

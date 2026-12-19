@@ -23,10 +23,9 @@
     },
     "test": {
       "executor": "nx:run-commands",
-      "dependsOn": ["generate"],
       "options": {
-        "cwd": "apps/svotao-ios",
-        "command": "xcodebuild test -project Svotao.xcodeproj -scheme Svotao -destination 'platform=iOS Simulator,name=iPhone Air' CODE_SIGNING_ALLOWED=NO"
+        "cwd": ".",
+        "command": "scripts/test-full.sh"
       }
     }
   }

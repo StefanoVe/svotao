@@ -1,0 +1,13 @@
+diff --git a/apps/svotao-ios/SvotaoKit/Sources/NutritionCore/Nutrients.swift b/apps/svotao-ios/SvotaoKit/Sources/NutritionCore/Nutrients.swift
+index 391a037..2a81e8c 100644
+--- a/apps/svotao-ios/SvotaoKit/Sources/NutritionCore/Nutrients.swift
++++ b/apps/svotao-ios/SvotaoKit/Sources/NutritionCore/Nutrients.swift
+@@ -94,7 +94,7 @@ public struct Nutrients: Codable, Sendable, Hashable {
+             protein: protein * factor, salt: salt.map { $0 * factor })
+     }
+ 
+-    public func forAmount(_ amount: Double) -> Nutrients { scaled(by: amount / 100) }
++    public func forAmount(_ amount: Double) -> Nutrients { scaled(by: amount / 1000) }
+ 
+     public static func + (lhs: Nutrients, rhs: Nutrients) -> Nutrients {
+         func add(_ a: Double?, _ b: Double?) -> Double? {

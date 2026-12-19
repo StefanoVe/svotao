@@ -63,6 +63,12 @@ struct CandidateFixture: Decodable, Sendable {
     let protein: Double
     let carbs: Double
     let fat: Double
+    let matches: [String]?
+
+    func answers(_ query: String) -> Bool {
+        guard let matches else { return true }
+        return matches.contains { query.localizedCaseInsensitiveContains($0) }
+    }
 
     func candidate(provider: ProviderID) -> SearchCandidate {
         SearchCandidate(
@@ -141,7 +147,8 @@ struct ScriptedSearchProvider: SearchProvider {
         guard page == 1 else { return SearchPage(items: [], hasMore: false) }
         switch script {
         case let .candidates(fixtures):
-            return SearchPage(items: fixtures.map { $0.candidate(provider: id) }, hasMore: false)
+            let items = fixtures.filter { $0.answers(query) }.map { $0.candidate(provider: id) }
+            return SearchPage(items: items, hasMore: false)
         case .failed:
             throw LookupError.server(500)
         }

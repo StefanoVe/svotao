@@ -3,35 +3,15 @@ import Testing
 import NutritionCore
 @testable import Habits
 
-private struct HabitClock {
-    let calendar: Calendar
-    let now: Date
-
-    init() {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Europe/Rome")!
-        self.calendar = calendar
-        self.now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 9))!
-    }
-
-    func at(daysAgo: Int, hour: Int, minute: Int = 0) -> Date {
-        let day = calendar.date(byAdding: .day, value: -daysAgo, to: calendar.startOfDay(for: now))!
-        return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day)!
-    }
-}
+private let clock = HabitsTestClock(nowHour: 9)
 
 @Test func sameBreakfastOnRecentWeekdaysIsTheTopSuggestion() {
-    let clock = HabitClock()
-    var items = [0, 1, 2, 5, 6].map {
-        LoggedItem(key: "oatmeal", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: $0, hour: 8, minute: 10))
-    }
-    items.append(LoggedItem(key: "coffee", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 4, hour: 8)))
-    items.append(LoggedItem(key: "toast", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 9, hour: 7, minute: 40)))
-    items.append(LoggedItem(key: "toast", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 12, hour: 7, minute: 45)))
-    items.append(LoggedItem(key: "yogurt", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 3, hour: 9)))
-    for daysAgo in [0, 1, 2, 5, 6] {
-        items.append(LoggedItem(key: "pasta", mealSlot: .dinner, loggedAt: clock.at(daysAgo: daysAgo, hour: 20)))
-    }
+    var items = [0, 1, 2, 5, 6].map { clock.item("oatmeal", .breakfast, daysAgo: $0, hour: 8, minute: 10) }
+    items.append(clock.item("coffee", .breakfast, daysAgo: 4, hour: 8))
+    items.append(clock.item("toast", .breakfast, daysAgo: 9, hour: 7, minute: 40))
+    items.append(clock.item("toast", .breakfast, daysAgo: 12, hour: 7, minute: 45))
+    items.append(clock.item("yogurt", .breakfast, daysAgo: 3, hour: 9))
+    items += [0, 1, 2, 5, 6].map { clock.item("pasta", .dinner, daysAgo: $0, hour: 20) }
 
     let patterns = HabitEngine.patterns(from: items, now: clock.now, calendar: clock.calendar)
     let suggestions = HabitEngine.suggestions(patterns: patterns, now: clock.now, calendar: clock.calendar)
@@ -44,57 +24,40 @@ private struct HabitClock {
     #expect(suggestions.count <= 5)
 }
 
-@Test func recentOccurrencesWeighMoreThanOldOnes() {
-    let clock = HabitClock()
-    let items = [
-        LoggedItem(key: "old", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 14, hour: 8)),
-        LoggedItem(key: "fresh", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 7, hour: 8)),
-    ]
+private let bagelAndBrunch: [LoggedItem] = [
+    clock.item("bagel", .breakfast, daysAgo: 1, hour: 8),
+    clock.item("bagel", .breakfast, daysAgo: 2, hour: 8),
+    clock.item("brunch", .breakfast, daysAgo: 3, hour: 10),
+    clock.item("brunch", .breakfast, daysAgo: 4, hour: 10),
+]
 
-    let patterns = HabitEngine.patterns(from: items, now: clock.now, calendar: clock.calendar)
-    let old = patterns.first { $0.key == "old" }
-    let fresh = patterns.first { $0.key == "fresh" }
+private typealias WindowRow = Row<(items: [LoggedItem], onSaturday: Bool, keys: [String], scores: [String: Double], type: WeekdayType?)>
 
-    #expect(abs((fresh?.score ?? -1) - 0.5) < 1e-9)
-    #expect(abs((old?.score ?? -1) - 0.25) < 1e-9)
+private let habitWindowRows: [WindowRow] = [
+    .init("recent occurrences weigh more than old ones",
+          ([clock.item("old", .breakfast, daysAgo: 14, hour: 8), clock.item("fresh", .breakfast, daysAgo: 7, hour: 8)],
+           false, ["fresh", "old"], ["fresh": 0.5, "old": 0.25], nil)),
+    .init("occurrences outside the window are ignored",
+          ([clock.item("ancient", .breakfast, daysAgo: 40, hour: 8),
+            LoggedItem(key: "future", mealSlot: .breakfast, loggedAt: clock.now.addingTimeInterval(3600))], false, [], [:], nil)),
+    .init("weekday habit is suggested on a weekday", (bagelAndBrunch, false, ["bagel"], [:], .weekday)),
+    .init("weekend habit is suggested on a Saturday", (bagelAndBrunch, true, ["brunch"], [:], .weekend)),
+]
 
-    let suggestions = HabitEngine.suggestions(patterns: patterns, now: clock.now, calendar: clock.calendar)
-    #expect(suggestions.map(\.key) == ["fresh", "old"])
-}
-
-@Test func occurrencesOutsideTheWindowAreIgnored() {
-    let clock = HabitClock()
-    let items = [
-        LoggedItem(key: "ancient", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 40, hour: 8)),
-        LoggedItem(key: "future", mealSlot: .breakfast, loggedAt: clock.now.addingTimeInterval(3600)),
-    ]
-
-    let patterns = HabitEngine.patterns(from: items, now: clock.now, calendar: clock.calendar)
-
-    #expect(patterns.isEmpty)
-}
-
-@Test func weekdayAndWeekendHabitsAreSeparated() {
-    let clock = HabitClock()
-    let items = [
-        LoggedItem(key: "bagel", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 1, hour: 8)),
-        LoggedItem(key: "bagel", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 2, hour: 8)),
-        LoggedItem(key: "brunch", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 3, hour: 10)),
-        LoggedItem(key: "brunch", mealSlot: .breakfast, loggedAt: clock.at(daysAgo: 4, hour: 10)),
-    ]
-
-    let patterns = HabitEngine.patterns(from: items, now: clock.now, calendar: clock.calendar)
-
-    let bagel = patterns.filter { $0.key == "bagel" }
-    let brunch = patterns.filter { $0.key == "brunch" }
-    #expect(bagel.map(\.weekdayType) == [.weekday])
-    #expect(brunch.map(\.weekdayType) == [.weekend])
-
-    let weekdaySuggestions = HabitEngine.suggestions(patterns: patterns, now: clock.now, calendar: clock.calendar)
-    #expect(weekdaySuggestions.map(\.key) == ["bagel"])
-
+@Test(arguments: habitWindowRows)
+private func windowScoresAndDayTypeSeparateHabits(_ row: WindowRow) {
+    let value = row.value
+    let patterns = HabitEngine.patterns(from: value.items, now: clock.now, calendar: clock.calendar)
+    if value.keys.isEmpty {
+        #expect(patterns.isEmpty)
+    }
     let saturday = clock.calendar.date(from: DateComponents(year: 2026, month: 12, day: 19, hour: 9))!
-    let weekendSuggestions = HabitEngine.suggestions(patterns: patterns, now: saturday, calendar: clock.calendar)
-    #expect(weekendSuggestions.map(\.key) == ["brunch"])
-    #expect(weekendSuggestions.first?.weekdayType == .weekend)
+    let suggestions = HabitEngine.suggestions(patterns: patterns, now: value.onSaturday ? saturday : clock.now, calendar: clock.calendar)
+    #expect(suggestions.map(\.key) == value.keys)
+    for (key, score) in value.scores {
+        #expect(abs((patterns.first { $0.key == key }?.score ?? -1) - score) < 1e-9, "\(key)")
+    }
+    if let expectedType = value.type {
+        #expect(suggestions.first?.weekdayType == expectedType)
+    }
 }

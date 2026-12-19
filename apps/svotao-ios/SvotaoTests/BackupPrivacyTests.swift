@@ -4,6 +4,19 @@ import SwiftData
 import Testing
 @testable import Svotao
 
+struct BackupImportCase: CustomTestStringConvertible, Sendable {
+    let label: String
+    let switchOn: Bool
+    let backupCarriesSettings: Bool
+
+    var testDescription: String { label }
+}
+
+private let importCases: [BackupImportCase] = [
+    BackupImportCase(label: "switch off, backup carries assistant settings", switchOn: false, backupCarriesSettings: true),
+    BackupImportCase(label: "switch on, backup without assistant settings", switchOn: true, backupCarriesSettings: false),
+]
+
 @Suite(.serialized) @MainActor
 struct BackupPrivacyTests {
     private let fakePassword = "fake-privacy-password-4242"
@@ -67,7 +80,7 @@ struct BackupPrivacyTests {
         try BackupMapper.apply(preview.plan, fileName: preview.fileName, container: container)
     }
 
-    @Test func exportNeverContainsPasswordAddressOrAssistantKeys() throws {
+    @Test func exportAndDefaultsNeverHoldPasswordOrAssistantKeys() throws {
         defer {
             credentials.delete()
             Self.clearAssistantDefaults()
@@ -79,14 +92,6 @@ struct BackupPrivacyTests {
         #expect(!text.contains(fakePassword))
         #expect(!text.contains(fakeAddress))
         #expect(!text.contains("assistant."))
-    }
-
-    @Test func passwordIsAbsentFromOrdinaryDefaults() throws {
-        defer {
-            credentials.delete()
-            Self.clearAssistantDefaults()
-        }
-        try configureAssistant(switchOn: true)
 
         for dictionary in [UserDefaults.standard.dictionaryRepresentation(), appGroupDefaults.dictionaryRepresentation()] {
             for value in dictionary.values {
@@ -95,30 +100,17 @@ struct BackupPrivacyTests {
         }
     }
 
-    @Test func importLeavesAssistantSwitchAddressAndPasswordUnchangedWhenOff() throws {
+    @Test(arguments: importCases)
+    func importKeepsAssistantSettingsUnchanged(_ scenario: BackupImportCase) throws {
         defer {
             credentials.delete()
             Self.clearAssistantDefaults()
         }
-        try configureAssistant(switchOn: false)
+        try configureAssistant(switchOn: scenario.switchOn)
 
-        try importBackup(try versionOneBackupData(withAssistantSettings: true))
+        try importBackup(try versionOneBackupData(withAssistantSettings: scenario.backupCarriesSettings))
 
-        #expect(!appGroupDefaults.bool(forKey: AppDependencies.assistantEnabledKey))
-        #expect(appGroupDefaults.string(forKey: AppDependencies.bridgeAddressKey) == fakeAddress)
-        #expect(credentials.password() == fakePassword)
-    }
-
-    @Test func importLeavesAssistantSwitchAddressAndPasswordUnchangedWhenOn() throws {
-        defer {
-            credentials.delete()
-            Self.clearAssistantDefaults()
-        }
-        try configureAssistant(switchOn: true)
-
-        try importBackup(try versionOneBackupData(withAssistantSettings: false))
-
-        #expect(appGroupDefaults.bool(forKey: AppDependencies.assistantEnabledKey))
+        #expect(appGroupDefaults.bool(forKey: AppDependencies.assistantEnabledKey) == scenario.switchOn)
         #expect(appGroupDefaults.string(forKey: AppDependencies.bridgeAddressKey) == fakeAddress)
         #expect(credentials.password() == fakePassword)
     }

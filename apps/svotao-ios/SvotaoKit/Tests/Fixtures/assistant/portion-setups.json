@@ -1,0 +1,63 @@
+{
+  "kebab": {
+    "text": "ho mangiato un panino kebab",
+    "entries": [
+      {"displayName": "Panino kebab", "query": "panino kebab", "altQueries": [], "quantity": 1, "unit": "piece", "grams": null, "portionAssumed": true, "meal": null, "day": {"kind": "none"}}
+    ]
+  },
+  "kebabPair": {
+    "text": "due panini kebab",
+    "entries": [
+      {"displayName": "Panino kebab", "query": "panino kebab", "altQueries": [], "quantity": 2, "unit": "piece", "grams": null, "portionAssumed": true, "meal": null, "day": {"kind": "none"}}
+    ]
+  },
+  "kebabAndBeer": {
+    "text": "un panino kebab e una birra demo",
+    "entries": [
+      {"displayName": "Panino kebab", "query": "panino kebab", "altQueries": [], "quantity": 1, "unit": "piece", "grams": null, "portionAssumed": true, "meal": null, "day": {"kind": "none"}},
+      {"displayName": "Birra Demo", "query": "birra demo", "altQueries": [], "quantity": 1, "unit": "piece", "grams": null, "portionAssumed": true, "meal": null, "day": {"kind": "none"}}
+    ]
+  },
+  "biscotteSlices": {
+    "text": "2 fette biscottate",
+    "entries": [
+      {"displayName": "Fette biscottate", "query": "fette biscottate", "altQueries": [], "quantity": 2, "unit": "serving", "grams": null, "portionAssumed": true, "meal": null, "day": {"kind": "none"}}
+    ]
+  },
+  "oddBiscotte": {
+    "text": "2 fette biscottate",
+    "entries": [
+      {"displayName": "Fette biscottate", "query": "fette biscottate", "altQueries": [], "quantity": 2, "unit": "serving", "grams": null, "portionAssumed": true, "meal": null, "day": {"kind": "none"}}
+    ]
+  },
+  "crackers": {
+    "text": "un cracker demo",
+    "entries": [
+      {"displayName": "Cracker Demo", "query": "cracker demo", "altQueries": [], "quantity": 1, "unit": "serving", "grams": null, "portionAssumed": true, "meal": null, "day": {"kind": "none"}}
+    ]
+  },
+  "pastaStated": {
+    "text": "80 g di pasta",
+    "entries": [
+      {"displayName": "Pasta di grano", "query": "pasta", "altQueries": [], "quantity": 80, "unit": "g", "grams": 80, "portionAssumed": true, "meal": null, "day": {"kind": "none"}}
+    ]
+  },
+  "sofioStated": {
+    "text": "soffio pistacchio",
+    "entries": [
+      {"displayName": "Soffio Pistacchio", "query": "soffio pistacchio", "altQueries": [], "quantity": 100, "unit": "g", "grams": 100, "portionAssumed": true, "meal": null, "day": {"kind": "none"}}
+    ]
+  },
+  "riceStated": {
+    "text": "ottanta grammi di riso",
+    "entries": [
+      {"displayName": "Riso Demo", "query": "riso", "altQueries": [], "quantity": 80, "unit": "g", "grams": 80, "portionAssumed": true, "meal": null, "day": {"kind": "none"}}
+    ]
+  },
+  "milkStated": {
+    "text": "250 ml di latte demo",
+    "entries": [
+      {"displayName": "Latte Demo", "query": "latte", "altQueries": [], "quantity": 250, "unit": "ml", "grams": 250, "portionAssumed": true, "meal": null, "day": {"kind": "none"}}
+    ]
+  }
+}

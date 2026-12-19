@@ -46,56 +46,38 @@ private func loadExpected() throws -> ExpectedStore {
     return try JSONDecoder().decode(ExpectedStore.self, from: data)
 }
 
-@MainActor
-@Test func storeFromVersion0190OpensWithTheNewSchema() throws {
-    let container = try openMigratedStore()
-    let context = ModelContext(container)
-    let expected = try loadExpected()
-    #expect(try context.fetchCount(FetchDescriptor<DiaryEntry>()) == expected.entryCount)
-}
+@Suite @MainActor
+struct StoreMigrationTests {
 
-@MainActor
-@Test func everyEntryKeepsItsValuesAfterMigration() throws {
-    let container = try openMigratedStore()
-    let context = ModelContext(container)
-    let expected = try loadExpected()
-    let entries = try context.fetch(FetchDescriptor<DiaryEntry>())
-    let entriesByID = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) })
-    #expect(entries.count == expected.entryCount)
-    for record in expected.entries {
-        let entry = try #require(entriesByID[record.id])
-        #expect(entry.quantity == record.quantity)
-        #expect(entry.unitRaw == record.unit)
-        #expect(entry.nutrientsSnapshot.kcal == record.kcal)
-        #expect(entry.originRaw == record.origin)
+    @Test func migratedStoreKeepsEntryValuesAndHasNoEstimateMarks() throws {
+        let container = try openMigratedStore()
+        let context = ModelContext(container)
+        let expected = try loadExpected()
+        let entries = try context.fetch(FetchDescriptor<DiaryEntry>())
+        let entriesByID = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) })
+        #expect(entries.count == expected.entryCount)
+        #expect(SvotaoSchema.models.count == 12)
+        for record in expected.entries {
+            let entry = try #require(entriesByID[record.id])
+            #expect(entry.quantity == record.quantity)
+            #expect(entry.unitRaw == record.unit)
+            #expect(entry.nutrientsSnapshot.kcal == record.kcal)
+            #expect(entry.originRaw == record.origin)
+        }
+        #expect(!entries.isEmpty)
+        #expect(entries.allSatisfy { $0.nutritionEstimated == false })
     }
-}
 
-@MainActor
-@Test func estimateMarkIsFalseOnEveryMigratedEntry() throws {
-    let container = try openMigratedStore()
-    let entries = try ModelContext(container).fetch(FetchDescriptor<DiaryEntry>())
-    #expect(!entries.isEmpty)
-    #expect(entries.allSatisfy { $0.nutritionEstimated == false })
-}
-
-@MainActor
-@Test func assistantSettingsEntityIsGoneWithoutError() throws {
-    let container = try openMigratedStore()
-    #expect(SvotaoSchema.models.count == 12)
-    #expect(try ModelContext(container).fetchCount(FetchDescriptor<DiaryEntry>()) == (try loadExpected()).entryCount)
-}
-
-@MainActor
-@Test func freeTextEntryStaysReadableAndEditable() throws {
-    let container = try openMigratedStore()
-    let context = ModelContext(container)
-    let freeText = try #require(
-        try context.fetch(FetchDescriptor<DiaryEntry>()).first { $0.originRaw == EntryOrigin.freeText.rawValue })
-    #expect(freeText.origin == .freeText)
-    freeText.quantity = 2
-    try context.save()
-    let reloaded = try #require(
-        try ModelContext(container).fetch(FetchDescriptor<DiaryEntry>()).first { $0.origin == .freeText })
-    #expect(reloaded.quantity == 2)
+    @Test func freeTextEntryStaysReadableAndEditable() throws {
+        let container = try openMigratedStore()
+        let context = ModelContext(container)
+        let freeText = try #require(
+            try context.fetch(FetchDescriptor<DiaryEntry>()).first { $0.originRaw == EntryOrigin.freeText.rawValue })
+        #expect(freeText.origin == .freeText)
+        freeText.quantity = 2
+        try context.save()
+        let reloaded = try #require(
+            try ModelContext(container).fetch(FetchDescriptor<DiaryEntry>()).first { $0.origin == .freeText })
+        #expect(reloaded.quantity == 2)
+    }
 }

@@ -6,6 +6,22 @@ import SwiftData
 import Testing
 @testable import Svotao
 
+struct AssistantSessionFilterCase: CustomTestStringConvertible, Sendable {
+    let label: String
+    let removedIndexes: Set<Int>
+    let expectedKept: [Int]
+
+    var testDescription: String { label }
+}
+
+private let sessionFoodNames = ["Pane integrale", "Mela", "Yogurt"]
+
+private let filterCases: [AssistantSessionFilterCase] = [
+    AssistantSessionFilterCase(label: "removed food is left out", removedIndexes: [1], expectedKept: [0, 2]),
+    AssistantSessionFilterCase(label: "every removed food leaves nothing to log", removedIndexes: [0, 1, 2], expectedKept: []),
+    AssistantSessionFilterCase(label: "nothing removed keeps every food", removedIndexes: [], expectedKept: [0, 1, 2]),
+]
+
 @Suite @MainActor
 struct AssistantSessionTests {
     private let container = PersistenceController.makeInMemory()
@@ -28,37 +44,20 @@ struct AssistantSessionTests {
             meal: .lunch, day: today, origin: .text, chosen: candidate(name: name), state: state)
     }
 
-    @Test func removedFoodsAreLeftOutOfWhatIsLogged() {
-        let foods = [
-            food(index: 0, name: "Pane integrale"),
-            food(index: 1, name: "Mela", state: .removed(previous: .proposed)),
-            food(index: 2, name: "Yogurt"),
-        ]
+    @Test(arguments: filterCases)
+    func onlyFoodsNotRemovedAreLoggedToTheDiary(_ scenario: AssistantSessionFilterCase) throws {
+        let foods = sessionFoodNames.indices.map { index in
+            food(
+                index: index, name: sessionFoodNames[index],
+                state: scenario.removedIndexes.contains(index) ? .removed(previous: .proposed) : .proposed)
+        }
 
         let kept = AssistantSession.loggableFoods(foods)
+        #expect(kept.map(\.index) == scenario.expectedKept)
 
-        #expect(kept.map(\.index) == [0, 2])
-    }
-
-    @Test func removedFoodIsNotSavedToTheDiary() throws {
-        let foods = [
-            food(index: 0, name: "Pane integrale"),
-            food(index: 1, name: "Mela", state: .removed(previous: .proposed)),
-        ]
-
-        _ = try AssistantLogger(context: context).log(AssistantSession.loggableFoods(foods))
+        _ = try AssistantLogger(context: context).log(kept)
 
         let entries = try context.fetch(FetchDescriptor<DiaryEntry>())
-        #expect(entries.count == 1)
-        #expect(entries.first?.food?.name == "Pane integrale")
-    }
-
-    @Test func nothingIsLoggableWhenEveryRowIsRemoved() {
-        let foods = [
-            food(index: 0, name: "Pane integrale", state: .removed(previous: .proposed)),
-            food(index: 1, name: "Mela", state: .removed(previous: .proposed)),
-        ]
-
-        #expect(AssistantSession.loggableFoods(foods).isEmpty)
+        #expect(entries.compactMap { $0.food?.name }.sorted() == scenario.expectedKept.map { sessionFoodNames[$0] }.sorted())
     }
 }

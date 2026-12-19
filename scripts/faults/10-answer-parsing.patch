@@ -1,0 +1,13 @@
+diff --git a/apps/svotao-ios/SvotaoKit/Sources/MealAssistant/AssistantAnswers.swift b/apps/svotao-ios/SvotaoKit/Sources/MealAssistant/AssistantAnswers.swift
+index 90bb1d5..1c4c7d4 100644
+--- a/apps/svotao-ios/SvotaoKit/Sources/MealAssistant/AssistantAnswers.swift
++++ b/apps/svotao-ios/SvotaoKit/Sources/MealAssistant/AssistantAnswers.swift
+@@ -206,7 +206,7 @@ public enum AssistantAnswers {
+         guard let food = foods.first(where: { $0.foodIndex == entry.foodIndex }) else { throw .invalid }
+         guard
+             entry.quantity > 0, entry.quantity <= PortionLimits.maxQuantity,
+-            entry.grams > 0, entry.grams <= PortionLimits.maxGrams,
++            entry.grams > 0,
+             let unit = PortionUnit(rawValue: entry.unit)
+         else { throw .invalid }
+         let reason = try trimmedText(entry.reason, lengths: PortionLimits.reasonLength)

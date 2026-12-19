@@ -1,0 +1,23 @@
+[
+{"fixture":"interpret-one-food","label":"one food fixture decodes"},
+{"fixture":"interpret-fenced","label":"one code fence around the object"},
+{"fixture":"interpret-none","label":"kind none is nothing recognised, not an error"},
+{"fixture":"interpret-prose","label":"prose around the object"},
+{"fixture":"interpret-missing-key","label":"missing required key"},
+{"fixture":"interpret-out-of-range","label":"grams out of range"},
+{"fixture":"interpret-nine-foods","label":"more than eight foods"},
+{"label":"two alternative queries of an invalid length","text":"{\"kind\":\"foods\",\"foods\":[{\"displayName\":\"A\",\"query\":\"ab\",\"altQueries\":[\"x\"],\"quantity\":1,\"unit\":\"g\",\"grams\":10,\"portionAssumed\":true,\"meal\":null,\"day\":{\"kind\":\"none\"}}]}"},
+{"label":"three alternative queries","text":"{\"kind\":\"foods\",\"foods\":[{\"displayName\":\"Pane\",\"query\":\"pane\",\"altQueries\":[\"a\",\"b\",\"c\"],\"quantity\":1,\"unit\":\"g\",\"grams\":10,\"portionAssumed\":true,\"meal\":null,\"day\":{\"kind\":\"none\"}}]}"},
+{"label":"unit outside the allowed set","text":"{\"kind\":\"foods\",\"foods\":[{\"displayName\":\"Pane\",\"query\":\"pane\",\"altQueries\":[],\"quantity\":null,\"unit\":\"bottle\",\"grams\":10,\"portionAssumed\":true,\"meal\":null,\"day\":{\"kind\":\"none\"}}]}"},
+{"label":"meal outside the allowed set","text":"{\"kind\":\"foods\",\"foods\":[{\"displayName\":\"Pane\",\"query\":\"pane\",\"altQueries\":[],\"quantity\":null,\"unit\":\"g\",\"grams\":10,\"portionAssumed\":true,\"meal\":\"brunch\",\"day\":{\"kind\":\"none\"}}]}"},
+{"label":"weekday day token without a weekday","text":"{\"kind\":\"foods\",\"foods\":[{\"displayName\":\"Pane\",\"query\":\"pane\",\"altQueries\":[],\"quantity\":null,\"unit\":\"g\",\"grams\":10,\"portionAssumed\":true,\"meal\":null,\"day\":{\"kind\":\"weekday\"}}]}"},
+{"label":"date day token with day of month 32","text":"{\"kind\":\"foods\",\"foods\":[{\"displayName\":\"Pane\",\"query\":\"pane\",\"altQueries\":[],\"quantity\":null,\"unit\":\"g\",\"grams\":10,\"portionAssumed\":true,\"meal\":null,\"day\":{\"kind\":\"date\",\"dayOfMonth\":32}}]}"},
+{"label":"quantity above the limit","text":"{\"kind\":\"foods\",\"foods\":[{\"displayName\":\"Pane\",\"query\":\"pane\",\"altQueries\":[],\"quantity\":6000,\"unit\":\"g\",\"grams\":10,\"portionAssumed\":true,\"meal\":null,\"day\":{\"kind\":\"none\"}}]}"},
+{"label":"unknown kind","text":"{\"kind\":\"maybe\",\"foods\":[]}"},
+{"label":"null grams when the portion was not stated in grams","text":"{\"kind\":\"foods\",\"foods\":[{\"displayName\":\"Panino kebab\",\"query\":\"panino kebab\",\"altQueries\":[],\"quantity\":1,\"unit\":\"piece\",\"grams\":null,\"portionAssumed\":true,\"meal\":null,\"day\":{\"kind\":\"none\"}}]}"},
+{"label":"grams kept when the user stated them","text":"{\"kind\":\"foods\",\"foods\":[{\"displayName\":\"Panino kebab\",\"query\":\"panino kebab\",\"altQueries\":[],\"quantity\":80,\"unit\":\"g\",\"grams\":80,\"portionAssumed\":true,\"meal\":null,\"day\":{\"kind\":\"none\"}}]}"},
+{"label":"missing grams key","text":"{\"kind\":\"foods\",\"foods\":[{\"displayName\":\"Panino kebab\",\"query\":\"panino kebab\",\"altQueries\":[],\"quantity\":1,\"unit\":\"piece\",\"portionAssumed\":true,\"meal\":null,\"day\":{\"kind\":\"none\"}}]}"},
+{"label":"null-able grams of zero","text":"{\"kind\":\"foods\",\"foods\":[{\"displayName\":\"Panino kebab\",\"query\":\"panino kebab\",\"altQueries\":[],\"quantity\":1,\"unit\":\"piece\",\"grams\":0,\"portionAssumed\":true,\"meal\":null,\"day\":{\"kind\":\"none\"}}]}"},
+{"label":"null-able grams above the limit","text":"{\"kind\":\"foods\",\"foods\":[{\"displayName\":\"Panino kebab\",\"query\":\"panino kebab\",\"altQueries\":[],\"quantity\":1,\"unit\":\"piece\",\"grams\":5001,\"portionAssumed\":true,\"meal\":null,\"day\":{\"kind\":\"none\"}}]}"},
+{"label":"gram unit without a quantity","text":"{\"kind\":\"foods\",\"foods\":[{\"displayName\":\"Panino kebab\",\"query\":\"panino kebab\",\"altQueries\":[],\"quantity\":null,\"unit\":\"g\",\"grams\":80,\"portionAssumed\":true,\"meal\":null,\"day\":{\"kind\":\"none\"}}]}"}
+]

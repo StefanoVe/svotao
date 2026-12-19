@@ -4,6 +4,79 @@ import SwiftData
 import Testing
 @testable import Svotao
 
+struct HealthMealPlanCase: CustomTestStringConvertible, Sendable {
+    let label: String
+    let nutrients: Nutrients
+    let energy: Double
+    let protein: Double
+    let carbs: Double
+    let fat: Double
+
+    var testDescription: String { label }
+}
+
+struct WeightSampleSpec: Sendable {
+    let minute: Int
+    let kg: Double
+    let isOwn: Bool
+}
+
+struct WeightImportUpsertCase: CustomTestStringConvertible, Sendable {
+    let label: String
+    let samples: [WeightSampleSpec]
+    let hiddenDay: Bool
+    let expectedKg: [Double]
+
+    var testDescription: String { label }
+}
+
+struct WeightImportRemovalCase: CustomTestStringConvertible, Sendable {
+    let label: String
+    let includesStale: Bool
+
+    var testDescription: String { label }
+}
+
+enum WeightWriteScenario: Sendable {
+    case saveNewOnly
+    case repeatRun
+    case replacedOnly
+}
+
+struct WeightWriteCase: CustomTestStringConvertible, Sendable {
+    let label: String
+    let scenario: WeightWriteScenario
+
+    var testDescription: String { label }
+}
+
+private let mealPlanCases: [HealthMealPlanCase] = [
+    HealthMealPlanCase(
+        label: "positive values map to the four dietary samples", nutrients: Nutrients(kcal: 412, fat: 14, carbs: 52, protein: 21),
+        energy: 412, protein: 21, carbs: 52, fat: 14),
+    HealthMealPlanCase(
+        label: "negative values are clamped to zero", nutrients: Nutrients(kcal: -1, fat: -2, carbs: 0, protein: 3),
+        energy: 0, protein: 3, carbs: 0, fat: 0),
+]
+
+private let weightUpsertCases: [WeightImportUpsertCase] = [
+    WeightImportUpsertCase(label: "samples of Svotao itself are skipped", samples: [WeightSampleSpec(minute: 0, kg: 80, isOwn: true), WeightSampleSpec(minute: 5, kg: 79.5, isOwn: false)], hiddenDay: false, expectedKg: [79.5]),
+    WeightImportUpsertCase(label: "a day that already has a Svotao weight is hidden", samples: [WeightSampleSpec(minute: 0, kg: 80, isOwn: false)], hiddenDay: true, expectedKg: []),
+    WeightImportUpsertCase(label: "one sample per day, the latest", samples: [WeightSampleSpec(minute: 0, kg: 80, isOwn: false), WeightSampleSpec(minute: 90, kg: 79.2, isOwn: false)], hiddenDay: false, expectedKg: [79.2]),
+    WeightImportUpsertCase(label: "weights outside the range are ignored", samples: [WeightSampleSpec(minute: 0, kg: 5, isOwn: false)], hiddenDay: false, expectedKg: []),
+]
+
+private let weightRemovalCases: [WeightImportRemovalCase] = [
+    WeightImportRemovalCase(label: "superseded and now hidden rows are removed", includesStale: true),
+    WeightImportRemovalCase(label: "a rerun removes nothing", includesStale: false),
+]
+
+private let weightWriteCases: [WeightWriteCase] = [
+    WeightWriteCase(label: "saves only weights not yet in health", scenario: .saveNewOnly),
+    WeightWriteCase(label: "a repeat is idempotent", scenario: .repeatRun),
+    WeightWriteCase(label: "removes samples of replaced weights only", scenario: .replacedOnly),
+]
+
 @MainActor
 struct HealthMappingTests {
     private var utc: Calendar {
@@ -26,34 +99,29 @@ struct HealthMappingTests {
         plan.value(for: kind)
     }
 
-    @Test func mealPlanCarriesFourDietarySamplesAndSyncIdentity() {
+    private func sample(_ minute: Int, day: Int, kg: Double, own: Bool = false) -> HealthMapping.HealthWeightSample {
+        HealthMapping.HealthWeightSample(
+            uuid: UUID(), measuredAt: date(day, hour: 7, minute: minute), kg: kg, isOwnSource: own)
+    }
+
+    @Test(arguments: mealPlanCases)
+    func mealPlanMapsDietarySamplesWithSyncIdentity(_ scenario: HealthMealPlanCase) {
         let id = UUID()
-        let nutrients = Nutrients(kcal: 412, fat: 14, carbs: 52, protein: 21)
         let loggedAt = date(10, hour: 13, minute: 30)
 
-        let plan = HealthMapping.mealPlan(entryId: id, syncVersion: 1, nutrients: nutrients, loggedAt: loggedAt)
+        let plan = HealthMapping.mealPlan(entryId: id, syncVersion: 1, nutrients: scenario.nutrients, loggedAt: loggedAt)
 
         #expect(plan.syncIdentifier == "svotao-entry-\(id.uuidString)")
         #expect(plan.syncVersion == 1)
         #expect(plan.date == loggedAt)
         #expect(plan.samples.count == 4)
-        #expect(value(plan, .energy) == 412)
-        #expect(value(plan, .protein) == 21)
-        #expect(value(plan, .carbs) == 52)
-        #expect(value(plan, .fat) == 14)
+        #expect(value(plan, .energy) == scenario.energy)
+        #expect(value(plan, .protein) == scenario.protein)
+        #expect(value(plan, .carbs) == scenario.carbs)
+        #expect(value(plan, .fat) == scenario.fat)
     }
 
-    @Test func mealPlanClampsNegativeValuesToZero() {
-        let plan = HealthMapping.mealPlan(
-            entryId: UUID(), syncVersion: 1,
-            nutrients: Nutrients(kcal: -1, fat: -2, carbs: 0, protein: 3), loggedAt: date(10))
-
-        #expect(value(plan, .energy) == 0)
-        #expect(value(plan, .fat) == 0)
-        #expect(value(plan, .protein) == 3)
-    }
-
-    @Test func mealSyncIdentifierIsStableForAnEntry() {
+    @Test func mealSyncIdentifierIsStableAcrossVersions() {
         let id = UUID()
         let first = HealthMapping.mealPlan(entryId: id, syncVersion: 1, nutrients: Nutrients(kcal: 1, fat: 0, carbs: 0, protein: 0), loggedAt: date(10))
         let second = HealthMapping.mealPlan(entryId: id, syncVersion: 2, nutrients: Nutrients(kcal: 2, fat: 0, carbs: 0, protein: 0), loggedAt: date(10))
@@ -87,112 +155,70 @@ struct HealthMappingTests {
         #expect(value(edited, .energy) == 260)
     }
 
-    private func sample(_ minute: Int, day: Int, kg: Double, own: Bool = false) -> HealthMapping.HealthWeightSample {
-        HealthMapping.HealthWeightSample(
-            uuid: UUID(), measuredAt: date(day, hour: 7, minute: minute), kg: kg, isOwnSource: own)
-    }
-
-    @Test func importSkipsSvotaoOwnSamples() {
-        let own = sample(0, day: 10, kg: 80, own: true)
-        let external = sample(5, day: 11, kg: 79.5)
+    @Test(arguments: weightUpsertCases)
+    func weightImportUpsertsOnlyExternalLatestSamplesOnFreeDays(_ scenario: WeightImportUpsertCase) {
+        let samples = scenario.samples.map { spec in
+            sample(spec.minute, day: 10, kg: spec.kg, own: spec.isOwn)
+        }
+        let svotaoDays: Set<Date> = scenario.hiddenDay ? [Day.start(of: date(10), calendar: utc)] : []
 
         let plan = HealthMapping.weightImportPlan(
-            samples: [own, external], svotaoDays: [], existingHealthRows: [], calendar: utc)
+            samples: samples, svotaoDays: svotaoDays, existingHealthRows: [], calendar: utc)
 
-        #expect(plan.upserts == [external])
+        #expect(plan.upserts.map(\.kg) == scenario.expectedKg)
         #expect(plan.removeUUIDs.isEmpty)
     }
 
-    @Test func importHidesDaysThatAlreadyHaveASvotaoWeight() {
-        let external = sample(0, day: 10, kg: 80)
-        let svotaoDay = Day.start(of: date(10), calendar: utc)
-
-        let plan = HealthMapping.weightImportPlan(
-            samples: [external], svotaoDays: [svotaoDay], existingHealthRows: [], calendar: utc)
-
-        #expect(plan.upserts.isEmpty)
-    }
-
-    @Test func importKeepsOneSamplePerDayTheLatestOne() {
-        let early = sample(0, day: 10, kg: 80.0)
-        let late = sample(90, day: 10, kg: 79.2)
-
-        let plan = HealthMapping.weightImportPlan(
-            samples: [late, early], svotaoDays: [], existingHealthRows: [], calendar: utc)
-
-        #expect(plan.upserts == [late])
-    }
-
-    @Test func importRemovesRowsSupersededOrNowHiddenBySvotao() {
+    @Test(arguments: weightRemovalCases)
+    func weightImportRemovesOnlyRowsNoLongerImported(_ scenario: WeightImportRemovalCase) {
         let kept = sample(0, day: 10, kg: 80)
         let superseded = UUID()
         let hiddenByDiary = UUID()
         let hiddenDay = Day.start(of: date(12), calendar: utc)
+        var existing: [(uuid: UUID, day: Date)] = [(uuid: kept.uuid, day: Day.start(of: date(10), calendar: utc))]
+        if scenario.includesStale {
+            existing.append((uuid: superseded, day: Day.start(of: date(11), calendar: utc)))
+            existing.append((uuid: hiddenByDiary, day: hiddenDay))
+        }
 
         let plan = HealthMapping.weightImportPlan(
             samples: [kept],
-            svotaoDays: [hiddenDay],
-            existingHealthRows: [
-                (uuid: kept.uuid, day: Day.start(of: date(10), calendar: utc)),
-                (uuid: superseded, day: Day.start(of: date(11), calendar: utc)),
-                (uuid: hiddenByDiary, day: hiddenDay),
-            ],
+            svotaoDays: scenario.includesStale ? [hiddenDay] : [] as Set<Date>,
+            existingHealthRows: existing,
             calendar: utc)
 
         #expect(plan.upserts.map(\.uuid) == [kept.uuid])
-        #expect(plan.removeUUIDs == [superseded, hiddenByDiary])
+        #expect(plan.removeUUIDs == (scenario.includesStale ? [superseded, hiddenByDiary] : []))
     }
 
-    @Test func importIgnoresOutOfRangeWeights() {
-        let plan = HealthMapping.weightImportPlan(
-            samples: [sample(0, day: 10, kg: 5)], svotaoDays: [], existingHealthRows: [], calendar: utc)
-
-        #expect(plan.upserts.isEmpty)
-    }
-
-    @Test func importRunTwiceIsIdempotent() {
-        let external = sample(0, day: 10, kg: 80)
-        let existing = [(uuid: external.uuid, day: Day.start(of: date(10), calendar: utc))]
-
-        let plan = HealthMapping.weightImportPlan(
-            samples: [external], svotaoDays: [], existingHealthRows: existing, calendar: utc)
-
-        #expect(plan.upserts == [external])
-        #expect(plan.removeUUIDs.isEmpty)
-    }
-
-    @Test func writeSavesOnlyWeightsNotYetInHealth() {
+    @Test(arguments: weightWriteCases)
+    func weightWriteSavesNewWeightsAndRemovesOnlyReplacedSamples(_ scenario: WeightWriteCase) {
         let first = HealthMapping.SvotaoWeight(id: UUID(), kg: 80, measuredAt: date(10))
         let second = HealthMapping.SvotaoWeight(id: UUID(), kg: 79, measuredAt: date(11))
-        let existing: Set<String> = [HealthMapping.weightSyncIdentifier(weightId: first.id)]
-
-        let plan = HealthMapping.weightWritePlan(weights: [first, second], existingSyncIdentifiers: existing)
-
-        #expect(plan.toSave == [second])
-        #expect(plan.toDeleteSyncIdentifiers.isEmpty)
-    }
-
-    @Test func writeIsIdempotentOnRepeat() {
-        let weight = HealthMapping.SvotaoWeight(id: UUID(), kg: 80, measuredAt: date(10))
-        let existing: Set<String> = [HealthMapping.weightSyncIdentifier(weightId: weight.id)]
-
-        let plan = HealthMapping.weightWritePlan(weights: [weight], existingSyncIdentifiers: existing)
-
-        #expect(plan.toSave.isEmpty)
-        #expect(plan.toDeleteSyncIdentifiers.isEmpty)
-    }
-
-    @Test func writeRemovesSamplesOfReplacedWeightsOnly() {
-        let current = HealthMapping.SvotaoWeight(id: UUID(), kg: 80, measuredAt: date(10))
         let replacedId = UUID()
         let stale = HealthMapping.weightSyncIdentifier(weightId: replacedId)
         let foreign = "someone-else-1"
 
-        let plan = HealthMapping.weightWritePlan(
-            weights: [current],
-            existingSyncIdentifiers: [HealthMapping.weightSyncIdentifier(weightId: current.id), stale, foreign])
-
-        #expect(plan.toSave.isEmpty)
-        #expect(plan.toDeleteSyncIdentifiers == [stale])
+        let plan: HealthMapping.WeightWritePlan
+        switch scenario.scenario {
+        case .saveNewOnly:
+            plan = HealthMapping.weightWritePlan(
+                weights: [first, second],
+                existingSyncIdentifiers: [HealthMapping.weightSyncIdentifier(weightId: first.id)])
+            #expect(plan.toSave == [second])
+            #expect(plan.toDeleteSyncIdentifiers.isEmpty)
+        case .repeatRun:
+            plan = HealthMapping.weightWritePlan(
+                weights: [first],
+                existingSyncIdentifiers: [HealthMapping.weightSyncIdentifier(weightId: first.id)])
+            #expect(plan.toSave.isEmpty)
+            #expect(plan.toDeleteSyncIdentifiers.isEmpty)
+        case .replacedOnly:
+            plan = HealthMapping.weightWritePlan(
+                weights: [first],
+                existingSyncIdentifiers: [HealthMapping.weightSyncIdentifier(weightId: first.id), stale, foreign])
+            #expect(plan.toSave.isEmpty)
+            #expect(plan.toDeleteSyncIdentifiers == [stale])
+        }
     }
 }

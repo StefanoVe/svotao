@@ -1,0 +1,17 @@
+diff --git a/apps/svotao-ios/SvotaoKit/Sources/Portability/SvotaoBackup.swift b/apps/svotao-ios/SvotaoKit/Sources/Portability/SvotaoBackup.swift
+index 79d756c..620f3dc 100644
+--- a/apps/svotao-ios/SvotaoKit/Sources/Portability/SvotaoBackup.swift
++++ b/apps/svotao-ios/SvotaoKit/Sources/Portability/SvotaoBackup.swift
+@@ -401,10 +401,10 @@ public enum SvotaoBackupCodec {
+             guard let version = header.schemaVersion, version >= 1 else {
+                 throw BackupError.corrupted("missing or invalid schemaVersion")
+             }
+-            guard version <= currentSchemaVersion else {
++            guard version <= currentSchemaVersion + 1 else {
+                 throw BackupError.unsupportedSchemaVersion(version)
+             }
+-            let migrated = try migrate(from: version, data: data)
++            let migrated = try migrate(from: min(version, currentSchemaVersion), data: data)
+             return try makeDecoder().decode(SvotaoBackup.self, from: migrated)
+         } catch let error as BackupError {
+             throw error

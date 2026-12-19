@@ -5,15 +5,26 @@ import SwiftData
 import Testing
 @testable import Svotao
 
+struct BarcodeOutcomeCase: CustomTestStringConvertible, Sendable {
+    let label: String
+    let eans: [String]
+    let expectedBarcode: String?
+
+    var testDescription: String { label }
+}
+
+private let barcodeOutcomeCases: [BarcodeOutcomeCase] = [
+    BarcodeOutcomeCase(label: "one unused EAN gets that barcode", eans: ["4001234567890", "4001234567890"], expectedBarcode: "4001234567890"),
+    BarcodeOutcomeCase(label: "two different EANs get no barcode", eans: ["4001234567890", "4009876543210"], expectedBarcode: nil),
+]
+
 @Suite @MainActor
 struct LogFoodTests {
     private let container = PersistenceController.makeInMemory()
 
     private var context: ModelContext { container.mainContext }
 
-    private func yazioProduct(
-        id: String = "yazio-1", kcal: Double = 120, eans: [String] = []
-    ) -> RemoteProduct {
+    private func yazioProduct(id: String = "yazio-1", kcal: Double = 120) -> RemoteProduct {
         RemoteProduct(
             barcode: "", name: "Pane integrale", brand: "Forno", quantity: nil, servingSize: nil,
             servingGrams: nil, basis: .per100g,
@@ -21,36 +32,25 @@ struct LogFoodTests {
             missingFields: [], source: .yazio, sourceProductId: id)
     }
 
-    @Test func savingYazioProductStoresSourceAndFetchTime() throws {
-        let food = try OnlineFoodSaver(context: context).saveOnline(yazioProduct())
+    @Test func savingStoresSourceAndFetchTimeAndRepeatReturnsTheSameFood() throws {
+        let saver = OnlineFoodSaver(context: context)
+        let food = try saver.saveOnline(yazioProduct())
 
         #expect(food.sourceRaw == "yazio")
         #expect(food.sourceProductId == "yazio-1")
         #expect(food.sourceFetchedAt != nil)
+
+        let again = try saver.saveOnline(yazioProduct())
+
+        #expect(again.id == food.id)
+        #expect(try context.fetchCount(FetchDescriptor<Food>()) == 1)
     }
 
-    @Test func savingSameProductTwiceReturnsSameFood() throws {
-        let saver = OnlineFoodSaver(context: context)
-        let first = try saver.saveOnline(yazioProduct())
-        let second = try saver.saveOnline(yazioProduct())
+    @Test(arguments: barcodeOutcomeCases)
+    func eanListDecidesTheSavedBarcode(_ scenario: BarcodeOutcomeCase) throws {
+        let food = try OnlineFoodSaver(context: context).saveOnline(yazioProduct(), eans: scenario.eans)
 
-        #expect(first.id == second.id)
-        let count = try context.fetchCount(FetchDescriptor<Food>())
-        #expect(count == 1)
-    }
-
-    @Test func yazioProductWithOneUnusedEanGetsThatBarcode() throws {
-        let food = try OnlineFoodSaver(context: context)
-            .saveOnline(yazioProduct(), eans: ["4001234567890", "4001234567890"])
-
-        #expect(food.barcode == "4001234567890")
-    }
-
-    @Test func yazioProductWithTwoEansGetsNoBarcode() throws {
-        let food = try OnlineFoodSaver(context: context)
-            .saveOnline(yazioProduct(), eans: ["4001234567890", "4009876543210"])
-
-        #expect(food.barcode == nil)
+        #expect(food.barcode == scenario.expectedBarcode)
     }
 
     @Test func updatingFromSourceChangesFoodButNotPastEntries() throws {

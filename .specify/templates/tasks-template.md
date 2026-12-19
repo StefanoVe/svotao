@@ -11,6 +11,8 @@ description: "Task list template for feature implementation"
 
 **Tests**: The examples below include test tasks. Tests are OPTIONAL - only include them if explicitly requested in the feature specification.
 
+**Test runs**: At the end of each phase, run only the targeted command of each affected area. Run the full tier once, at the final gate. Keep one UI flow test per user story. See `docs/testing-policy.md` (section 3 lists the commands per area).
+
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
 
 ## Format: `[ID] [P?] [Story] Description`
@@ -184,6 +186,8 @@ Examples of foundational tasks (adjust based on your project):
 - Services before endpoints
 - Core implementation before integration
 - Story complete before moving to next priority
+- Test runs: at the end of each phase, run only the targeted command of the affected area from `docs/testing-policy.md`; run the full tier once, at the final gate
+- UI tests: at most one UI flow test per user story; the suite-wide cap of 10 app launches wins (see `docs/testing-policy.md`)
 
 ### Parallel Opportunities
 

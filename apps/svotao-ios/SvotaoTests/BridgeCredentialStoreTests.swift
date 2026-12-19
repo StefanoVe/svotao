@@ -28,7 +28,7 @@ struct BridgeCredentialStoreTests {
         #expect(!store.hasPassword)
     }
 
-    @Test func passwordIsNeverWrittenToUserDefaults() throws {
+    @Test func passwordStaysInKeychainOnly() throws {
         defer { store.delete() }
         try store.save(probe)
 
@@ -40,11 +40,6 @@ struct BridgeCredentialStoreTests {
                 #expect(!String(describing: value).contains(probe))
             }
         }
-    }
-
-    @Test func keychainItemHasTheDeviceOnlyAttributes() throws {
-        defer { store.delete() }
-        try store.save(probe)
 
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,

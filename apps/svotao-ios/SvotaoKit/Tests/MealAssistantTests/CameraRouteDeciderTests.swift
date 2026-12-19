@@ -1,63 +1,26 @@
 import MealAssistant
 import Testing
 
+typealias RouteInput = (validBarcode: Bool, isNutritionTable: Bool, assistantAvailable: Bool, forcedClaude: Bool, expected: CameraRoute)
+
+private let cameraRouteRows: [Row<RouteInput>] = [
+    Row("a valid barcode wins over a table", (true, true, true, false, .barcode)),
+    Row("a valid barcode wins without the assistant", (true, false, false, false, .barcode)),
+    Row("a table wins over Claude", (false, true, true, false, .labelTable)),
+    Row("a table works with the assistant off", (false, true, false, false, .labelTable)),
+    Row("neither with the assistant available goes to Claude", (false, false, true, false, .claude)),
+    Row("neither with the assistant off is not recognised", (false, false, false, false, .notRecognised)),
+    Row("a barcode and a table with the assistant off never reach Claude", (true, true, false, false, .barcode)),
+    Row("forced Claude skips the barcode and the table", (true, true, true, true, .claude)),
+    Row("forced Claude with the assistant off is not recognised", (true, true, false, true, .notRecognised)),
+]
+
 @Suite struct CameraRouteDeciderTests {
-    @Test func validBarcodeWinsOverTable() {
+    @Test(arguments: cameraRouteRows)
+    func routeFollowsBarcodeTableAssistantAndForcing(_ row: Row<RouteInput>) {
         let route = CameraRouteDecider.decide(
-            validBarcode: true, isNutritionTable: true, assistantAvailable: true, forcedClaude: false)
-        #expect(route == .barcode)
-    }
-
-    @Test func validBarcodeWinsWithoutAssistant() {
-        let route = CameraRouteDecider.decide(
-            validBarcode: true, isNutritionTable: false, assistantAvailable: false, forcedClaude: false)
-        #expect(route == .barcode)
-    }
-
-    @Test func tableWinsOverClaude() {
-        let route = CameraRouteDecider.decide(
-            validBarcode: false, isNutritionTable: true, assistantAvailable: true, forcedClaude: false)
-        #expect(route == .labelTable)
-    }
-
-    @Test func tableWorksWithAssistantOff() {
-        let route = CameraRouteDecider.decide(
-            validBarcode: false, isNutritionTable: true, assistantAvailable: false, forcedClaude: false)
-        #expect(route == .labelTable)
-    }
-
-    @Test func neitherWithAssistantAvailableGoesToClaude() {
-        let route = CameraRouteDecider.decide(
-            validBarcode: false, isNutritionTable: false, assistantAvailable: true, forcedClaude: false)
-        #expect(route == .claude)
-    }
-
-    @Test func neitherWithAssistantOffIsNotRecognised() {
-        let route = CameraRouteDecider.decide(
-            validBarcode: false, isNutritionTable: false, assistantAvailable: false, forcedClaude: false)
-        #expect(route == .notRecognised)
-    }
-
-    @Test func neverClaudeWhenAssistantIsUnavailable() {
-        for validBarcode in [false, true] {
-            for isNutritionTable in [false, true] {
-                let route = CameraRouteDecider.decide(
-                    validBarcode: validBarcode, isNutritionTable: isNutritionTable,
-                    assistantAvailable: false, forcedClaude: false)
-                #expect(route != .claude)
-            }
-        }
-    }
-
-    @Test func forcedClaudeSkipsBarcodeAndTable() {
-        let route = CameraRouteDecider.decide(
-            validBarcode: true, isNutritionTable: true, assistantAvailable: true, forcedClaude: true)
-        #expect(route == .claude)
-    }
-
-    @Test func forcedClaudeWithAssistantOffIsNotRecognised() {
-        let route = CameraRouteDecider.decide(
-            validBarcode: true, isNutritionTable: true, assistantAvailable: false, forcedClaude: true)
-        #expect(route == .notRecognised)
+            validBarcode: row.value.validBarcode, isNutritionTable: row.value.isNutritionTable, assistantAvailable: row.value.assistantAvailable,
+            forcedClaude: row.value.forcedClaude)
+        #expect(route == row.value.expected)
     }
 }

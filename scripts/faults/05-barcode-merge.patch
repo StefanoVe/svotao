@@ -1,0 +1,13 @@
+diff --git a/apps/svotao-ios/SvotaoKit/Sources/FoodLookup/BarcodeLookup.swift b/apps/svotao-ios/SvotaoKit/Sources/FoodLookup/BarcodeLookup.swift
+index 530740f..db69044 100644
+--- a/apps/svotao-ios/SvotaoKit/Sources/FoodLookup/BarcodeLookup.swift
++++ b/apps/svotao-ios/SvotaoKit/Sources/FoodLookup/BarcodeLookup.swift
+@@ -11,7 +11,7 @@ public struct BarcodeLookup: Sendable {
+     static let conflictKeys: [NutrientKey] = [
+         .kcal, .fat, .carbs, .protein, .sugars, .saturatedFat, .fiber, .salt,
+     ]
+-    static let conflictTolerance = 0.05
++    static let conflictTolerance = 0.50
+ 
+     private let off: any FoodLookupClient
+     private let yazio: (any YazioLookup)?

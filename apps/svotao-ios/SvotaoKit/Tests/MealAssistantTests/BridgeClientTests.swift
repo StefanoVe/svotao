@@ -2,250 +2,214 @@ import Foundation
 import MealAssistant
 import Testing
 
-struct ChatMappingCase: Sendable, CustomTestStringConvertible {
-    let name: String
-    let step: StubBridgeTransport.Step
-    let expected: Result<String, BridgeError>
+typealias ChatMappingInput = (step: StubBridgeTransport.Step, expected: Result<String, BridgeError>)
+typealias BridgeStatusInput = (kind: BridgeCallKind, step: StubBridgeTransport.Step, expected: BridgeError?)
+typealias BridgeTimeoutInput = (kind: BridgeCallKind, delay: Int, budget: Int, advances: [Int], cancel: Bool, expected: BridgeError?)
+typealias BridgeContractInput = (
+    request: BridgeChatRequest, password: String, expectedError: BridgeError?, expectedKeys: Set<String>, expectedStrings: [String: String],
+    expectedImages: [[String: String]]?
+)
 
-    var testDescription: String { name }
-}
+enum BridgeCallKind: Sendable {
+    case text, photo, health, authStatus
 
-private let validAnswerBody = Data(#"{"text":"{\"kind\":\"none\"}","is_error":false,"cost_usd":0.01,"usage":{"input_tokens":3},"duration_ms":120,"session_id":"s-1"}"#.utf8)
-
-private let chatMappingCases: [ChatMappingCase] = [
-    ChatMappingCase(name: "200 valid answer", step: .respond(status: 200, body: validAnswerBody), expected: .success(#"{"kind":"none"}"#)),
-    ChatMappingCase(name: "200 is_error true with text", step: .respond(status: 200, body: Data(#"{"text":"boom","is_error":true}"#.utf8)), expected: .failure(.failed)),
-    ChatMappingCase(name: "200 is_error true without text", step: .respond(status: 200, body: Data(#"{"is_error":true}"#.utf8)), expected: .failure(.failed)),
-    ChatMappingCase(name: "200 body is prose", step: .respond(status: 200, body: Data("Sorry, I cannot help.".utf8)), expected: .failure(.failed)),
-    ChatMappingCase(name: "200 missing is_error", step: .respond(status: 200, body: Data(#"{"text":"{}"}"#.utf8)), expected: .failure(.failed)),
-    ChatMappingCase(name: "200 missing text", step: .respond(status: 200, body: Data(#"{"is_error":false}"#.utf8)), expected: .failure(.failed)),
-    ChatMappingCase(name: "401", step: .respond(status: 401, body: Data()), expected: .failure(.unauthorized)),
-    ChatMappingCase(name: "400", step: .respond(status: 400, body: Data()), expected: .failure(.failed)),
-    ChatMappingCase(name: "500", step: .respond(status: 500, body: Data()), expected: .failure(.failed)),
-    ChatMappingCase(name: "502", step: .respond(status: 502, body: Data()), expected: .failure(.failed)),
-    ChatMappingCase(name: "302 redirect is refused", step: .respond(status: 302, body: Data(), headers: ["Location": "http://elsewhere.example/chat"]), expected: .failure(.failed)),
-    ChatMappingCase(name: "transport timeout", step: .fail(.timedOut), expected: .failure(.unreachable)),
-    ChatMappingCase(name: "cannot connect", step: .fail(.cannotConnectToHost), expected: .failure(.unreachable)),
-    ChatMappingCase(name: "cannot find host", step: .fail(.cannotFindHost), expected: .failure(.unreachable)),
-    ChatMappingCase(name: "connection lost", step: .fail(.networkConnectionLost), expected: .failure(.unreachable)),
-    ChatMappingCase(name: "device offline", step: .fail(.notConnectedToInternet), expected: .failure(.unreachable)),
-    ChatMappingCase(name: "other transport error", step: .fail(.badURL), expected: .failure(.failed)),
-]
-
-@Suite struct BridgeClientTests {
-    private let address = try! BridgeAddress.parse("https://bridge.example")
-    private let request = BridgeChatRequest(
-        system: "Answer with one JSON object.", prompt: #"{"task":"interpret","text":"una mela"}"#,
-        model: .haiku, image: nil)
-
-    private func makeClient(
-        transport: StubBridgeTransport, clock: TestClock, password: String? = "fake-password-in-memory"
-    ) -> BridgeClient {
-        BridgeClient(
-            address: address, transport: transport,
-            credentials: FakeCredentialSource(storedPassword: password), clock: clock)
-    }
-
-    private func outcome(of mapping: ChatMappingCase) async -> Result<String, BridgeError> {
-        let clock = TestClock()
-        let transport = StubBridgeTransport(clock: clock)
-        await transport.enqueue(mapping.step, forPath: "/chat")
-        let client = makeClient(transport: transport, clock: clock)
-        do {
-            return .success(try await client.chat(request, budget: .seconds(60)))
-        } catch {
-            return .failure(error)
+    var path: String {
+        switch self {
+        case .text, .photo: "/chat"
+        case .health: "/health"
+        case .authStatus: "/auth/status"
         }
     }
 
-    @Test(arguments: chatMappingCases)
-    func chatMapsEveryObservedResponse(mapping: ChatMappingCase) async {
-        #expect(await outcome(of: mapping) == mapping.expected)
+    var answerBody: Data {
+        switch self {
+        case .text, .photo: validAnswerBody
+        case .health: Data(#"{"ok":true}"#.utf8)
+        case .authStatus: Data(#"{"loggedIn":true}"#.utf8)
+        }
+    }
+
+    func call(_ client: BridgeClient, budget: Duration) async throws {
+        switch self {
+        case .text: _ = try await client.chat(bridgeTextRequest, budget: budget)
+        case .photo: _ = try await client.chat(bridgePhotoRequest, budget: budget)
+        case .health: try await client.health()
+        case .authStatus: try await client.authStatus()
+        }
+    }
+}
+
+private let bridgeTextRequest = BridgeChatRequest(
+    system: "Answer with one JSON object.", prompt: #"{"task":"interpret","text":"una mela"}"#, model: .haiku, image: nil)
+private let bridgePhotoJPEG = Data([0xFF, 0xD8, 0xFF, 0xE0])
+private let bridgePhotoRequest = BridgeChatRequest(
+    system: "describe", prompt: #"{"task":"describe","note":""}"#, model: .sonnet, image: BridgeImage(jpeg: bridgePhotoJPEG))
+private let validAnswerBody = Data(
+    (#"{"text":"{\"kind\":\"none\"}","is_error":false,"cost_usd":0.01,"usage":{"input_tokens":3},"#
+        + #""duration_ms":120,"session_id":"s-1"}"#).utf8)
+private let notFoundBody = Data()
+private func status(_ code: Int, _ body: Data = notFoundBody) -> StubBridgeTransport.Step { .respond(status: code, body: body) }
+private func json(_ text: String) -> Data { Data(text.utf8) }
+
+private func chat(_ label: String, _ step: StubBridgeTransport.Step, _ expected: Result<String, BridgeError>) -> Row<ChatMappingInput> {
+    Row(label, (step, expected))
+}
+
+private func bridgeStatus(_ label: String, _ kind: BridgeCallKind, _ step: StubBridgeTransport.Step, _ expected: BridgeError?) -> Row<BridgeStatusInput> {
+    Row(label, (kind, step, expected))
+}
+
+private func timeout(
+    _ label: String, _ kind: BridgeCallKind, delay: Int, budget: Int = 60, advances: [Int] = [], cancel: Bool = false, _ expected: BridgeError?
+) -> Row<BridgeTimeoutInput> {
+    Row(label, (kind, delay, budget, advances, cancel, expected))
+}
+
+private let chatMappingRows: [Row<ChatMappingInput>] = [
+    chat("200 valid answer", .respond(status: 200, body: validAnswerBody), .success(#"{"kind":"none"}"#)),
+    chat("200 is_error true with text", .respond(status: 200, body: json(#"{"text":"boom","is_error":true}"#)), .failure(.failed)),
+    chat("200 is_error true without text", .respond(status: 200, body: json(#"{"is_error":true}"#)), .failure(.failed)),
+    chat("200 body is prose", .respond(status: 200, body: json("Sorry, I cannot help.")), .failure(.failed)),
+    chat("200 missing is_error", .respond(status: 200, body: json(#"{"text":"{}"}"#)), .failure(.failed)),
+    chat("200 missing text", .respond(status: 200, body: json(#"{"is_error":false}"#)), .failure(.failed)),
+    chat("401", status(401), .failure(.unauthorized)),
+    chat("400", status(400), .failure(.failed)),
+    chat("500", status(500), .failure(.failed)),
+    chat("502", status(502), .failure(.failed)),
+    chat("302 redirect is refused", .respond(status: 302, body: notFoundBody, headers: ["Location": "http://elsewhere.example/chat"]), .failure(.failed)),
+    chat("transport timeout", .fail(.timedOut), .failure(.unreachable)),
+    chat("cannot connect", .fail(.cannotConnectToHost), .failure(.unreachable)),
+    chat("cannot find host", .fail(.cannotFindHost), .failure(.unreachable)),
+    chat("connection lost", .fail(.networkConnectionLost), .failure(.unreachable)),
+    chat("device offline", .fail(.notConnectedToInternet), .failure(.unreachable)),
+    chat("other transport error", .fail(.badURL), .failure(.failed)),
+]
+
+private let statusRows: [Row<BridgeStatusInput>] = [
+    bridgeStatus("health accepts only ok true", .health, .respond(status: 200, body: json(#"{"ok":true}"#)), nil),
+    bridgeStatus("health with ok false is unreachable", .health, .respond(status: 200, body: json(#"{"ok":false}"#)), .unreachable),
+    bridgeStatus("health 500 is unreachable", .health, status(500), .unreachable),
+    bridgeStatus("health timeout is unreachable", .health, .fail(.timedOut), .unreachable),
+    bridgeStatus("auth status logged in is accepted", .authStatus, .respond(status: 200, body: json(#"{"loggedIn":true}"#)), nil),
+    bridgeStatus("auth status 401 is unauthorized", .authStatus, status(401), .unauthorized),
+    bridgeStatus("auth status 500 is failed", .authStatus, status(500), .failed),
+    bridgeStatus("auth status cannot connect is unreachable", .authStatus, .fail(.cannotConnectToHost), .unreachable),
+]
+
+private let timeoutRows: [Row<BridgeTimeoutInput>] = [
+    timeout("text answer inside the 20 s limit is accepted", .text, delay: 19, advances: [19], nil),
+    timeout("text answer after 20 s is unreachable", .text, delay: 25, advances: [20], .unreachable),
+    timeout("photo answer inside the 30 s limit is accepted", .photo, delay: 25, advances: [20, 5], nil),
+    timeout("the remaining budget caps the call timeout", .text, delay: 18, budget: 15, advances: [15], .unreachable),
+    timeout("status call times out after 10 s", .health, delay: 11, advances: [10], .unreachable),
+    timeout("cancellation returns at once", .text, delay: 60, cancel: true, .cancelled),
+]
+
+private let contractRows: [Row<BridgeContractInput>] = [
+    Row(
+        "text chat sends only the fixed fields with the haiku model",
+        (bridgeTextRequest, "fake-password-in-memory", nil, ["prompt", "system", "model", "effort"],
+            ["prompt": #"{"task":"interpret","text":"una mela"}"#, "system": "Answer with one JSON object.", "model": "haiku", "effort": "low"], nil)),
+    Row(
+        "photo chat sends one base64 JPEG item",
+        (bridgePhotoRequest, "fake-password-in-memory", nil, ["prompt", "system", "model", "effort", "images"],
+            ["prompt": #"{"task":"describe","note":""}"#, "system": "describe", "model": "sonnet", "effort": "low"],
+            [["data": bridgePhotoJPEG.base64EncodedString(), "media_type": "image/jpeg"]])),
+    Row(
+        "a blank password is unauthorized and nothing is sent",
+        (bridgeTextRequest, "   ", .unauthorized, [], [:], nil)),
+]
+
+private func chatOutcome(of step: StubBridgeTransport.Step) async -> Result<String, BridgeError> {
+    let rig = BridgeRig()
+    await rig.transport.enqueue(step, forPath: "/chat")
+    do {
+        return .success(try await rig.client().chat(bridgeTextRequest, budget: .seconds(60)))
+    } catch {
+        return .failure(error)
+    }
+}
+
+private func bridgeFailure(
+    _ kind: BridgeCallKind, step: StubBridgeTransport.Step, budget: Int = 60, advances: [Int] = [], cancel: Bool = false
+) async -> BridgeError? {
+    let rig = BridgeRig()
+    await rig.transport.enqueue(step, forPath: kind.path)
+    let task = Task { try await kind.call(rig.client(), budget: .seconds(budget)) }
+    if cancel || !advances.isEmpty {
+        await rig.clock.waitUntilSleeping(count: 2)
+    }
+    if cancel { task.cancel() }
+    for seconds in advances { rig.clock.advance(by: .seconds(seconds)) }
+    do {
+        try await task.value
+        return nil
+    } catch {
+        return error as? BridgeError
+    }
+}
+
+private func bridgeBody(of request: URLRequest) -> [String: Any] {
+    guard let data = request.httpBody, let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
+    return object
+}
+
+private func contractOutcome(of input: BridgeContractInput) async -> (BridgeError?, [String: Any]) {
+    let rig = BridgeRig()
+    await rig.transport.enqueue(.respond(status: 200, body: validAnswerBody), forPath: "/chat")
+    var failure: BridgeError?
+    do {
+        _ = try await rig.client(password: input.password).chat(input.request, budget: .seconds(60))
+    } catch {
+        failure = error as? BridgeError
+    }
+    return (failure, await rig.transport.requests.first.map(bridgeBody(of:)) ?? [:])
+}
+
+@Suite struct BridgeClientTests {
+    @Test(arguments: chatMappingRows) func chatMapsEveryObservedResponse(row: Row<ChatMappingInput>) async {
+        #expect(await chatOutcome(of: row.value.step) == row.value.expected)
+    }
+
+    @Test(arguments: statusRows) func statusCallsMapEveryObservedResponse(_ row: Row<BridgeStatusInput>) async {
+        #expect(await bridgeFailure(row.value.kind, step: row.value.step) == row.value.expected)
+    }
+
+    @Test(arguments: timeoutRows) func callsFinishOrFailWithinTheirLimitsAndCancellation(_ row: Row<BridgeTimeoutInput>) async {
+        let step = StubBridgeTransport.Step.respond(status: 200, body: row.value.kind.answerBody, delay: .seconds(row.value.delay))
+        #expect(await bridgeFailure(
+            row.value.kind, step: step, budget: row.value.budget, advances: row.value.advances, cancel: row.value.cancel) == row.value.expected)
     }
 
     @Test func offlineDeviceFailsAtOnceWithoutWaitingForTimeout() async {
-        let clock = TestClock()
-        let transport = StubBridgeTransport(clock: clock)
-        await transport.enqueue(.fail(.notConnectedToInternet), forPath: "/chat")
-        let client = makeClient(transport: transport, clock: clock)
-        await #expect(throws: BridgeError.unreachable) {
-            try await client.chat(request, budget: .seconds(60))
-        }
-        #expect(clock.pendingSleepCount == 0)
+        let rig = BridgeRig()
+        await rig.transport.enqueue(.fail(.notConnectedToInternet), forPath: "/chat")
+        let client = rig.client()
+        await #expect(throws: BridgeError.unreachable) { try await client.chat(bridgeTextRequest, budget: .seconds(60)) }
+        #expect(rig.clock.pendingSleepCount == 0)
     }
 
-    @Test func missingPasswordFailsAsUnauthorizedWithoutCalling() async {
-        let clock = TestClock()
-        let transport = StubBridgeTransport(clock: clock)
-        let client = makeClient(transport: transport, clock: clock, password: "   ")
-        await #expect(throws: BridgeError.unauthorized) {
-            try await client.chat(request, budget: .seconds(60))
-        }
-        #expect(await transport.requests.isEmpty)
+    @Test(arguments: contractRows) func chatRequestsCarryTheFixedFieldsAndRefuseABlankPassword(_ row: Row<BridgeContractInput>) async {
+        let (failure, body) = await contractOutcome(of: row.value)
+        #expect(failure == row.value.expectedError)
+        #expect(Set(body.keys) == row.value.expectedKeys)
+        #expect(body.compactMapValues { $0 as? String } == row.value.expectedStrings)
+        #expect(body["images"] as? [[String: String]] == row.value.expectedImages)
     }
 
     @Test func authorizationHeaderIsSentOnChatAndAuthStatusOnly() async throws {
-        let clock = TestClock()
-        let transport = StubBridgeTransport(clock: clock)
-        await transport.enqueue(.respond(status: 200, body: validAnswerBody), forPath: "/chat")
-        await transport.enqueue(.respond(status: 200, body: Data(#"{"loggedIn":true}"#.utf8)), forPath: "/auth/status")
-        await transport.enqueue(.respond(status: 200, body: Data(#"{"ok":true}"#.utf8)), forPath: "/health")
-        let client = makeClient(transport: transport, clock: clock)
-
-        _ = try await client.chat(request, budget: .seconds(60))
+        let rig = BridgeRig()
+        await rig.transport.enqueue(.respond(status: 200, body: validAnswerBody), forPath: "/chat")
+        await rig.transport.enqueue(.respond(status: 200, body: json(#"{"loggedIn":true}"#)), forPath: "/auth/status")
+        await rig.transport.enqueue(.respond(status: 200, body: json(#"{"ok":true}"#)), forPath: "/health")
+        let client = rig.client()
+        _ = try await client.chat(bridgeTextRequest, budget: .seconds(60))
         try await client.authStatus()
         try await client.health()
-
-        let requests = await transport.requests
+        let requests = await rig.transport.requests
         #expect(requests.count == 3)
         #expect(requests[0].value(forHTTPHeaderField: "Authorization") == "Bearer fake-password-in-memory")
         #expect(requests[1].value(forHTTPHeaderField: "Authorization") == "Bearer fake-password-in-memory")
         #expect(requests[2].value(forHTTPHeaderField: "Authorization") == nil)
-    }
-
-    @Test func chatBodyCarriesOnlyTheFixedFields() async throws {
-        let clock = TestClock()
-        let transport = StubBridgeTransport(clock: clock)
-        await transport.enqueue(.respond(status: 200, body: validAnswerBody), forPath: "/chat")
-        let client = makeClient(transport: transport, clock: clock)
-
-        _ = try await client.chat(request, budget: .seconds(60))
-
-        let body = try jsonObject(of: await transport.requests[0])
-        #expect(Set(body.keys) == ["prompt", "system", "model", "effort"])
-        #expect(body["prompt"] as? String == request.prompt)
-        #expect(body["system"] as? String == request.system)
-        #expect(body["model"] as? String == "haiku")
-        #expect(body["effort"] as? String == "low")
-        #expect(body["session_id"] == nil)
-        #expect(body["stream"] == nil)
-    }
-
-    @Test func imageIsSentAsOneBase64JPEGItem() async throws {
-        let clock = TestClock()
-        let transport = StubBridgeTransport(clock: clock)
-        await transport.enqueue(.respond(status: 200, body: validAnswerBody), forPath: "/chat")
-        let client = makeClient(transport: transport, clock: clock)
-        let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0])
-        let photoRequest = BridgeChatRequest(
-            system: "describe", prompt: #"{"task":"describe","note":""}"#, model: .sonnet,
-            image: BridgeImage(jpeg: jpeg))
-
-        _ = try await client.chat(photoRequest, budget: .seconds(60))
-
-        let body = try jsonObject(of: await transport.requests[0])
-        #expect(Set(body.keys) == ["prompt", "system", "model", "effort", "images"])
-        #expect(body["model"] as? String == "sonnet")
-        let images = try #require(body["images"] as? [[String: Any]])
-        #expect(images.count == 1)
-        #expect(Set(images[0].keys) == ["data", "media_type"])
-        #expect(images[0]["data"] as? String == jpeg.base64EncodedString())
-        #expect(images[0]["media_type"] as? String == "image/jpeg")
-    }
-
-    @Test func healthAcceptsOnlyOkTrue() async throws {
-        let clock = TestClock()
-        let transport = StubBridgeTransport(clock: clock)
-        await transport.enqueue(.respond(status: 200, body: Data(#"{"ok":true}"#.utf8)), forPath: "/health")
-        await transport.enqueue(.respond(status: 200, body: Data(#"{"ok":false}"#.utf8)), forPath: "/health")
-        await transport.enqueue(.respond(status: 500, body: Data()), forPath: "/health")
-        await transport.enqueue(.fail(.timedOut), forPath: "/health")
-        let client = makeClient(transport: transport, clock: clock)
-
-        try await client.health()
-        await #expect(throws: BridgeError.unreachable) { try await client.health() }
-        await #expect(throws: BridgeError.unreachable) { try await client.health() }
-        await #expect(throws: BridgeError.unreachable) { try await client.health() }
-    }
-
-    @Test func authStatusMapsStatusCodes() async throws {
-        let clock = TestClock()
-        let transport = StubBridgeTransport(clock: clock)
-        await transport.enqueue(.respond(status: 200, body: Data(#"{"loggedIn":true}"#.utf8)), forPath: "/auth/status")
-        await transport.enqueue(.respond(status: 401, body: Data()), forPath: "/auth/status")
-        await transport.enqueue(.respond(status: 500, body: Data()), forPath: "/auth/status")
-        await transport.enqueue(.fail(.cannotConnectToHost), forPath: "/auth/status")
-        let client = makeClient(transport: transport, clock: clock)
-
-        try await client.authStatus()
-        await #expect(throws: BridgeError.unauthorized) { try await client.authStatus() }
-        await #expect(throws: BridgeError.failed) { try await client.authStatus() }
-        await #expect(throws: BridgeError.unreachable) { try await client.authStatus() }
-    }
-
-    @Test func textCallTimesOutAfterTwentySeconds() async throws {
-        let clock = TestClock()
-        let transport = StubBridgeTransport(clock: clock)
-        await transport.enqueue(.respond(status: 200, body: validAnswerBody, delay: .seconds(19)), forPath: "/chat")
-        let client = makeClient(transport: transport, clock: clock)
-
-        let task = Task { try await client.chat(request, budget: .seconds(60)) }
-        await clock.waitUntilSleeping(count: 2)
-        clock.advance(by: .seconds(19))
-        let value = try await task.value
-        #expect(value == #"{"kind":"none"}"#)
-
-        await transport.enqueue(.respond(status: 200, body: validAnswerBody, delay: .seconds(25)), forPath: "/chat")
-        let late = Task { try await client.chat(request, budget: .seconds(60)) }
-        await clock.waitUntilSleeping(count: 2)
-        clock.advance(by: .seconds(20))
-        await #expect(throws: BridgeError.unreachable) { try await late.value }
-    }
-
-    @Test func imageCallTimesOutAfterThirtySeconds() async throws {
-        let clock = TestClock()
-        let transport = StubBridgeTransport(clock: clock)
-        await transport.enqueue(.respond(status: 200, body: validAnswerBody, delay: .seconds(25)), forPath: "/chat")
-        let client = makeClient(transport: transport, clock: clock)
-        let photoRequest = BridgeChatRequest(
-            system: "describe", prompt: "{}", model: .sonnet, image: BridgeImage(jpeg: Data([0xFF])))
-
-        let task = Task { try await client.chat(photoRequest, budget: .seconds(60)) }
-        await clock.waitUntilSleeping(count: 2)
-        clock.advance(by: .seconds(20))
-        clock.advance(by: .seconds(5))
-        let value = try await task.value
-        #expect(value == #"{"kind":"none"}"#)
-    }
-
-    @Test func callTimeoutIsCappedByTheRemainingBudget() async throws {
-        let clock = TestClock()
-        let transport = StubBridgeTransport(clock: clock)
-        await transport.enqueue(.respond(status: 200, body: validAnswerBody, delay: .seconds(18)), forPath: "/chat")
-        let client = makeClient(transport: transport, clock: clock)
-
-        let task = Task { try await client.chat(request, budget: .seconds(15)) }
-        await clock.waitUntilSleeping(count: 2)
-        clock.advance(by: .seconds(15))
-        await #expect(throws: BridgeError.unreachable) { try await task.value }
-    }
-
-    @Test func statusCallsTimeOutAfterTenSeconds() async throws {
-        let clock = TestClock()
-        let transport = StubBridgeTransport(clock: clock)
-        await transport.enqueue(.respond(status: 200, body: Data(#"{"ok":true}"#.utf8), delay: .seconds(11)), forPath: "/health")
-        let client = makeClient(transport: transport, clock: clock)
-
-        let task = Task { try await client.health() }
-        await clock.waitUntilSleeping(count: 2)
-        clock.advance(by: .seconds(10))
-        await #expect(throws: BridgeError.unreachable) { try await task.value }
-    }
-
-    @Test func cancellationReturnsAtOnce() async throws {
-        let clock = TestClock()
-        let transport = StubBridgeTransport(clock: clock)
-        await transport.enqueue(.respond(status: 200, body: validAnswerBody, delay: .seconds(60)), forPath: "/chat")
-        let client = makeClient(transport: transport, clock: clock)
-
-        let task = Task { try await client.chat(request, budget: .seconds(60)) }
-        await clock.waitUntilSleeping(count: 2)
-        task.cancel()
-        await #expect(throws: BridgeError.cancelled) { try await task.value }
-    }
-
-    private func jsonObject(of request: URLRequest) throws -> [String: Any] {
-        let body = try #require(request.httpBody)
-        return try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
     }
 }

@@ -1,0 +1,7 @@
+[
+  {"score":5,"name":"Uovo","product_id":"x1","base_unit":"piece","producer":"","is_verified":false,
+   "serving":"piece","amount":50,
+   "nutrients":{"energy.energy":1.5,"nutrient.fat":0.1,"nutrient.carb":0,"nutrient.protein":0.1}},
+  {"name":"   ","product_id":"x2","base_unit":"g","nutrients":{}},
+  {"name":"Acqua","product_id":"x3","base_unit":"ml","nutrients":{"energy.energy":0,"nutrient.carb":0,"nutrient.fat":0,"nutrient.protein":0}}
+]

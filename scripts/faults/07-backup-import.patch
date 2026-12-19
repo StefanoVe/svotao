@@ -1,0 +1,12 @@
+diff --git a/apps/svotao-ios/SvotaoKit/Sources/Portability/MergePlan.swift b/apps/svotao-ios/SvotaoKit/Sources/Portability/MergePlan.swift
+index 2447f96..08c78d4 100644
+--- a/apps/svotao-ios/SvotaoKit/Sources/Portability/MergePlan.swift
++++ b/apps/svotao-ios/SvotaoKit/Sources/Portability/MergePlan.swift
+@@ -159,7 +159,6 @@ private struct Builder {
+                 continue
+             }
+             if let barcode = food.barcode, let owner = barcodeOwner[barcode] {
+-                foodRemap[food.id] = owner
+                 skip(.foods, food.id, .barcodeConflict, food)
+                 continue
+             }
