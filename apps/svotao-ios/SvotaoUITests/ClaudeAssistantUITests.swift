@@ -54,13 +54,6 @@ final class ClaudeAssistantUITests: XCTestCase {
         element(app, "addFood.send").tap()
     }
 
-    private func resendFromComposer(_ app: XCUIApplication) {
-        let composer = element(app, "addFood.composer")
-        XCTAssertTrue(composer.waitForExistence(timeout: 5))
-        composer.tap()
-        element(app, "addFood.send").tap()
-    }
-
     private func closeSheet(_ app: XCUIApplication) {
         for label in closeLabels where app.buttons[label].exists {
             app.buttons[label].tap()
@@ -168,8 +161,7 @@ final class ClaudeAssistantUITests: XCTestCase {
         let app = launch(scenario: "oneFood")
         openAddSheet(app)
         enterClaudeMode(app)
-        let request = "una barretta di soffio alla granella di pistacchio"
-        sendFromComposer(app, text: request)
+        sendFromComposer(app, text: "una barretta di soffio alla granella di pistacchio")
 
         let card = element(app, "assistant.card.0")
         XCTAssertTrue(card.waitForExistence(timeout: 15))
@@ -178,28 +170,10 @@ final class ClaudeAssistantUITests: XCTestCase {
         XCTAssertTrue(card.label.contains("161 kcal"), card.label)
         element(app, "assistant.card.0.ok").tap()
 
-        let recap = element(app, "assistant.recap")
-        XCTAssertTrue(recap.waitForExistence(timeout: 10))
-        XCTAssertTrue(recap.label.contains("Soffio Fixture Pistacchio"), recap.label)
-        XCTAssertTrue(recap.label.contains("161"), recap.label)
-        XCTAssertTrue(staticText(app, containing: "Cena").exists)
-        XCTAssertTrue(element(app, "assistant.recap.kcalLeft").waitForExistence(timeout: 5))
-
-        element(app, "assistant.recap.undo").tap()
-        XCTAssertTrue(element(app, "addFood.composer").waitForExistence(timeout: 5))
-        XCTAssertEqual(composerText(app), request)
-
-        resendFromComposer(app)
-        XCTAssertTrue(card.waitForExistence(timeout: 15))
-        element(app, "assistant.card.0.ok").tap()
-        XCTAssertTrue(recap.waitForExistence(timeout: 10))
-
-        element(app, "assistant.recap.addMore").tap()
-        XCTAssertTrue(element(app, "addFood.composer").waitForExistence(timeout: 5))
-        XCTAssertNotEqual(composerText(app), request)
-        dismissSheet(app)
+        waitForDisappearance(element(app, "addFood.meal"))
         openYesterdayInDiary(app)
         XCTAssertTrue(element(app, "diary.entry").waitForExistence(timeout: 5))
+        XCTAssertTrue(diaryEntryLabels(app).contains("Soffio Fixture Pistacchio"), diaryEntryLabels(app))
         XCTAssertEqual(diaryEntryCount(app), 1)
         app.terminate()
 
@@ -209,11 +183,8 @@ final class ClaudeAssistantUITests: XCTestCase {
         sendFromComposer(multi, text: "una barretta e una mela")
         let multiOK = element(multi, "assistant.multi.ok")
         XCTAssertTrue(multiOK.waitForExistence(timeout: 15))
-        XCTAssertFalse(element(multi, "assistant.recap").exists)
         XCTAssertEqual(diaryEntryCount(multi), 0)
         multiOK.tap()
-        XCTAssertTrue(element(multi, "assistant.recap").waitForExistence(timeout: 10))
-        element(multi, "assistant.recap.done").tap()
         waitForDisappearance(element(multi, "addFood.meal"))
         openYesterdayInDiary(multi)
         XCTAssertTrue(element(multi, "diary.entry").waitForExistence(timeout: 5))
@@ -268,7 +239,7 @@ final class ClaudeAssistantUITests: XCTestCase {
         let card = element(plate, "assistant.card.0")
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         element(plate, "assistant.card.0.ok").tap()
-        XCTAssertTrue(element(plate, "assistant.recap").waitForExistence(timeout: 10))
+        waitForDisappearance(element(plate, "addFood.meal"))
         plate.terminate()
 
         let label = launch(extraArguments: ["-uiTestCameraImage", "label-sample"])
@@ -348,8 +319,6 @@ final class ClaudeAssistantUITests: XCTestCase {
         let multiOK = element(app, "assistant.multi.ok")
         scrollUntilHittable(app, multiOK)
         multiOK.tap()
-        XCTAssertTrue(element(app, "assistant.recap").waitForExistence(timeout: 10))
-        element(app, "assistant.recap.done").tap()
         waitForDisappearance(element(app, "addFood.meal"))
         openYesterdayInDiary(app)
         XCTAssertTrue(element(app, "diary.entry").waitForExistence(timeout: 5))
@@ -368,8 +337,6 @@ final class ClaudeAssistantUITests: XCTestCase {
         XCTAssertTrue(
             staticText(app, containing: "Non trovato su YAZIO né Open Food Facts: valori stimati").exists)
         element(app, "assistant.card.0.ok").tap()
-        XCTAssertTrue(element(app, "assistant.recap").waitForExistence(timeout: 10))
-        element(app, "assistant.recap.done").tap()
         waitForDisappearance(element(app, "addFood.meal"))
         waitUntilHittable(element(app, "diary.entry"))
         XCTAssertTrue(element(app, "badge.estimate").exists)
@@ -412,8 +379,6 @@ final class ClaudeAssistantUITests: XCTestCase {
         XCTAssertTrue(element(app, "assistant.card.0").waitForExistence(timeout: 15))
         XCTAssertTrue(element(app, "badge.estimate").waitForExistence(timeout: 5))
         element(app, "assistant.card.0.ok").tap()
-        XCTAssertTrue(element(app, "assistant.recap").waitForExistence(timeout: 10))
-        element(app, "assistant.recap.done").tap()
         waitForDisappearance(element(app, "addFood.meal"))
         waitUntilHittable(element(app, "diary.entry"))
         XCTAssertEqual(diaryEntryCount(app), 2)
@@ -432,7 +397,7 @@ final class ClaudeAssistantUITests: XCTestCase {
         XCTAssertTrue(element(failed, "badge.estimate").waitForExistence(timeout: 15))
         XCTAssertEqual(calls(failed), "2")
         element(failed, "assistant.card.0.ok").tap()
-        XCTAssertTrue(element(failed, "assistant.recap").waitForExistence(timeout: 10))
+        waitForDisappearance(element(failed, "addFood.meal"))
         failed.terminate()
     }
 }

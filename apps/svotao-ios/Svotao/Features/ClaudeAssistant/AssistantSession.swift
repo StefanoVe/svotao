@@ -21,8 +21,6 @@ final class AssistantSession {
     }
 
     private(set) var request: AssistantRequest?
-    private(set) var recapItems: [LoggedRecapItem] = []
-    private(set) var kcalLeftDays: [KcalLeftDay] = []
     private(set) var hasFoodsOnScreen = false
     private(set) var pendingRoute: PhotoRoute?
 
@@ -168,21 +166,11 @@ final class AssistantSession {
             logged.loggedEntryIds = result.entryIds
             logged.estimateUndo = result.estimateUndo
             request = logged
-            recapItems = zip(foods, result.entryIds).compactMap { pair in recapItem(for: pair.0, entryId: pair.1) }
-            kcalLeftDays = kcalLeftDays(for: foods)
         } catch {
             var failed = current
             failed.stage = .failed(.failed)
             request = failed
         }
-    }
-
-    func undoRecap() {
-        if let request {
-            try? AssistantLogger(context: context).undo(
-                AssistantLogResult(entryIds: request.loggedEntryIds, estimateUndo: request.estimateUndo))
-        }
-        cancel()
     }
 
     private func sync() {
@@ -206,8 +194,6 @@ final class AssistantSession {
         isDetachedFromEngine = false
         hasFoodsOnScreen = false
         request = nil
-        recapItems = []
-        kcalLeftDays = []
     }
 
     private func editFood(_ index: Int, _ change: (inout FoodEdit) -> Void) {
@@ -229,40 +215,6 @@ final class AssistantSession {
             return edited
         }
         return result
-    }
-
-    private func recapItem(for food: RequestedFood, entryId: UUID) -> LoggedRecapItem? {
-        if food.state == .estimate, let estimate = food.estimate {
-            return LoggedRecapItem(
-                id: entryId,
-                name: estimate.name,
-                meal: food.meal,
-                day: food.day,
-                grams: food.portion.grams,
-                nutrients: estimate.per100.forAmount(food.portion.grams),
-                provider: nil,
-                nutritionEstimated: true)
-        }
-        guard let chosen = food.chosen else { return nil }
-        return LoggedRecapItem(
-            id: entryId,
-            name: chosen.name,
-            meal: food.meal,
-            day: food.day,
-            grams: food.portion.grams,
-            nutrients: CandidateSelector.scaledValues(of: chosen, grams: food.portion.grams),
-            provider: chosen.provider,
-            nutritionEstimated: false)
-    }
-
-    private func kcalLeftDays(for foods: [RequestedFood]) -> [KcalLeftDay] {
-        let days = Set(foods.map { Day.start(of: $0.day) })
-        return days.sorted().flatMap { day -> [KcalLeftDay] in
-            let eaten = (try? DiaryRepository(context: context).totals(on: day))?.eaten.kcal ?? 0
-            let target = (try? TargetRepository(context: context).current(on: day))?.kcal
-            return KcalLeft.perDay(
-                [KcalEntry(day: day, kcal: eaten)], target: target.map(Double.init), calendar: .current)
-        }
     }
 
     private static func trimmedOrNil(_ text: String?) -> String? {

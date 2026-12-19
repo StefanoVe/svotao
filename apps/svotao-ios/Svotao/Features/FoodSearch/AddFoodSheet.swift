@@ -154,6 +154,10 @@ struct AddFoodSheet: View {
                     guard let photoRoute = assistant?.takePendingRoute() else { return }
                     openPhotoRoute(photoRoute)
                 }
+                .onChange(of: assistant?.stage) { _, newStage in
+                    guard newStage == .recap else { return }
+                    finishLogging()
+                }
                 .onDisappear {
                     assistant?.cancel()
                 }
@@ -180,9 +184,7 @@ struct AddFoodSheet: View {
                     AssistantContentView(
                         session: assistant,
                         onSearchManually: exitClaudeMode,
-                        onSearchManuallyWithText: searchManually,
-                        onAddMore: addMoreFromClaude,
-                        onDone: finishLogging
+                        onSearchManuallyWithText: searchManually
                     )
                     .padding(.top, 12)
                 }
@@ -330,11 +332,6 @@ struct AddFoodSheet: View {
         isClaudeMode = false
         isDraftingForClaude = false
         search?.update(query: text)
-    }
-
-    private func addMoreFromClaude() {
-        text = ""
-        enterClaudeMode()
     }
 
     private func sendToClaude() {

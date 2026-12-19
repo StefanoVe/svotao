@@ -10,21 +10,15 @@ struct AssistantContentView: View {
     private let session: AssistantSession
     private let onSearchManually: () -> Void
     private let onSearchManuallyWithText: ((String) -> Void)?
-    private let onAddMore: () -> Void
-    private let onDone: () -> Void
 
     init(
         session: AssistantSession,
         onSearchManually: @escaping () -> Void,
-        onSearchManuallyWithText: ((String) -> Void)? = nil,
-        onAddMore: @escaping () -> Void,
-        onDone: @escaping () -> Void
+        onSearchManuallyWithText: ((String) -> Void)? = nil
     ) {
         self.session = session
         self.onSearchManually = onSearchManually
         self.onSearchManuallyWithText = onSearchManuallyWithText
-        self.onAddMore = onAddMore
-        self.onDone = onDone
     }
 
     var body: some View {
@@ -71,16 +65,6 @@ struct AssistantContentView: View {
         switch request.stage {
         case .proposals:
             proposals(for: request)
-        case .recap:
-            LoggedRecapView(
-                items: session.recapItems,
-                kcalLeftDays: session.kcalLeftDays,
-                onUndo: { session.undoRecap() },
-                onAddMore: {
-                    session.cancel()
-                    onAddMore()
-                },
-                onDone: onDone)
         case let .failed(failure):
             AssistantFailureNote(
                 failure: failure,
@@ -99,7 +83,7 @@ struct AssistantContentView: View {
             } else {
                 thinkingRow(for: request.stage)
             }
-        case .idle, .closed, .cancelled:
+        case .idle, .closed, .cancelled, .recap:
             EmptyView()
         }
     }
