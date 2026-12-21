@@ -38,6 +38,17 @@ public enum PortionResolver {
         return RequestedPortion(quantity: quantity, unit: unit, grams: grams, portionAssumed: false)
     }
 
+    public static func editedByGrams(_ grams: Double, from portion: RequestedPortion) -> RequestedPortion? {
+        guard grams > 0, grams <= PortionLimits.maxGrams else { return nil }
+        if isMassOrVolume(portion.unit) {
+            return RequestedPortion(quantity: grams, unit: portion.unit, grams: grams, portionAssumed: false)
+        }
+        guard let perUnitGrams = perUnit(of: portion), perUnitGrams > 0 else { return nil }
+        return RequestedPortion(
+            quantity: grams / perUnitGrams, unit: portion.unit, grams: grams, portionAssumed: false,
+            servingLabel: portion.servingLabel)
+    }
+
     private static func normalizedLabel(_ label: String) -> String {
         label.lowercased().filter { !$0.isWhitespace }
     }

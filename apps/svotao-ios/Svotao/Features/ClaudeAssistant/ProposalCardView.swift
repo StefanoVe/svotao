@@ -320,9 +320,16 @@ struct FoodValuesView: View {
 }
 
 struct FoodPortionControl: View {
+    private enum PortionEditMode {
+        case native
+        case grams
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isEditing = false
+    @State private var editMode: PortionEditMode = .native
     @State private var quantity: Double
+    @State private var gramsValue: Double
     @State private var isQuantityRejected = false
     @FocusState private var isQuantityFocused: Bool
     private let portion: RequestedPortion
@@ -341,6 +348,7 @@ struct FoodPortionControl: View {
         self.index = index
         self.onChange = onChange
         _quantity = State(initialValue: portion.quantity)
+        _gramsValue = State(initialValue: portion.grams)
     }
 
     var body: some View {
@@ -387,10 +395,23 @@ struct FoodPortionControl: View {
             }
         }
         .onChange(of: quantity) { _, newValue in
-            commit(newValue)
+            guard !isGramsMode else { return }
+            commitNative(newValue)
+        }
+        .onChange(of: gramsValue) { _, newValue in
+            guard isGramsMode else { return }
+            commitGrams(newValue)
         }
         .onChange(of: portion.quantity) { _, newValue in
             quantity = newValue
+        }
+        .onChange(of: portion.grams) { _, newValue in
+            gramsValue = newValue
+        }
+        .onChange(of: editMode) { _, _ in
+            isQuantityRejected = false
+            quantity = portion.quantity
+            gramsValue = portion.grams
         }
     }
 
@@ -398,18 +419,33 @@ struct FoodPortionControl: View {
         FoodFigures.portionDescription(portion)
     }
 
+    private var offersGramsMode: Bool {
+        (portion.unit == .serving || portion.unit == .piece) && PortionResolver.perUnit(of: portion) != nil
+    }
+
+    private var isGramsMode: Bool {
+        offersGramsMode && editMode == .grams
+    }
+
     private var editor: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if offersGramsMode {
+                modePicker
+            }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
-                    quantityField
-                    stepper
+                    quantityField(activeValue, unitTitle: activeUnitTitle)
+                    stepper(activeValue, step: activeStepSize)
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    quantityField
-                    stepper
+                    quantityField(activeValue, unitTitle: activeUnitTitle)
+                    stepper(activeValue, step: activeStepSize)
                 }
             }
+            Text(equivalenceTitle)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("assistant.card.\(index).portion.equivalence")
             FieldError(isQuantityRejected ? PortionEditMessage.weightOutOfRange : nil)
         }
         .toolbar {
@@ -422,36 +458,94 @@ struct FoodPortionControl: View {
         }
     }
 
-    private var quantityField: some View {
+    private var modePicker: some View {
+        Picker("Unità", selection: $editMode) {
+            Text(nativeModeTitle).tag(PortionEditMode.native)
+            Text("Grammi").tag(PortionEditMode.grams)
+        }
+        .pickerStyle(.segmented)
+        .frame(minHeight: 44)
+        .accessibilityIdentifier("assistant.card.\(index).portion.mode")
+    }
+
+    private var nativeModeTitle: String {
+        portion.unit == .piece ? "Pezzi" : "Porzioni"
+    }
+
+    private var activeValue: Binding<Double> {
+        isGramsMode ? $gramsValue : $quantity
+    }
+
+    private var activeUnitTitle: String {
+        isGramsMode ? "g" : FoodFigures.unitTitle(portion.unit)
+    }
+
+    private var activeStepSize: Double {
+        if isGramsMode { return 10 }
+        switch portion.unit {
+        case .g, .ml: return 10
+        case .serving, .piece: return 0.5
+        }
+    }
+
+    private var equivalenceTitle: String {
+        if isGramsMode {
+            return "= \(portion.quantity.formatted(.number)) \(pluralUnitTitle)"
+        }
+        let grams = portion.grams.formatted(.number.precision(.fractionLength(0...1)))
+        return "= \(grams) g"
+    }
+
+    private var pluralUnitTitle: String {
+        guard portion.quantity != 1 else { return FoodFigures.unitTitle(portion.unit) }
+        switch portion.unit {
+        case .g: return "g"
+        case .ml: return "ml"
+        case .serving: return "porzioni"
+        case .piece: return "pezzi"
+        }
+    }
+
+    private func quantityField(_ value: Binding<Double>, unitTitle: String) -> some View {
         HStack(spacing: 8) {
-            TextField("Quantità", value: $quantity, format: .number)
+            TextField("Quantità", value: value, format: .number)
                 .keyboardType(.decimalPad)
                 .textFieldStyle(.roundedBorder)
                 .focused($isQuantityFocused)
                 .frame(minWidth: 96, minHeight: 44)
-            Text(FoodFigures.unitTitle(portion.unit))
+            Text(unitTitle)
                 .font(.body)
                 .foregroundStyle(.secondary)
         }
     }
 
-    private var stepper: some View {
-        Stepper("Quantità", value: $quantity, in: 1...9999, step: stepSize)
+    private func stepper(_ value: Binding<Double>, step: Double) -> some View {
+        Stepper("Quantità", value: value, in: 1...9999, step: step)
             .labelsHidden()
             .frame(minHeight: 44)
     }
 
-    private var stepSize: Double {
-        switch portion.unit {
-        case .g, .ml: 10
-        case .serving, .piece: 1
+    private func commitNative(_ value: Double) {
+        guard value != portion.quantity else {
+            isQuantityRejected = false
+            return
         }
-    }
-
-    private func commit(_ value: Double) {
         guard let updated = PortionResolver.edited(
             quantity: value, unit: portion.unit, perUnitGrams: PortionResolver.perUnit(of: portion))
         else {
+            isQuantityRejected = true
+            return
+        }
+        isQuantityRejected = false
+        onChange(updated)
+    }
+
+    private func commitGrams(_ value: Double) {
+        guard value != portion.grams else {
+            isQuantityRejected = false
+            return
+        }
+        guard let updated = PortionResolver.editedByGrams(value, from: portion) else {
             isQuantityRejected = true
             return
         }

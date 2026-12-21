@@ -12,7 +12,7 @@ settings:
     TARGETED_DEVICE_FAMILY: "1"
     BUNDLE_PREFIX: com.svotao
     DEVELOPMENT_TEAM: ""
-    MARKETING_VERSION: "0.2.10"
+    MARKETING_VERSION: "0.2.11"
     CURRENT_PROJECT_VERSION: "2"
     OFF_CONTACT: "https://github.com/StefanoVe/svotao"
   configs:

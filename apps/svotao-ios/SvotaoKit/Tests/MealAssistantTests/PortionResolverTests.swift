@@ -66,7 +66,33 @@ private let editRows: [Row<EditInput>] = [
     Row("a piece whose total exceeds the limit is refused", (100, .piece, 60, nil)),
 ]
 
+typealias GramEditInput = (grams: Double, portion: RequestedPortion, expected: RequestedPortion?)
+
+private let gramEditRows: [Row<GramEditInput>] = [
+    Row(
+        "edited grams re-count a serving by its weight and keep the serving label",
+        (45, RequestedPortion(quantity: 1, unit: .serving, grams: 30, portionAssumed: false, servingLabel: "fetta"),
+            RequestedPortion(quantity: 1.5, unit: .serving, grams: 45, portionAssumed: false, servingLabel: "fetta"))),
+    Row(
+        "edited grams on a mass portion pass through as the amount",
+        (120, RequestedPortion(quantity: 100, unit: .g, grams: 100, portionAssumed: true),
+            RequestedPortion(quantity: 120, unit: .g, grams: 120, portionAssumed: false))),
+    Row(
+        "zero grams are refused for a counted portion",
+        (0, RequestedPortion(quantity: 1, unit: .piece, grams: 30, portionAssumed: false), nil)),
+    Row(
+        "grams above the limit are refused for a counted portion",
+        (PortionLimits.maxGrams + 1, RequestedPortion(quantity: 1, unit: .piece, grams: 30, portionAssumed: false), nil)),
+    Row(
+        "a counted portion without a per-unit weight cannot be edited by grams",
+        (45, RequestedPortion(quantity: 0, unit: .piece, grams: 0, portionAssumed: true), nil)),
+]
+
 @Suite struct PortionResolverTests {
+    @Test(arguments: gramEditRows) func gramEditsRecountTheNativeUnit(_ row: Row<GramEditInput>) {
+        #expect(PortionResolver.editedByGrams(row.value.grams, from: row.value.portion) == row.value.expected)
+    }
+
     @Test(arguments: statedRows) func statedPortionsAreTakenAsAnswered(_ row: Row<StatedInput>) {
         #expect(PortionResolver.stated(quantity: row.value.quantity, unit: row.value.unit) == row.value.expected)
     }
