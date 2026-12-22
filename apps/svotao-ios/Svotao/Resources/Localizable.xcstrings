@@ -2493,22 +2493,6 @@
         }
       }
     },
-    "No" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No"
-          }
-        }
-      }
-    },
     "No, cancella solo in Svotao" : {
       "localizations" : {
         "en" : {
@@ -3676,6 +3660,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tracker dell'acqua"
+          }
+        }
+      }
+    },
+    "Trova alternative" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find alternatives"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trova alternative"
           }
         }
       }

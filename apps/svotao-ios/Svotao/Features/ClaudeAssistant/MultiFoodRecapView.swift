@@ -239,14 +239,20 @@ struct MultiFoodRecapView: View {
     @ViewBuilder
     private func rejectButton(for food: RequestedFood) -> some View {
         if [FoodCardState.proposed, .estimate].contains(food.state) {
-            Button("No") {
+            Button {
                 onReject(food.index)
+            } label: {
+                Label(.findAlternatives)
+                    .labelStyle(.iconOnly)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
             .controlSize(.large)
             .frame(maxWidth: .infinity)
-            .accessibilityLabel("Scarta proposta")
+            .accessibilityLabel(Text(SvotaoAction.findAlternatives.title))
+            .accessibilityShowsLargeContentViewer()
             .accessibilityIdentifier("assistant.card.\(food.index).no")
         }
     }

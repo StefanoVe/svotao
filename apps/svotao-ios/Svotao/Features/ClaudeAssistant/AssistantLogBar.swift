@@ -71,17 +71,17 @@ struct AssistantLogBar: View {
         Button {
             session.reject(food.index)
         } label: {
-            Text("No")
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .fixedSize(horizontal: true, vertical: false)
+            Label(.findAlternatives)
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 28)
                 .frame(maxHeight: .infinity)
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .disabled(!canLog(food))
-        .accessibilityLabel("Scarta proposta")
+        .accessibilityLabel(Text(SvotaoAction.findAlternatives.title))
+        .accessibilityShowsLargeContentViewer()
         .accessibilityIdentifier("assistant.card.\(food.index).no")
     }
 

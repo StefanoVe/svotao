@@ -31,6 +31,7 @@ enum SvotaoAction: CaseIterable, Sendable {
     case register
     case save
     case cancel
+    case findAlternatives
 
     var systemImage: String? {
         switch self {
@@ -57,6 +58,7 @@ enum SvotaoAction: CaseIterable, Sendable {
         case .logWeight: "scalemass"
         case .editValues: "slider.horizontal.3"
         case .updateFromSource: "arrow.triangle.2.circlepath"
+        case .findAlternatives: "rectangle.2.swap"
         case .today, .calendar, .register, .save, .cancel: nil
         }
     }
@@ -100,6 +102,7 @@ enum SvotaoAction: CaseIterable, Sendable {
         case .register: "Registra"
         case .save: "Salva"
         case .cancel: "Annulla"
+        case .findAlternatives: "Trova alternative"
         }
     }
 }
