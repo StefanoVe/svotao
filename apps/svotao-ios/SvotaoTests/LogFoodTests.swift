@@ -53,6 +53,19 @@ struct LogFoodTests {
         #expect(food.barcode == scenario.expectedBarcode)
     }
 
+    @Test func libraryCandidateCarriesTheLatestLoggedAmount() throws {
+        let food = try OnlineFoodSaver(context: context).saveOnline(yazioProduct())
+        let repository = DiaryRepository(context: context)
+        let older = try repository.log(food: food, quantity: 100, unit: .g, slot: .lunch, day: .now, origin: .search)
+        older.loggedAt = .now.addingTimeInterval(-86_400)
+        let newer = try repository.log(food: food, quantity: 10, unit: .g, slot: .lunch, day: .now, origin: .search)
+        newer.loggedAt = .now
+
+        let candidate = LibrarySearchProvider.candidates(from: [food]).first
+
+        #expect(candidate?.lastPortion == LoggedPortion(quantity: 10, unit: .g, servingLabel: nil))
+    }
+
     @Test func updatingFromSourceChangesFoodButNotPastEntries() throws {
         let saver = OnlineFoodSaver(context: context)
         let food = try saver.saveOnline(yazioProduct(kcal: 120))

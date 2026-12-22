@@ -19,6 +19,7 @@ public struct SearchCandidate: Sendable, Equatable, Identifiable {
     public let servings: [Serving]
     public let categoryKey: String?
     public let isAIEstimate: Bool
+    public let lastPortion: LoggedPortion?
 
     public var id: String { "\(provider.rawValue):\(productId)" }
 
@@ -28,7 +29,7 @@ public struct SearchCandidate: Sendable, Equatable, Identifiable {
         provider: ProviderID, name: String, brand: String? = nil, barcode: String? = nil, productId: String,
         basis: Basis, nutrients: Nutrients, missingFields: Set<NutrientKey> = [], rankScore: Double = 0,
         isVerified: Bool = false, servings: [Serving] = [], categoryKey: String? = nil,
-        isAIEstimate: Bool = false
+        isAIEstimate: Bool = false, lastPortion: LoggedPortion? = nil
     ) {
         self.provider = provider
         self.name = name
@@ -43,6 +44,7 @@ public struct SearchCandidate: Sendable, Equatable, Identifiable {
         self.servings = servings
         self.categoryKey = categoryKey
         self.isAIEstimate = isAIEstimate
+        self.lastPortion = lastPortion
     }
 
     public init(remote: RemoteProduct, provider: ProviderID) {
@@ -66,7 +68,7 @@ public struct SearchCandidate: Sendable, Equatable, Identifiable {
             provider: provider, name: name, brand: brand, barcode: barcode, productId: productId,
             basis: basis, nutrients: nutrients, missingFields: missingFields, rankScore: rankScore,
             isVerified: isVerified, servings: servings, categoryKey: categoryKey,
-            isAIEstimate: isAIEstimate)
+            isAIEstimate: isAIEstimate, lastPortion: lastPortion)
     }
 
     private static func servings(for remote: RemoteProduct) -> [Serving] {

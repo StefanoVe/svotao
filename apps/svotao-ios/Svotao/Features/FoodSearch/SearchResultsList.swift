@@ -277,11 +277,40 @@ private struct SearchRow: View {
     }
 
     private var unit: String {
+        if let portion = candidate.lastPortion {
+            return portionText(portion)
+        }
         guard let serving else { return "100 \(measure)" }
-        let whole = String(Int(serving.grams.rounded()))
-        if serving.label.contains(whole) { return serving.label }
-        let amount = serving.grams.formatted(.number.precision(.fractionLength(0...1)))
-        return "\(serving.label) (\(amount) \(measure))"
+        return servingText(label: serving.label, grams: serving.grams)
+    }
+
+    private var portionAmount: Double? {
+        guard let portion = candidate.lastPortion else { return nil }
+        return QuantityConverter.amount(
+            quantity: portion.quantity, unit: portion.unit,
+            servingLabel: portion.servingLabel, servings: candidate.servings)
+    }
+
+    private func portionText(_ portion: LoggedPortion) -> String {
+        switch portion.unit {
+        case .g, .ml:
+            return "\(number(portion.quantity)) \(portion.unit.rawValue)"
+        case .serving:
+            let label = portion.servingLabel ?? String(localized: "porzione")
+            let grams = portionAmount ?? 0
+            if portion.quantity == 1 { return servingText(label: label, grams: grams) }
+            return "\(number(portion.quantity)) × \(label) (\(number(grams)) \(measure))"
+        }
+    }
+
+    private func servingText(label: String, grams: Double) -> String {
+        let whole = String(Int(grams.rounded()))
+        if label.contains(whole) { return label }
+        return "\(label) (\(number(grams)) \(measure))"
+    }
+
+    private func number(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0...1)))
     }
 
     private var subtitle: String {
@@ -289,8 +318,8 @@ private struct SearchRow: View {
     }
 
     private var kcalNumber: String {
-        let kcal = if let serving {
-            candidate.nutrients.kcal * serving.grams / 100
+        let kcal = if let amount = portionAmount ?? serving?.grams {
+            candidate.nutrients.kcal * amount / 100
         } else {
             candidate.nutrients.kcal
         }

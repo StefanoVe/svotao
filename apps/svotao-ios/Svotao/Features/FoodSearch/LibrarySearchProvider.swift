@@ -29,7 +29,8 @@ struct LibrarySearchProvider: SearchProvider {
                 rankScore: 0,
                 isVerified: false,
                 servings: food.servings,
-                isAIEstimate: food.source == .aiEstimate)
+                isAIEstimate: food.source == .aiEstimate,
+                lastPortion: food.lastUsablePortion)
         }
     }
 }

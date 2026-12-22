@@ -50,7 +50,9 @@ struct LogFoodScreen: View {
         var servingLabel: String?
         switch subject {
         case .food(let food):
-            if let first = food.servings.first {
+            if let portion = food.lastUsablePortion {
+                (quantity, unit, servingLabel) = (portion.quantity, portion.unit, portion.servingLabel)
+            } else if let first = food.servings.first {
                 unit = .serving
                 servingLabel = first.label
                 quantity = 1
@@ -287,8 +289,8 @@ struct LogFoodScreen: View {
     }
 
     private static func keepsAmount(of entry: DiaryEntry, servings: [Serving]) -> Bool {
-        guard entry.unit == .serving else { return true }
-        return servings.contains { $0.label == entry.servingLabel }
+        LoggedPortion(quantity: entry.quantity, unit: entry.unit, servingLabel: entry.servingLabel)
+            .isUsable(in: servings)
     }
 
     private static func gramsPerServing(of recipe: Recipe) -> Double {
