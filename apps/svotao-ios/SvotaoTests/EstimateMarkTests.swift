@@ -191,4 +191,36 @@ struct EstimateMarkTests {
         #expect(entry.nutritionEstimated == scenario.expectedMark)
         #expect(entry.nutrientsSnapshot.kcal == 120)
     }
+
+    @Test func updatingACustomisedEntryRescalesItsOwnValuesNotTheFoods() throws {
+        let food = makeFood(source: .manual, kcal: 200)
+        let entry = try repository.log(
+            food: food, quantity: 100, unit: .g, slot: .lunch, day: day, origin: .manual)
+        try repository.replaceValues(entry, per100: Nutrients(kcal: 300, fat: 10, carbs: 30, protein: 5))
+
+        try repository.update(entry, quantity: 200, unit: .g, servingLabel: nil, slot: .lunch, day: day)
+
+        #expect(entry.nutrientsSnapshot.kcal == 600)
+        #expect(entry.nutrientsSnapshot.kcal != food.nutrients.forAmount(200).kcal)
+    }
+
+    @Test func duplicateUsesThePassedQuantitySlotAndDayAndLeavesTheOriginal() throws {
+        let entry = try repository.log(
+            food: makeFood(source: .manual, kcal: 200), quantity: 100, unit: .g, slot: .lunch, day: day,
+            origin: .manual)
+
+        try repository.duplicate(
+            entry, quantity: 50, unit: .g, servingLabel: nil, slot: .snack, day: nextDay)
+
+        let copies = try repository.entries(on: nextDay)
+        #expect(copies.count == 1)
+        #expect(copies.first?.origin == .copy)
+        #expect(copies.first?.quantity == 50)
+        #expect(copies.first?.mealSlot == .snack)
+        #expect(copies.first?.nutrientsSnapshot.kcal == 100)
+        #expect(entry.quantity == 100)
+        #expect(entry.nutrientsSnapshot.kcal == 200)
+        let originals = try repository.entries(on: day)
+        #expect(originals.count == 1)
+    }
 }

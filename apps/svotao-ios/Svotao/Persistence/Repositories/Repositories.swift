@@ -86,10 +86,11 @@ struct DiaryRepository {
     @discardableResult
     private func record(
         food: Food?, recipe: Recipe?, quantity: Double, unit: QuantityUnit, servingLabel: String?,
-        slot: MealSlot, day: Date, origin: EntryOrigin, nutritionEstimated: Bool
+        slot: MealSlot, day: Date, origin: EntryOrigin, nutritionEstimated: Bool,
+        readySnapshot: Nutrients? = nil
     ) throws -> DiaryEntry {
         guard quantity > 0,
-            let snap = Self.snapshot(
+            let snap = readySnapshot ?? Self.snapshot(
                 food: food, recipe: recipe, quantity: quantity, unit: unit, servingLabel: servingLabel)
         else { throw RepositoryError.invalidQuantity }
         let entry = DiaryEntry(
@@ -110,7 +111,7 @@ struct DiaryRepository {
         slot: MealSlot, day: Date
     ) throws {
         guard quantity > 0,
-            let snap = updatedSnapshot(for: entry, quantity: quantity, unit: unit, servingLabel: servingLabel)
+            let snap = snapshot(for: entry, quantity: quantity, unit: unit, servingLabel: servingLabel)
         else { throw RepositoryError.invalidQuantity }
         entry.quantity = quantity
         entry.unit = unit
@@ -152,10 +153,11 @@ struct DiaryRepository {
         DiaryEvents.didChange(entry: entry, kind: .updated)
     }
 
-    private func updatedSnapshot(
+    func snapshot(
         for entry: DiaryEntry, quantity: Double, unit: QuantityUnit, servingLabel: String?
     ) -> Nutrients? {
-        if entry.nutritionEstimated, let food = entry.food,
+        guard quantity > 0 else { return nil }
+        if let food = entry.food,
             let oldGrams = QuantityConverter.amount(
                 quantity: entry.quantity, unit: entry.unit, servingLabel: entry.servingLabel,
                 servings: food.servings),
@@ -177,12 +179,23 @@ struct DiaryRepository {
         DiaryEvents.didDelete(entryId: id)
     }
 
+    func duplicate(
+        _ entry: DiaryEntry, quantity: Double, unit: QuantityUnit, servingLabel: String?,
+        slot: MealSlot, day: Date
+    ) throws {
+        guard let snap = snapshot(for: entry, quantity: quantity, unit: unit, servingLabel: servingLabel)
+        else { throw RepositoryError.invalidQuantity }
+        try record(
+            food: entry.food, recipe: entry.recipe, quantity: quantity, unit: unit,
+            servingLabel: servingLabel, slot: slot, day: day, origin: .copy,
+            nutritionEstimated: entry.nutritionEstimated, readySnapshot: snap)
+    }
+
     func copy(_ entries: [DiaryEntry], to day: Date, slot: MealSlot? = nil) throws {
         for e in entries {
-            try record(
-                food: e.food, recipe: e.recipe, quantity: e.quantity, unit: e.unit,
-                servingLabel: e.servingLabel, slot: slot ?? e.mealSlot, day: day, origin: .copy,
-                nutritionEstimated: e.nutritionEstimated)
+            try duplicate(
+                e, quantity: e.quantity, unit: e.unit, servingLabel: e.servingLabel,
+                slot: slot ?? e.mealSlot, day: day)
         }
     }
 

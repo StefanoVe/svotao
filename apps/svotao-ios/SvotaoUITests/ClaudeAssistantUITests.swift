@@ -290,7 +290,7 @@ final class ClaudeAssistantUITests: XCTestCase {
         element(app, "entryEdit.editValues").tap()
         app.buttons["Salva"].tap()
         waitForDisappearance(app.navigationBars["Modifica valori"])
-        app.navigationBars["Modifica"].buttons["Salva"].tap()
+        element(app, "entryEdit.save").tap()
         waitForDisappearance(app.navigationBars["Modifica"])
         XCTAssertFalse(element(app, "badge.estimate").waitForExistence(timeout: 2))
 

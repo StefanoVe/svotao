@@ -509,6 +509,22 @@
         }
       }
     },
+    "= %@ g" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "= %@ g"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "= %@ g"
+          }
+        }
+      }
+    },
     "Acqua" : {
       "localizations" : {
         "en" : {
@@ -1469,22 +1485,6 @@
         }
       }
     },
-    "Copia nel giorno e pasto scelti" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copy to the chosen day and meal"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copia nel giorno e pasto scelti"
-          }
-        }
-      }
-    },
     "Da controllare" : {
       "localizations" : {
         "en" : {
@@ -2185,6 +2185,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inserisci un peso tra 1 e 5000"
+          }
+        }
+      }
+    },
+    "Inserisci una quantità maggiore di zero" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an amount greater than zero"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci una quantità maggiore di zero"
           }
         }
       }
@@ -3433,6 +3449,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salva"
+          }
+        }
+      }
+    },
+    "Salva come copia" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save as copy"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva come copia"
           }
         }
       }
