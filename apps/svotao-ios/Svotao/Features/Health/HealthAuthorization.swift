@@ -14,7 +14,7 @@ enum HealthTypes {
     static var readTypes: Set<HKObjectType> { [bodyMass, activeEnergy] }
 
     static var shareTypes: Set<HKSampleType> {
-        [bodyMass, dietaryEnergy, dietaryProtein, dietaryCarbs, dietaryFat, food]
+        [bodyMass, dietaryEnergy, dietaryProtein, dietaryCarbs, dietaryFat]
     }
 }
 

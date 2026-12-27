@@ -1,4 +1,5 @@
 import Foundation
+import HealthKit
 import NutritionCore
 import SwiftData
 import Testing
@@ -189,6 +190,15 @@ struct HealthMappingTests {
 
         #expect(plan.upserts.map(\.uuid) == [kept.uuid])
         #expect(plan.removeUUIDs == (scenario.includesStale ? [superseded, hiddenByDiary] : []))
+    }
+
+    @Test func authorizationRequestsOnlyQuantityTypesNotCorrelations() {
+        let nutrientTypes = HealthMapping.NutrientKind.allCases.map { HealthMealWriter.quantityType(for: $0) }
+
+        #expect(!HealthTypes.shareTypes.contains { $0 is HKCorrelationType })
+        #expect(!HealthTypes.readTypes.contains { $0 is HKCorrelationType })
+        #expect(nutrientTypes.allSatisfy { HealthTypes.shareTypes.contains($0) })
+        #expect(HealthTypes.shareTypes.contains(HealthTypes.bodyMass))
     }
 
     @Test(arguments: weightWriteCases)
