@@ -15,7 +15,11 @@ struct AppGroupSharingTests {
         #expect(AppGroupResolver.resolve(
             configured: configured, candidates: [suffixed], hasContainer: { $0 == configured }) == configured)
         #expect(AppGroupResolver.resolve(
-            configured: configured, candidates: ["group.unrelated"], hasContainer: { $0 == "group.unrelated" }) == configured)
+            configured: configured, candidates: ["group.test.app.TEAM123"],
+            hasContainer: { $0 == "group.test.app.TEAM123" }) == "group.test.app.TEAM123")
+        #expect(AppGroupResolver.resolve(
+            configured: configured, candidates: ["group.test.app.TEAM123", suffixed],
+            hasContainer: { $0 == suffixed || $0 == "group.test.app.TEAM123" }) == suffixed)
         #expect(AppGroupResolver.resolve(
             configured: configured, candidates: [suffixed], hasContainer: { _ in false }) == configured)
     }

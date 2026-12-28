@@ -3,7 +3,8 @@ import Foundation
 enum AppGroupResolver {
     static func resolve(configured: String, candidates: [String], hasContainer: (String) -> Bool) -> String {
         let related = candidates.filter { $0 == configured || $0.hasPrefix(configured + ".") }
-        return ([configured] + related).first(where: hasContainer) ?? configured
+        let others = candidates.filter { !related.contains($0) }.sorted()
+        return ([configured] + related + others).first(where: hasContainer) ?? configured
     }
 
     static func profileGroups(in profile: Data) -> [String] {

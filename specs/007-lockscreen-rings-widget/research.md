@@ -118,13 +118,16 @@ Paths are relative to `apps/svotao-ios/` unless they start with `scripts/`. "Ver
 **Decision** (implemented)
 
 - `scripts/ios-release.sh` ad-hoc signs the appex and then the app with the App Group only, and stops if either lacks it. HealthKit is left out on purpose, so Health behaves as before. `--build-only` makes the IPA without publishing.
-- `AppGroupResolver`: the configured identifier comes first, then the groups of `embedded.mobileprovision` that extend it (`<group>.<TEAMID>`); the first with a container wins.
+- `AppGroupResolver`: the configured identifier comes first, then the groups of `embedded.mobileprovision` that extend it (`<group>.<TEAMID>`, SideStore), then every other group of the profile in alphabetical order (SideInstaller); the first with a container wins.
+- The app asks for a widget reload at every launch, so widgets do not stay on "Apri Svotao" after the first copy.
 - `StoreRelocator`: before the store opens, the app copies the old store, its WAL and its external files into the group, once. The main file gets its final name last, so a partial copy is never opened. The old files are kept. If the copy fails, the app keeps using the old store. Defaults are copied once, without overwriting.
 - The extension never creates a store: without a shared one it reports "unreadable" ("Apri Svotao", or the rings placeholder) instead of 0.
 
 **Verified on the simulator**: a build without the entitlement (iOS logs "client is not entitled"), then an update with `<group>.TEAM123` and a fake profile. Diary and defaults were carried over, and both widgets showed the diary and followed a new entry.
 
-**Not verified**: a real SideStore install. Export a backup first.
+**SideInstaller** (source read on 2026-12-28, 2.7.2; the user's installer): it ignores the entitlements in the IPA. For every app it registers one group, `group.<main bundle id>.<TEAMID>` (here `group.com.svotao.app.<TEAMID>`), assigns it to the app and its extensions, and puts the main profile in both bundles. It writes `ALTAppGroups` only for SideStore, LiveContainer and AltStore. So 0.2.15 already had a group under a name the app did not look for, and 0.2.16 still rejected it because it accepted only names extending the configured one.
+
+**Not verified**: a real install with SideInstaller or SideStore. Export a backup first.
 
 **Known limit**: changes made after the copy stay in the group. If a later install loses the group, the app opens the old store again, without them.
 

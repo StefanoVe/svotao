@@ -70,6 +70,7 @@ struct SvotaoApp: App {
             MainActor.assumeIsolated { try? HabitCache.rebuild(context: container.mainContext) }
         }
         WidgetRefresher.shared.startObservingSaves()
+        WidgetRefresher.shared.request()
     }
 
     var body: some Scene {
