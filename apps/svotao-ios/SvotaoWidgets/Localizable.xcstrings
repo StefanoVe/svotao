@@ -1,0 +1,227 @@
+{
+  "sourceLanguage" : "it",
+  "strings" : {
+    "rings.description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See today's progress and the calories left. From the outside: calories, protein, carbs and fat."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi i progressi di oggi e le calorie rimaste. Dall'esterno: calorie, proteine, carboidrati e grassi."
+          }
+        }
+      }
+    },
+    "rings.spoken.carbs %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carbohydrates in grams: %1$lld of %2$lld."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carboidrati in grammi: %1$lld su %2$lld."
+          }
+        }
+      }
+    },
+    "rings.spoken.carbs.noTarget %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carbohydrates in grams: %lld, no target."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carboidrati in grammi: %lld, nessun obiettivo."
+          }
+        }
+      }
+    },
+    "rings.spoken.fat %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fat in grams: %1$lld of %2$lld."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grassi in grammi: %1$lld su %2$lld."
+          }
+        }
+      }
+    },
+    "rings.spoken.fat.noTarget %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fat in grams: %lld, no target."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grassi in grammi: %lld, nessun obiettivo."
+          }
+        }
+      }
+    },
+    "rings.spoken.hidden" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Content hidden."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contenuto nascosto."
+          }
+        }
+      }
+    },
+    "rings.spoken.kcal %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calories: %1$lld of %2$lld."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calorie: %1$lld su %2$lld."
+          }
+        }
+      }
+    },
+    "rings.spoken.kcal.noTarget %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calories: %lld, no target."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calorie: %lld, nessun obiettivo."
+          }
+        }
+      }
+    },
+    "rings.spoken.protein %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protein in grams: %1$lld of %2$lld."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proteine in grammi: %1$lld su %2$lld."
+          }
+        }
+      }
+    },
+    "rings.spoken.protein.noTarget %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protein in grams: %lld, no target."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proteine in grammi: %lld, nessun obiettivo."
+          }
+        }
+      }
+    },
+    "rings.spoken.sample" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Example: calories, protein, carbohydrates and fat in four rings."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esempio: calorie, proteine, carboidrati e grassi in quattro anelli."
+          }
+        }
+      }
+    },
+    "rings.spoken.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's data is not available. Open Svotao."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dati di oggi non disponibili. Apri Svotao."
+          }
+        }
+      }
+    },
+    "rings.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's rings"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anelli di oggi"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

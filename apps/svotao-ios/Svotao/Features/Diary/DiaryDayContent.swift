@@ -195,9 +195,3 @@ extension DiaryEntry {
             categoryKey: food?.categoryKey)
     }
 }
-
-extension TargetSet {
-    var targetValues: TargetValues {
-        TargetValues(kcal: kcal, proteinG: proteinG, carbsG: carbsG, fatG: fatG, waterMl: waterMl)
-    }
-}

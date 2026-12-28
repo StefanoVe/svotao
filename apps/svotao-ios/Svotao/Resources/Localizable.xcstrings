@@ -781,6 +781,22 @@
         }
       }
     },
+    "Anelli del widget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widget rings"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anelli del widget"
+          }
+        }
+      }
+    },
     "Annulla" : {
       "localizations" : {
         "en" : {
@@ -973,6 +989,22 @@
         }
       }
     },
+    "Calorie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calories"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calorie"
+          }
+        }
+      }
+    },
     "Calorie, %lld mangiate" : {
       "localizations" : {
         "en" : {
@@ -1145,6 +1177,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Capisco la richiesta…"
+          }
+        }
+      }
+    },
+    "Carboidrati" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carbohydrates"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carboidrati"
           }
         }
       }
@@ -1389,6 +1437,22 @@
         }
       }
     },
+    "Come leggerli" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How to read them"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Come leggerli"
+          }
+        }
+      }
+    },
     "Completa il profilo per vedere gli obiettivi." : {
       "localizations" : {
         "en" : {
@@ -1497,6 +1561,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Da controllare"
+          }
+        }
+      }
+    },
+    "Dall'esterno all'interno" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From the outside in"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dall'esterno all'interno"
           }
         }
       }
@@ -1913,6 +1993,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grammi"
+          }
+        }
+      }
+    },
+    "Grassi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fat"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grassi"
           }
         }
       }
@@ -3101,6 +3197,22 @@
         }
       }
     },
+    "Proteine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protein"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proteine"
+          }
+        }
+      }
+    },
     "Proteine (g)" : {
       "localizations" : {
         "en" : {
@@ -3728,6 +3840,54 @@
         }
       }
     },
+    "Il numero in basso indica le calorie rimaste. Con il + indica quelle oltre l'obiettivo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The number at the bottom shows the calories left. With a + it shows the calories over your target."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il numero in basso indica le calorie rimaste. Con il + indica quelle oltre l'obiettivo."
+          }
+        }
+      }
+    },
+    "Un anello pieno indica che hai raggiunto l'obiettivo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A full ring means you have reached the target."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un anello pieno indica che hai raggiunto l'obiettivo."
+          }
+        }
+      }
+    },
+    "Un anello vuoto indica che non hai registrato nulla o che manca l'obiettivo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An empty ring means you have logged nothing or the target is missing."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un anello vuoto indica che non hai registrato nulla o che manca l'obiettivo."
+          }
+        }
+      }
+    },
     "Una fonte non ha risposto: niente stima automatica." : {
       "localizations" : {
         "en" : {
@@ -3740,6 +3900,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Una fonte non ha risposto: niente stima automatica."
+          }
+        }
+      }
+    },
+    "Una riga dentro l'anello indica quanto lo hai superato." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A line inside the ring shows how far you went over it."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una riga dentro l'anello indica quanto lo hai superato."
           }
         }
       }

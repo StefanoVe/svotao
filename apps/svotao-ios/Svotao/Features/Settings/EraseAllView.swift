@@ -80,27 +80,7 @@ struct EraseAllView: View {
     }
 
     private func wipe() throws {
-        do {
-            for entry in try context.fetch(FetchDescriptor<DiaryEntry>()) {
-                context.delete(entry)
-            }
-            for ingredient in try context.fetch(FetchDescriptor<RecipeIngredient>()) {
-                context.delete(ingredient)
-            }
-            for recipe in try context.fetch(FetchDescriptor<Recipe>()) {
-                context.delete(recipe)
-            }
-            for food in try context.fetch(FetchDescriptor<Food>()) {
-                context.delete(food)
-            }
-            for model in SvotaoSchema.models {
-                try context.delete(model: model)
-            }
-            try context.save()
-        } catch {
-            context.rollback()
-            throw error
-        }
+        try DataEraser.eraseAll(in: context)
 
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
 
@@ -113,5 +93,8 @@ struct EraseAllView: View {
         for key in defaults.dictionaryRepresentation().keys where key.hasPrefix("svotao.") {
             defaults.removeObject(forKey: key)
         }
+
+        ActiveEnergyStore.clear()
+        WidgetRefresher.shared.request()
     }
 }

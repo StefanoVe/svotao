@@ -435,8 +435,8 @@ final class DiaryRedesignUITests: XCTestCase {
 
         let strip = element(app, "diary.weekStrip")
         strip.swipeRight()
-        let sevenDaysAgo = dayChip(app, offset: -7)
-        XCTAssertTrue(waitUntil { sevenDaysAgo.exists && sevenDaysAgo.isHittable }, "the strip did not page back")
+        let eightDaysAgo = dayChip(app, offset: -8)
+        XCTAssertTrue(waitUntil { eightDaysAgo.exists && eightDaysAgo.isHittable }, "the strip did not page back")
         XCTAssertTrue(goal.label.hasPrefix("Calorie, 284 su 2172"), "selection changed while paging")
 
         strip.swipeLeft()

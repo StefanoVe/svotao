@@ -6,5 +6,6 @@ struct SvotaoWidgetsBundle: WidgetBundle {
     var body: some Widget {
         TodayWidget()
         QuickLogWidget()
+        RingsWidget()
     }
 }

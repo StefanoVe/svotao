@@ -4,18 +4,27 @@ import NutritionCore
 import SwiftData
 
 struct DaySnapshot: Sendable {
-    var kcalEaten: Double
-    var kcalTarget: Int?
-    var protein: Double
-    var carbs: Double
-    var fat: Double
-    var proteinTarget: Int?
-    var carbsTarget: Int?
-    var fatTarget: Int?
-    var waterMl: Int
-    var waterTargetMl: Int
-    var waterEnabled: Bool
-    var suggestions: [SuggestedFood]
+    let summary: DaySummary
+    let hasProfile: Bool
+    let waterEnabled: Bool
+    let suggestions: [SuggestedFood]
+
+    var kcalEaten: Double { summary.totals.kcal }
+
+    var kcalTarget: Int? {
+        summary.budgetKcal.map { Int($0.rounded()) }
+    }
+
+    var protein: Double { summary.totals.protein }
+    var carbs: Double { summary.totals.carbs }
+    var fat: Double { summary.totals.fat }
+
+    var proteinTarget: Int? { summary.protein.target.map { Int($0.rounded()) } }
+    var carbsTarget: Int? { summary.carbs.target.map { Int($0.rounded()) } }
+    var fatTarget: Int? { summary.fat.target.map { Int($0.rounded()) } }
+
+    var waterMl: Int { summary.waterMl }
+    var waterTargetMl: Int { summary.waterTargetMl }
 
     var kcalLeft: Int? {
         kcalTarget.map { $0 - Int(kcalEaten.rounded()) }
@@ -32,23 +41,32 @@ enum DaySnapshotBuilder {
     static let historyDays = 28
     static let defaultWaterTargetMl = 2000
 
-    static func build(container: ModelContainer, now: Date = .now, suggestionLimit: Int = 2) throws -> DaySnapshot {
+    static func build(
+        container: ModelContainer, now: Date = .now, suggestionLimit: Int = 2,
+        activeEnergy: ActiveEnergyReading? = ActiveEnergyStore.read()
+    ) throws -> DaySnapshot {
         let context = container.mainContext
         let calendar = Calendar.current
-        let totals = try DiaryRepository(context: context).totals(on: now)
+        let diary = DiaryRepository(context: context)
+        let profile = try TargetRepository(context: context).profile()
         let target = try TargetRepository(context: context).current(on: now)
+        let entries = try diary.entries(on: now)
+        let waterMl = try diary.totals(on: now).waterMl
+
+        let counted = profile.map { $0.useActiveEnergy && $0.healthKitEnabled } ?? false
+        let activeKcal = counted ? (activeEnergy?.kcal(on: now, calendar: calendar) ?? 0) : 0
+
+        let summary = DaySummary.make(
+            day: now,
+            snapshots: entries.map(\.nutrientsSnapshot),
+            target: target?.targetValues,
+            activeEnergyKcal: activeKcal,
+            waterMl: waterMl,
+            calendar: calendar)
 
         return DaySnapshot(
-            kcalEaten: totals.eaten.kcal,
-            kcalTarget: target?.kcal,
-            protein: totals.eaten.protein,
-            carbs: totals.eaten.carbs,
-            fat: totals.eaten.fat,
-            proteinTarget: target?.proteinG,
-            carbsTarget: target?.carbsG,
-            fatTarget: target?.fatG,
-            waterMl: totals.waterMl,
-            waterTargetMl: target?.waterMl ?? defaultWaterTargetMl,
+            summary: summary,
+            hasProfile: profile != nil,
             waterEnabled: IntentStore.waterTrackerEnabled,
             suggestions: try suggestions(in: context, now: now, calendar: calendar, limit: suggestionLimit))
     }

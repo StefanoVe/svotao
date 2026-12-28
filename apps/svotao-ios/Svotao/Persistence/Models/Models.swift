@@ -367,3 +367,9 @@ enum SvotaoSchema {
         HabitPatternRecord.self, ReminderSettings.self, ImportRecord.self,
     ]
 }
+
+extension TargetSet {
+    var targetValues: TargetValues {
+        TargetValues(kcal: kcal, proteinG: proteinG, carbsG: carbsG, fatG: fatG, waterMl: waterMl)
+    }
+}

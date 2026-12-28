@@ -38,6 +38,14 @@ struct SettingsView: View {
             }
 
             Section {
+                NavigationLink {
+                    RingsLegendView()
+                } label: {
+                    Label("Anelli del widget", systemImage: "circle.circle")
+                }
+            }
+
+            Section {
                 Toggle("Tracker dell'acqua", isOn: $waterEnabled)
                     .onChange(of: waterEnabled) { _, _ in
                         WidgetCenter.shared.reloadAllTimelines()

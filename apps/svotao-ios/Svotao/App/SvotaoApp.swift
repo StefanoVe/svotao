@@ -25,6 +25,7 @@ struct SvotaoApp: App {
             return
         }
         #endif
+        PersistenceController.adoptSharedDefaults()
         do {
             container = try PersistenceController.makeShared()
         } catch {
@@ -68,6 +69,7 @@ struct SvotaoApp: App {
         ) { _ in
             MainActor.assumeIsolated { try? HabitCache.rebuild(context: container.mainContext) }
         }
+        WidgetRefresher.shared.startObservingSaves()
     }
 
     var body: some Scene {

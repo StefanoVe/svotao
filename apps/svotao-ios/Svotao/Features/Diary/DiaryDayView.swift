@@ -7,10 +7,18 @@ struct DiaryDayView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.calendar) private var calendar
     @Environment(\.scenePhase) private var scenePhase
+    @Query private var profiles: [Profile]
     @State private var activeEnergyKcal: Double = 0
+    @State private var activation = 0
     @State private var today = Day.today()
     @State private var anchorWeekStart = WeekStrip.weekStart(containing: Day.today(), calendar: .current)
     @State private var visibleWeekOffset = 0
+
+    private var energyRequest: EnergyRequest {
+        EnergyRequest(
+            day: day, activation: activation,
+            isCounted: profiles.first?.countsActiveEnergy ?? false)
+    }
 
     var body: some View {
         DiaryDayContent(
@@ -21,7 +29,7 @@ struct DiaryDayView: View {
             visibleWeekOffset: $visibleWeekOffset
         )
         .id(day)
-        .task(id: day) {
+        .task(id: energyRequest) {
             activeEnergyKcal = await ActiveEnergyProvider(context: context).activeKcal(on: day)
         }
         .onAppear { refreshToday() }
@@ -32,7 +40,10 @@ struct DiaryDayView: View {
         }
         #endif
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { refreshToday() }
+            if phase == .active {
+                activation += 1
+                refreshToday()
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             refreshToday()
