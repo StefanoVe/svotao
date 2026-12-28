@@ -14,23 +14,30 @@ struct DebugMenuView: View {
         Form {
             Section("Dati demo") {
                 Stepper("Giorni: \(days)", value: $days, in: 1...120)
-                Button("Genera storico demo") { seed() }
+                Button { seed() } label: {
+                    SettingsActionLabel("Genera storico demo", systemImage: "clock.arrow.circlepath")
+                }
             }
             Section {
                 TextField("Codice a barre", text: $simulatedCode)
                     .keyboardType(.numberPad)
-                Button("Simula codice a barre") { showingSimulatedScan = true }
-                    .disabled(trimmedSimulatedCode.isEmpty)
+                Button { showingSimulatedScan = true } label: {
+                    SettingsActionLabel("Simula codice a barre", systemImage: "barcode.viewfinder")
+                }
+                .disabled(trimmedSimulatedCode.isEmpty)
             } header: {
                 Text("Simula codice a barre")
             } footer: {
                 Text("Esegue lo stesso flusso di una scansione: libreria, fonti online, poi registrazione.")
             }
             Section {
-                Button("Cancella archivio", role: .destructive) { erase() }
+                Button(role: .destructive) { erase() } label: {
+                    SettingsActionLabel("Cancella archivio", systemImage: "trash", isDestructive: true)
+                }
             }
             if let message { Text(message).font(.footnote) }
         }
+        .diaryScreenStyle()
         .navigationTitle("Debug")
         .navigationDestination(isPresented: $showingSimulatedScan) {
             BarcodeResultView(
@@ -80,7 +87,7 @@ struct DebugMenuView: View {
             }
         }
         try? context.save()
-        message = "Generati \(days) giorni."
+        message = String(localized: "Generati \(days) giorni.")
     }
 
     private func erase() {
@@ -88,7 +95,7 @@ struct DebugMenuView: View {
             try? context.delete(model: model)
         }
         try? context.save()
-        message = "Archivio cancellato."
+        message = String(localized: "Archivio cancellato.")
     }
 }
 #endif

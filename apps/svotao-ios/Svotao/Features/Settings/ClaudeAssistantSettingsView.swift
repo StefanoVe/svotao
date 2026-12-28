@@ -2,7 +2,6 @@ import MealAssistant
 import SwiftUI
 
 struct ClaudeAssistantSettingsView: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage(AppDependencies.assistantEnabledKey, store: UserDefaults(suiteName: PersistenceController.appGroupIdentifier))
     private var assistantEnabled = false
     @AppStorage(AppDependencies.bridgeAddressKey, store: UserDefaults(suiteName: PersistenceController.appGroupIdentifier))
@@ -18,30 +17,35 @@ struct ClaudeAssistantSettingsView: View {
     private let passwordStore = BridgeCredentialStore()
 
     var body: some View {
-        Form {
+        List {
             Section {
-                Toggle("Usa Claude", isOn: $assistantEnabled)
-                    .accessibilityIdentifier("settings.assistant.enabled")
-                addressField
-                passwordField
-            } header: {
-                Text("Assistente Claude")
+                Toggle(isOn: $assistantEnabled) {
+                    SettingsRow("Usa Claude", systemImage: "text.bubble.fill")
+                }
+                .accessibilityIdentifier("settings.assistant.enabled")
             } footer: {
                 Text("Il testo e le foto delle richieste vengono inviati al tuo server e da lì ad Anthropic (Claude). Le foto non vengono salvate.")
             }
 
             Section {
+                addressRow
+                passwordRow
+            } header: {
+                Text("Il tuo server")
+            }
+
+            Section {
                 verifyButton
                 if let verification {
-                    Label {
-                        Text(verification.message)
-                    } icon: {
-                        Image(systemName: verification.systemImage)
-                    }
-                    .foregroundStyle(verification.tint)
+                    SettingsNotice(
+                        String(localized: verification.message),
+                        systemImage: verification.systemImage,
+                        tint: verification.tint)
                 }
             }
         }
+        .diaryScreenStyle()
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Assistente Claude")
         .onAppear {
             hasSavedPassword = AppDependencies.shared.bridgeCredentials.password() != nil
@@ -54,57 +58,67 @@ struct ClaudeAssistantSettingsView: View {
         }
     }
 
-    private var addressField: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if dynamicTypeSize.isAccessibilitySize {
+    private var addressRow: some View {
+        HStack(alignment: .center, spacing: 12) {
+            SettingsIcon(systemImage: "network")
+            VStack(alignment: .leading, spacing: 4) {
                 Text("Indirizzo del server")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 addressInput
-            } else {
-                LabeledContent("Indirizzo del server") {
-                    addressInput
-                }
+                FieldError(addressError)
             }
-            FieldError(addressError)
         }
     }
 
     private var addressInput: some View {
-        TextField(
-            "",
-            text: $address,
-            prompt: Text("https://…"),
-            axis: dynamicTypeSize.isAccessibilitySize ? .vertical : .horizontal
-        )
-        .keyboardType(.URL)
-        .textContentType(.URL)
-        .textInputAutocapitalization(.never)
-        .autocorrectionDisabled()
-        .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityIdentifier("settings.assistant.address")
+        TextField("Indirizzo del server", text: $address, prompt: Text("https://…"))
+            .font(.body)
+            .keyboardType(.URL)
+            .textContentType(.URL)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("settings.assistant.address")
+    }
+
+    private var passwordRow: some View {
+        HStack(alignment: .center, spacing: 12) {
+            SettingsIcon(systemImage: "key.fill")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Password")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                passwordInput
+            }
+        }
     }
 
     @ViewBuilder
-    private var passwordField: some View {
+    private var passwordInput: some View {
         if hasSavedPassword && !isChangingPassword {
-            LabeledContent("Password") {
-                HStack {
-                    Text("Password salvata")
-                        .foregroundStyle(.secondary)
-                    Button("Cambia") {
-                        startChangingPassword()
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+            HStack {
+                Text("Password salvata")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Cambia") {
+                    startChangingPassword()
                 }
+                .buttonStyle(.borderless)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
         } else {
-            VStack(alignment: .leading, spacing: 6) {
-                SecureField("Password", text: $passwordDraft)
+            VStack(alignment: .leading, spacing: 4) {
+                SecureField("Password", text: $passwordDraft, prompt: Text("Inserisci la password"))
+                    .font(.body)
                     .textContentType(.password)
                     .onSubmit {
                         persistPasswordDraft()
                     }
+                    .accessibilityLabel("Password")
                     .accessibilityIdentifier("settings.assistant.password")
                 FieldError(passwordError)
             }
@@ -115,15 +129,12 @@ struct ClaudeAssistantSettingsView: View {
         Button {
             Task { await verifyConnection() }
         } label: {
-            HStack {
-                Text("Verifica")
-                Spacer()
+            HStack(spacing: 12) {
+                SettingsActionLabel("Verifica connessione", systemImage: "checkmark.shield.fill")
                 if isVerifying {
                     ProgressView()
                 }
             }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
         }
         .disabled(parsedAddress == nil || isVerifying)
         .accessibilityIdentifier("settings.assistant.verify")
@@ -139,9 +150,9 @@ struct ClaudeAssistantSettingsView: View {
             _ = try BridgeAddress.parse(address)
             return nil
         } catch BridgeAddressError.insecureScheme {
-            return "L'indirizzo deve iniziare con https://"
+            return String(localized: "L'indirizzo deve iniziare con https://")
         } catch {
-            return "Indirizzo non valido"
+            return String(localized: "Indirizzo non valido")
         }
     }
 
@@ -158,7 +169,7 @@ struct ClaudeAssistantSettingsView: View {
         do {
             try passwordStore.save(password)
         } catch {
-            passwordError = "Operazione non riuscita."
+            passwordError = String(localized: "Operazione non riuscita.")
             return false
         }
         passwordDraft = ""
@@ -229,7 +240,7 @@ private enum VerificationResult: Equatable {
     }
 
     var tint: Color {
-        self == .connected ? .primary : Color("Warning")
+        self == .connected ? .accentColor : Color("Warning")
     }
 }
 

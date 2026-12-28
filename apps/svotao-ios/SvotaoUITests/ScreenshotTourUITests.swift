@@ -55,15 +55,15 @@ final class ScreenshotTourUITests: XCTestCase {
                 return Self.waitForTitle("Registra peso", in: app)
             }),
             ("settings", { app in Self.selectTab("Impostazioni", in: app) && Self.waitForTitle("Impostazioni", in: app) }),
-            ("targets", { app in Self.openSettingsRow("Obiettivi", title: "Obiettivi", in: app) }),
-            ("reminders", { app in Self.openSettingsRow("Promemoria", title: "Promemoria", in: app) }),
-            ("backup-data", { app in Self.openSettingsRow("Backup e importazione", title: "Backup e dati", in: app) }),
-            ("health", { app in Self.openSettingsRow("Salute", title: "Salute", in: app) }),
-            ("about", { app in Self.openSettingsRow("Informazioni", title: "Informazioni", in: app) }),
-            ("erase-all", { app in Self.openSettingsRow("Cancella tutti i dati", title: "Cancella dati", in: app) }),
-            ("debug-menu", { app in Self.openSettingsRow("Debug", title: "Debug", in: app) }),
+            ("targets", { app in Self.openSettingsRow("settings.targets", title: "Obiettivi", in: app) }),
+            ("reminders", { app in Self.openSettingsRow("settings.reminders", title: "Promemoria", in: app) }),
+            ("backup-data", { app in Self.openSettingsRow("settings.backup", title: "Backup e dati", in: app) }),
+            ("health", { app in Self.openSettingsRow("settings.health", title: "Salute", in: app) }),
+            ("about", { app in Self.openSettingsRow("settings.about", title: "Informazioni", in: app) }),
+            ("erase-all", { app in Self.openSettingsRow("settings.erase", title: "Cancella dati", in: app) }),
+            ("debug-menu", { app in Self.openSettingsRow("settings.debug", title: "Debug", in: app) }),
             ("debug-simulate-barcode", { app in
-                guard Self.openSettingsRow("Debug", title: "Debug", in: app),
+                guard Self.openSettingsRow("settings.debug", title: "Debug", in: app),
                       Self.tap("Simula codice a barre", in: app)
                 else { return false }
                 return true
@@ -121,9 +121,23 @@ final class ScreenshotTourUITests: XCTestCase {
         return true
     }
 
-    private static func openSettingsRow(_ label: String, title: String, in app: XCUIApplication) -> Bool {
-        guard selectTab("Impostazioni", in: app), tap(label, in: app) else { return false }
+    private static func openSettingsRow(_ identifier: String, title: String, in app: XCUIApplication) -> Bool {
+        guard selectTab("Impostazioni", in: app), revealSettingsRow(identifier, in: app) else { return false }
+        app.descendants(matching: .any)[identifier].firstMatch
+            .coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
         return waitForTitle(title, in: app)
+    }
+
+    private static func revealSettingsRow(_ identifier: String, in app: XCUIApplication) -> Bool {
+        let row = app.descendants(matching: .any)[identifier].firstMatch
+        let tabBar = app.tabBars.firstMatch
+        for swipe in 0...8 {
+            if row.exists, row.isHittable, row.frame.maxY < tabBar.frame.minY { return true }
+            guard swipe < 8 else { break }
+            app.swipeUp(velocity: .slow)
+        }
+        print("TOUR row not reachable: \(identifier)")
+        return false
     }
 
     private static func tap(_ label: String, in app: XCUIApplication) -> Bool {

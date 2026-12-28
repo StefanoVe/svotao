@@ -20,15 +20,37 @@ struct EraseAllView: View {
     private var healthEnabled: Bool { profiles.first?.healthKitEnabled ?? false }
 
     var body: some View {
-        Form {
+        List {
             Section {
-                Button("Cancella tutti i dati…", role: .destructive) {
-                    askingFirst = true
-                }
-                .disabled(isErasing)
+                SettingsRow("Diario, acqua e pesi", systemImage: "book.fill", tint: .secondary)
+                SettingsRow("Alimenti, ricette e pasti ricorrenti", systemImage: "fork.knife", tint: .secondary)
+                SettingsRow("Obiettivi e promemoria", systemImage: "target", tint: .secondary)
+                SettingsRow(
+                    "Impostazioni",
+                    detail: String(localized: "Compreso il collegamento all'assistente Claude."),
+                    systemImage: "gearshape.fill",
+                    tint: .secondary)
+            } header: {
+                Text("Verranno eliminati")
             } footer: {
-                Text("Elimina diario, alimenti, ricette, obiettivi, pesi, promemoria e impostazioni, comprese le copie non esportate. Non si può annullare. I dati di altre app in Salute non vengono toccati.")
+                Text("Non si può annullare. I dati di altre app in Salute non vengono toccati.")
             }
+
+            Section {
+                NavigationLink {
+                    DataPortabilityView()
+                } label: {
+                    SettingsRow("Salva prima un backup", systemImage: "square.and.arrow.up.on.square.fill")
+                }
+            }
+        }
+        .diaryScreenStyle()
+        .safeAreaInset(edge: .bottom) {
+            SettingsPrimaryButton("Cancella tutti i dati…", systemImage: "trash.fill", isDestructive: true) {
+                askingFirst = true
+            }
+            .disabled(isErasing)
+            .accessibilityIdentifier("erase.start")
         }
         .inlineFeedback($feedback)
         .navigationTitle("Cancella dati")
@@ -72,9 +94,9 @@ struct EraseAllView: View {
                     await eraseHealthData()
                 }
                 try wipe()
-                feedback = InlineFeedback(message: "Tutti i dati sono stati cancellati.", kind: .info)
+                feedback = InlineFeedback(message: String(localized: "Tutti i dati sono stati cancellati."), kind: .info)
             } catch {
-                feedback = InlineFeedback(message: "Operazione non riuscita: \(error.localizedDescription)")
+                feedback = InlineFeedback(message: String(localized: "Operazione non riuscita: \(error.localizedDescription)"))
             }
         }
     }

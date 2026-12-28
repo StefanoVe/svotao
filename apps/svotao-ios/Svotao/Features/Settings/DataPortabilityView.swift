@@ -20,12 +20,20 @@ struct DataPortabilityView: View {
     ]
 
     var body: some View {
-        Form {
+        List {
             Section {
-                Button("Prepara backup") { prepareExport() }
+                SettingsRow(
+                    "Il tuo backup",
+                    detail: String(localized: "Diario, alimenti, ricette, obiettivi, acqua e pesi."),
+                    systemImage: "externaldrive.fill")
+                Button {
+                    prepareExport()
+                } label: {
+                    SettingsActionLabel("Prepara backup", systemImage: "arrow.down.doc.fill")
+                }
                 if let exportURL {
                     ShareLink(item: exportURL) {
-                        Label("Condividi o salva in File", systemImage: "square.and.arrow.up")
+                        SettingsActionLabel("Condividi o salva in File", systemImage: "square.and.arrow.up.fill")
                     }
                 }
             } header: {
@@ -33,18 +41,21 @@ struct DataPortabilityView: View {
                     Text("Esporta")
                     InfoButton("Il file contiene diario, alimenti, ricette, obiettivi, acqua e pesi inseriti in Svotao. Le letture da Salute non sono incluse.")
                 }
-            } footer: {
-                Text("Diario, alimenti, ricette, obiettivi, acqua e pesi.")
             }
 
             Section {
-                Button("Importa da file…") { showingImporter = true }
+                Button {
+                    showingImporter = true
+                } label: {
+                    SettingsActionLabel("Importa da file…", systemImage: "square.and.arrow.down.fill")
+                }
             } header: {
                 Text("Importa")
             } footer: {
                 Text("Nessun dato esistente viene sovrascritto.")
             }
         }
+        .diaryScreenStyle()
         .navigationTitle("Backup e dati")
         .task(id: openedURL) { if let openedURL { loadPreview(from: openedURL) } }
         .fileImporter(
@@ -155,7 +166,18 @@ private struct ImportPreviewSheet: View {
         NavigationStack {
             List {
                 Section {
-                    LabeledContent("File", value: pending.preview.fileName)
+                    HStack(alignment: .center, spacing: 12) {
+                        SettingsIcon(systemImage: "doc.fill")
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(pending.preview.fileName)
+                                .font(.headline)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text("Totale: \(plan.insertCount) elementi.")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
                 }
                 Section {
                     ForEach(BackupEntity.allCases, id: \.self) { entity in
@@ -163,11 +185,10 @@ private struct ImportPreviewSheet: View {
                             BackupMapper.label(for: entity),
                             value: plan.counts[entity.rawValue] ?? 0,
                             format: .number)
+                        .monospacedDigit()
                     }
                 } header: {
                     Text("Da importare")
-                } footer: {
-                    Text("Totale: \(plan.insertCount) elementi.")
                 }
                 if !plan.skipped.isEmpty {
                     Section {
@@ -180,15 +201,17 @@ private struct ImportPreviewSheet: View {
                     }
                 }
             }
+            .diaryScreenStyle()
+            .safeAreaInset(edge: .bottom) {
+                SettingsPrimaryButton("Importa", systemImage: "square.and.arrow.down.fill", action: onCommit)
+                    .disabled(plan.insertCount == 0)
+                    .accessibilityIdentifier("import.confirm")
+            }
             .navigationTitle("Anteprima")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Annulla") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Importa", action: onCommit)
-                        .disabled(plan.insertCount == 0)
                 }
             }
         }
@@ -209,6 +232,7 @@ private struct ImportSummarySheet: View {
                             BackupMapper.label(for: entity),
                             value: summary.counts[entity.rawValue] ?? 0,
                             format: .number)
+                        .monospacedDigit()
                     }
                 } header: {
                     Text("Importati da \(summary.fileName)")
@@ -223,6 +247,7 @@ private struct ImportSummarySheet: View {
                     }
                 }
             }
+            .diaryScreenStyle()
             .navigationTitle("Importazione completata")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

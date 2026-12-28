@@ -7,6 +7,11 @@ struct RecurringMealEditor: View {
     var onDone: () -> Void = {}
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+
+    @ScaledMetric(relativeTo: .body) private var circleBase: CGFloat = 36
 
     @State private var name: String
     @State private var slot: MealSlot
@@ -29,6 +34,14 @@ struct RecurringMealEditor: View {
             && weekdays != 0 && !items.isEmpty
     }
 
+    private var circleSize: CGFloat {
+        min(circleBase, 44)
+    }
+
+    private var selectedContent: Color {
+        colorScheme == .dark && colorSchemeContrast == .increased ? Color.black : Color.white
+    }
+
     var body: some View {
         Form {
             Section {
@@ -37,45 +50,104 @@ struct RecurringMealEditor: View {
                     ForEach(MealSlot.allCases) { Text($0.localizedName).tag($0) }
                 }
             }
-            Section("Giorni") {
-                ForEach(0..<7, id: \.self) { bit in
-                    Toggle(RecurringWeekdays.names[bit], isOn: Binding(
-                        get: { weekdays & (1 << bit) != 0 },
-                        set: { on in
-                            if on { weekdays |= 1 << bit } else { weekdays &= ~(1 << bit) }
-                        }))
+            Section {
+                weekdaySelector
+                if weekdays != 0 {
+                    Text(RecurringWeekdays.summary(weekdays))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
+            } header: {
+                Text("Giorni")
             }
             Section {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                    HStack {
-                        Text(RecurringLogging.name(for: item, in: context) ?? "Alimento mancante")
-                        Spacer()
-                        Text(describe(item)).font(.caption).foregroundStyle(.secondary)
-                    }
+                    itemRow(item)
                 }
                 .onDelete { items.remove(atOffsets: $0) }
-                SvotaoButton(.add) { addingItem = true }
-                    .accessibilityLabel("Aggiungi alimento")
+                Button { addingItem = true } label: {
+                    SettingsActionLabel("Aggiungi alimento", systemImage: "plus")
+                }
             } header: {
                 Text("Alimenti")
             } footer: {
                 Text("Non si registra da solo: compare come «Da confermare».")
             }
         }
+        .diaryScreenStyle()
+        .safeAreaInset(edge: .bottom) {
+            SettingsPrimaryButton("Salva", systemImage: "checkmark.circle.fill") { save() }
+                .disabled(!isValid)
+                .accessibilityIdentifier("recurring.save")
+        }
         .inlineFeedback($feedback)
         .navigationTitle(meal == nil ? "Nuovo pasto ricorrente" : "Modifica pasto")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Annulla") { dismiss() } }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Salva") { save() }.disabled(!isValid)
-            }
         }
         .sheet(isPresented: $addingItem) {
             NavigationStack {
                 RecurringItemPicker { items.append($0) }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var weekdaySelector: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            ForEach(0..<7, id: \.self) { bit in
+                Toggle(RecurringWeekdays.names[bit], isOn: Binding(
+                    get: { dayIsOn(bit) },
+                    set: { setDay(bit, on: $0) }))
+            }
+        } else {
+            HStack(spacing: 4) {
+                ForEach(0..<7, id: \.self) { bit in
+                    dayButton(bit)
+                }
+            }
+        }
+    }
+
+    private func dayButton(_ bit: Int) -> some View {
+        let isOn = dayIsOn(bit)
+        return Button { setDay(bit, on: !isOn) } label: {
+            Text(verbatim: String(RecurringWeekdays.names[bit].prefix(1)))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isOn ? selectedContent : Color.primary)
+                .frame(width: circleSize, height: circleSize)
+                .background(isOn ? Color.accentColor : Color(.tertiarySystemFill), in: Circle())
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(RecurringWeekdays.names[bit])
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private func dayIsOn(_ bit: Int) -> Bool {
+        weekdays & (1 << bit) != 0
+    }
+
+    private func setDay(_ bit: Int, on: Bool) {
+        if on {
+            weekdays |= 1 << bit
+        } else {
+            weekdays &= ~(1 << bit)
+        }
+    }
+
+    private func itemRow(_ item: RecurringItem) -> some View {
+        let resolved = RecurringLogging.resolve(item, in: context)
+        return HStack(spacing: 12) {
+            FoodCategoryIconView(name: resolved.food?.categoryKey ?? FoodCategoryIcon.fallback)
+            Text(resolved.food?.name ?? resolved.recipe?.name ?? "Alimento mancante")
+            Spacer()
+            Text(describe(item))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
         }
     }
 
@@ -137,6 +209,7 @@ struct RecurringItemPicker: View {
                         Button("Cambia alimento") { selected = nil }
                     }
                 }
+                .diaryScreenStyle()
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Aggiungi") {
@@ -153,15 +226,19 @@ struct RecurringItemPicker: View {
                     Button {
                         select(food)
                     } label: {
-                        VStack(alignment: .leading) {
-                            Text(food.name)
-                            if let brand = food.brand {
-                                Text(brand).font(.caption).foregroundStyle(.secondary)
+                        HStack(spacing: 12) {
+                            FoodCategoryIconView(name: food.categoryKey ?? FoodCategoryIcon.fallback)
+                            VStack(alignment: .leading) {
+                                Text(food.name)
+                                if let brand = food.brand {
+                                    Text(brand).font(.caption).foregroundStyle(.secondary)
+                                }
                             }
                         }
                     }
                     .buttonStyle(.plain)
                 }
+                .diaryScreenStyle()
                 .searchable(text: $search)
             }
         }

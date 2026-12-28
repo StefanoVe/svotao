@@ -1,20 +1,27 @@
 import SwiftData
 import SwiftUI
+import UIKit
 import UserNotifications
 
 struct RemindersSettingsView: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
     @Query private var settingsRows: [ReminderSettings]
-    @State private var authorization: UNAuthorizationStatus = .notDetermined
+    @State private var authorization: UNAuthorizationStatus?
     @AppStorage(AppDependencies.waterTrackerEnabledKey, store: UserDefaults(suiteName: PersistenceController.appGroupIdentifier))
     private var waterEnabled = true
 
     var body: some View {
         Group {
             if let settings = settingsRows.first {
-                RemindersForm(settings: settings, waterEnabled: waterEnabled, authorization: $authorization, onChange: reschedule)
+                RemindersForm(
+                    settings: settings,
+                    waterEnabled: waterEnabled,
+                    authorization: authorization,
+                    refreshAuthorization: refreshAuthorization,
+                    onChange: reschedule)
             } else {
-                ProgressView()
+                loadingView
             }
         }
         .navigationTitle("Promemoria")
@@ -24,6 +31,26 @@ struct RemindersSettingsView: View {
             }
             authorization = await ReminderScheduler.authorizationStatus()
         }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await refreshAuthorization() }
+        }
+    }
+
+    private var loadingView: some View {
+        ZStack {
+            DiaryHeaderBackground()
+            ProgressView()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func refreshAuthorization() async {
+        let status = await ReminderScheduler.authorizationStatus()
+        guard status != authorization else { return }
+        let previous = authorization
+        authorization = status
+        if previous != nil { reschedule() }
     }
 
     private func reschedule() {
@@ -34,83 +61,131 @@ struct RemindersSettingsView: View {
 private struct RemindersForm: View {
     @Bindable var settings: ReminderSettings
     let waterEnabled: Bool
-    @Binding var authorization: UNAuthorizationStatus
-    var onChange: () -> Void
+    let authorization: UNAuthorizationStatus?
+    let refreshAuthorization: () async -> Void
+    let onChange: () -> Void
+
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
-        Form {
-            if !isAllowed {
-                Section {
-                    Label {
-                        Text("Le notifiche sono disattivate per Svotao.")
-                            .foregroundStyle(.primary)
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle")
-                            .foregroundStyle(Color("Warning"))
-                    }
-                    .font(.footnote)
-                    Button("Consenti notifiche") {
-                        Task {
-                            _ = await ReminderScheduler.requestPermission()
-                            authorization = await ReminderScheduler.authorizationStatus()
-                            onChange()
-                        }
-                    }
-                }
-            }
-
-            Section {
-                Toggle("Promemoria pasti", isOn: $settings.mealRemindersEnabled)
-                    .onChange(of: settings.mealRemindersEnabled) { _, on in enableIfNeeded(on) }
-                if waterEnabled {
-                    Toggle("Promemoria acqua", isOn: $settings.waterRemindersEnabled)
-                        .onChange(of: settings.waterRemindersEnabled) { _, on in enableIfNeeded(on) }
-                }
-            } header: {
-                HStack {
-                    Text("Pasti e acqua")
-                    InfoButton("I pasti usano l'orario in cui di solito li registri. Un promemoria non arriva se il pasto è già registrato.")
-                }
-            } footer: {
-                Text("Non arriva se il pasto è già registrato.")
-            }
-
-            Section {
-                Toggle("Promemoria peso", isOn: weighInEnabled)
-                    .onChange(of: settings.weighInWeekday) { _, _ in onChange() }
-                if settings.weighInWeekday != nil {
-                    Picker("Giorno", selection: weighInWeekdayBinding) {
-                        ForEach(1...7, id: \.self) { Text(Self.weekdayName($0)).tag($0) }
-                    }
-                    DatePicker("Ora", selection: minuteBinding(get: { settings.weighInMinute ?? 7 * 60 }, set: { settings.weighInMinute = $0 }),
-                               displayedComponents: .hourAndMinute)
-                }
-            }
-
-            Section {
-                DatePicker("Inizio", selection: minuteBinding(get: { settings.quietStartMinute }, set: { settings.quietStartMinute = $0 }),
-                           displayedComponents: .hourAndMinute)
-                DatePicker("Fine", selection: minuteBinding(get: { settings.quietEndMinute }, set: { settings.quietEndMinute = $0 }),
-                           displayedComponents: .hourAndMinute)
-            } header: {
-                Text("Orario silenzioso")
-            } footer: {
-                Text("Nessun promemoria arriva in questa fascia.")
-            }
+        List {
+            notificationSection
+            mealsAndWaterSection
+            weighInSection
+            quietHoursSection
         }
+        .diaryScreenStyle()
         .onChange(of: settings.quietStartMinute) { _, _ in onChange() }
         .onChange(of: settings.quietEndMinute) { _, _ in onChange() }
     }
 
-    private var isAllowed: Bool {
-        [.authorized, .provisional, .ephemeral].contains(authorization)
+    @ViewBuilder
+    private var notificationSection: some View {
+        if let authorization, authorization == .denied || (authorization == .notDetermined && hasActiveReminder) {
+            Section {
+                SettingsNotice(String(localized: "Le notifiche sono disattivate per Svotao."))
+                if authorization == .denied {
+                    Button(action: openSystemSettings) {
+                        SettingsActionLabel("Apri Impostazioni", systemImage: "gearshape.fill")
+                    }
+                } else {
+                    Button(action: requestPermission) {
+                        SettingsActionLabel("Consenti notifiche", systemImage: "bell.badge.fill")
+                    }
+                }
+            }
+        }
+    }
+
+    private var mealsAndWaterSection: some View {
+        Section {
+            Toggle(isOn: $settings.mealRemindersEnabled) {
+                SettingsRow(
+                    "Promemoria pasti", detail: String(localized: "Non arriva se il pasto è già registrato."), systemImage: "fork.knife")
+            }
+            .onChange(of: settings.mealRemindersEnabled) { _, on in enableIfNeeded(on) }
+            if waterEnabled {
+                Toggle(isOn: $settings.waterRemindersEnabled) {
+                    SettingsRow("Promemoria acqua", systemImage: "drop.fill")
+                }
+                .onChange(of: settings.waterRemindersEnabled) { _, on in enableIfNeeded(on) }
+            }
+        } header: {
+            HStack {
+                Text("Pasti e acqua")
+                InfoButton("I pasti usano l'orario in cui di solito li registri. Un promemoria non arriva se il pasto è già registrato.")
+            }
+        }
+    }
+
+    private var weighInSection: some View {
+        Section {
+            Toggle(isOn: weighInEnabled) {
+                SettingsRow("Promemoria peso", systemImage: "scalemass.fill")
+            }
+            .onChange(of: settings.weighInWeekday) { _, _ in onChange() }
+            if settings.weighInWeekday != nil {
+                Picker("Giorno", selection: weighInWeekdayBinding) {
+                    ForEach(1...7, id: \.self) { Text(Self.weekdayName($0)).tag($0) }
+                }
+                DatePicker(
+                    "Ora",
+                    selection: minuteBinding(get: { settings.weighInMinute ?? 7 * 60 }, set: { settings.weighInMinute = $0 }),
+                    displayedComponents: .hourAndMinute
+                )
+                .onChange(of: settings.weighInMinute) { _, _ in onChange() }
+            }
+        }
+    }
+
+    private var quietHoursSection: some View {
+        Section {
+            DatePicker(
+                selection: minuteBinding(get: { settings.quietStartMinute }, set: { settings.quietStartMinute = $0 }),
+                displayedComponents: .hourAndMinute
+            ) {
+                SettingsRow("Inizio", systemImage: "moon.fill")
+            }
+            DatePicker(
+                selection: minuteBinding(get: { settings.quietEndMinute }, set: { settings.quietEndMinute = $0 }),
+                displayedComponents: .hourAndMinute
+            ) {
+                SettingsRow("Fine", systemImage: "sun.max.fill")
+            }
+        } header: {
+            Text("Orario silenzioso")
+        } footer: {
+            Text("Nessun promemoria arriva in questa fascia.")
+        }
+    }
+
+    private var hasActiveReminder: Bool {
+        settings.mealRemindersEnabled
+            || (waterEnabled && settings.waterRemindersEnabled)
+            || settings.weighInWeekday != nil
+    }
+
+    private func requestPermission() {
+        Task {
+            _ = await ReminderScheduler.requestPermission()
+            await refreshAuthorization()
+        }
+    }
+
+    private func openSystemSettings() {
+        guard let url = URL(string: UIApplication.openNotificationSettingsURLString) else { return }
+        openURL(url)
     }
 
     private func enableIfNeeded(_ on: Bool) {
         Task {
-            if on && authorization == .notDetermined {
-                _ = await ReminderScheduler.requestPermission()
-                authorization = await ReminderScheduler.authorizationStatus()
+            if on {
+                var status = authorization
+                if status == nil { status = await ReminderScheduler.authorizationStatus() }
+                if status == .notDetermined {
+                    _ = await ReminderScheduler.requestPermission()
+                    await refreshAuthorization()
+                }
             }
             onChange()
         }
