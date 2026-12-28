@@ -212,6 +212,7 @@ enum MacroTarget: CaseIterable {
 }
 
 struct MacroSplit: Equatable {
+    let kcalTarget: Int
     let proteinG: Int
     let carbsG: Int
     let fatG: Int
@@ -224,7 +225,7 @@ struct MacroSplit: Equatable {
         }
     }
 
-    private var totalKcal: Int {
+    var totalKcal: Int {
         MacroTarget.allCases.reduce(0) { $0 + kcal(of: $1) }
     }
 
@@ -233,8 +234,8 @@ struct MacroSplit: Equatable {
     }
 
     func fraction(of macro: MacroTarget) -> Double {
-        guard totalKcal > 0 else { return 0 }
-        return Double(kcal(of: macro)) / Double(totalKcal)
+        guard kcalTarget > 0 else { return 0 }
+        return Double(kcal(of: macro)) / Double(kcalTarget)
     }
 
     func share(of macro: MacroTarget) -> Int {
@@ -245,7 +246,7 @@ struct MacroSplit: Equatable {
         var cursor = 0.0
         return MacroTarget.allCases.compactMap { macro in
             let size = fraction(of: macro)
-            guard size > 0 else { return nil }
+            guard size > 0, cursor < 1 else { return nil }
             let start = cursor
             cursor = min(cursor + size, 1)
             return GaugeSegment(id: String(describing: macro), color: macro.color, from: start, to: cursor)
@@ -258,8 +259,8 @@ struct TargetAmountTilesView: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init(proteinG: Int, carbsG: Int, fatG: Int) {
-        split = MacroSplit(proteinG: proteinG, carbsG: carbsG, fatG: fatG)
+    init(kcalTarget: Int, proteinG: Int, carbsG: Int, fatG: Int) {
+        split = MacroSplit(kcalTarget: kcalTarget, proteinG: proteinG, carbsG: carbsG, fatG: fatG)
     }
 
     var body: some View {
@@ -305,6 +306,6 @@ private struct TargetAmountTile: View {
             in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            Text("\(macro.localizedName), \(split.grams(of: macro)) grammi, \(split.share(of: macro))% delle calorie"))
+            Text("\(macro.localizedName), \(split.grams(of: macro)) grammi, \(split.share(of: macro))% dell'obiettivo"))
     }
 }

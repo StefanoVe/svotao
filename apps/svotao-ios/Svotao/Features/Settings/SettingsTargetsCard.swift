@@ -29,7 +29,7 @@ struct SettingsTargetsCard: View {
 
     private var segments: [GaugeSegment] {
         guard let target else { return [] }
-        return MacroSplit(proteinG: target.proteinG, carbsG: target.carbsG, fatG: target.fatG).segments
+        return MacroSplit(kcalTarget: target.kcal, proteinG: target.proteinG, carbsG: target.carbsG, fatG: target.fatG).segments
     }
 
     private var ring: some View {

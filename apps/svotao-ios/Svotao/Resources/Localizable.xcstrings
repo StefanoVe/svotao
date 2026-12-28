@@ -4640,18 +4640,18 @@
         }
       }
     },
-    "%@, %lld grammi, %lld%% delle calorie" : {
+    "%@, %lld grammi, %lld%% dell'obiettivo" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, %lld grams, %lld%% of calories"
+            "value" : "%@, %lld grams, %lld%% of the goal"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, %lld grammi, %lld%% delle calorie"
+            "value" : "%@, %lld grammi, %lld%% dell'obiettivo"
           }
         }
       }
@@ -4672,18 +4672,18 @@
         }
       }
     },
-    "%lld%% delle calorie" : {
+    "%lld%% dell'obiettivo" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld%% of calories"
+            "value" : "%lld%% of the goal"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld%% delle calorie"
+            "value" : "%lld%% dell'obiettivo"
           }
         }
       }
@@ -5648,18 +5648,34 @@
         }
       }
     },
-    "Macronutrienti non in linea con le calorie." : {
+    "I macronutrienti danno %@ kcal, %@ meno dell'obiettivo." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Macronutrients do not match the calories."
+            "value" : "Macronutrients add up to %@ kcal, %@ under the goal."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Macronutrienti non in linea con le calorie."
+            "value" : "I macronutrienti danno %@ kcal, %@ meno dell'obiettivo."
+          }
+        }
+      }
+    },
+    "I macronutrienti danno %@ kcal, %@ più dell'obiettivo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macronutrients add up to %@ kcal, %@ over the goal."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I macronutrienti danno %@ kcal, %@ più dell'obiettivo."
           }
         }
       }

@@ -44,7 +44,7 @@ struct SettingsView: View {
             }
             .accessibilityIdentifier("settings.targets")
             if let target = currentTarget {
-                TargetAmountTilesView(proteinG: target.proteinG, carbsG: target.carbsG, fatG: target.fatG)
+                TargetAmountTilesView(kcalTarget: target.kcal, proteinG: target.proteinG, carbsG: target.carbsG, fatG: target.fatG)
             }
         }
     }

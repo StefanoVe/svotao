@@ -32,7 +32,17 @@ struct TargetsView: View {
     private var repo: TargetRepository { TargetRepository(context: context) }
 
     private var split: MacroSplit {
-        MacroSplit(proteinG: draft.proteinG, carbsG: draft.carbsG, fatG: draft.fatG)
+        MacroSplit(kcalTarget: draft.kcal, proteinG: draft.proteinG, carbsG: draft.carbsG, fatG: draft.fatG)
+    }
+
+    private var macroMismatchMessage: String {
+        let difference = split.totalKcal - draft.kcal
+        let total = split.totalKcal.formatted()
+        let amount = abs(difference).formatted()
+        if difference > 0 {
+            return String(localized: "I macronutrienti danno \(total) kcal, \(amount) più dell'obiettivo.")
+        }
+        return String(localized: "I macronutrienti danno \(total) kcal, \(amount) meno dell'obiettivo.")
     }
 
     private var valuesAreValid: Bool {
@@ -103,7 +113,7 @@ struct TargetsView: View {
                     systemImage: macro.symbol,
                     tint: macro.color,
                     title: macro.localizedName,
-                    detail: String(localized: "\(split.share(of: macro))% delle calorie"),
+                    detail: String(localized: "\(split.share(of: macro))% dell'obiettivo"),
                     value: binding(for: macro),
                     unit: "g",
                     field: field(for: macro),
@@ -111,7 +121,7 @@ struct TargetsView: View {
             }
             if !macrosConsistent {
                 HStack {
-                    SettingsNotice(String(localized: "Macronutrienti non in linea con le calorie."))
+                    SettingsNotice(macroMismatchMessage)
                     Spacer(minLength: 8)
                     InfoButton("Le calorie dei macronutrienti non corrispondono alle calorie totali (tolleranza ±5%).")
                 }
