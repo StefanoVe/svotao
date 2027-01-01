@@ -3,7 +3,6 @@ import LabelParser
 import PhotosUI
 import SwiftUI
 import UIKit
-import VisionKit
 
 @MainActor
 protocol ImageSource: AnyObject {
@@ -27,18 +26,15 @@ enum LabelScanError: LocalizedError {
 
 @MainActor
 final class CameraImageSource: ImageSource {
-    private weak var scanner: DataScannerViewController?
+    let handle = CameraHandle()
 
     var capturesAutomatically: Bool { false }
 
-    func attach(_ scanner: DataScannerViewController) {
-        self.scanner = scanner
-    }
-
     func image() async throws -> CGImage {
-        guard let scanner, scanner.isScanning else { throw LabelScanError.cameraUnavailable }
-        let photo = try await scanner.capturePhoto()
-        guard let cgImage = LabelImage.cgImage(from: photo) else { throw LabelScanError.unreadableImage }
+        let data = try await handle.capturePhoto()
+        guard let uiImage = UIImage(data: data), let cgImage = LabelImage.cgImage(from: uiImage) else {
+            throw LabelScanError.unreadableImage
+        }
         return cgImage
     }
 }
@@ -82,6 +78,7 @@ struct LabelScanView: View {
     @State private var phase: Phase = .ready
     @State private var pickerItem: PhotosPickerItem?
     @State private var feedback: InlineFeedback?
+    @State private var cameraUnavailable = false
 
     private enum Phase: Equatable {
         case ready
@@ -90,13 +87,17 @@ struct LabelScanView: View {
     }
 
     private var cameraAvailable: Bool {
-        DataScannerViewController.isSupported && DataScannerViewController.isAvailable
+        CameraSession.isAvailable && !cameraUnavailable
     }
 
     var body: some View {
         ZStack {
             if let camera = source as? CameraImageSource, cameraAvailable {
-                DataScannerRepresentable(camera: camera)
+                CameraPreview(
+                    handle: camera.handle,
+                    reportsLiveBarcodes: false,
+                    onBarcode: { _ in },
+                    onUnavailable: { cameraUnavailable = true })
                     .ignoresSafeArea()
             } else {
                 ContentUnavailableView(
@@ -202,31 +203,5 @@ struct LabelScanView: View {
         } catch {
             fail(String(localized: "Lettura non riuscita. Riprova."))
         }
-    }
-}
-
-struct DataScannerRepresentable: UIViewControllerRepresentable {
-    let camera: CameraImageSource
-
-    func makeUIViewController(context: Context) -> DataScannerViewController {
-        let scanner = DataScannerViewController(
-            recognizedDataTypes: [.text(languages: LabelOCR.languages)],
-            qualityLevel: .balanced,
-            recognizesMultipleItems: true,
-            isHighFrameRateTrackingEnabled: false,
-            isPinchToZoomEnabled: true,
-            isGuidanceEnabled: true,
-            isHighlightingEnabled: false)
-        camera.attach(scanner)
-        return scanner
-    }
-
-    func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {
-        guard !scanner.isScanning else { return }
-        try? scanner.startScanning()
-    }
-
-    static func dismantleUIViewController(_ scanner: DataScannerViewController, coordinator: ()) {
-        scanner.stopScanning()
     }
 }

@@ -47,8 +47,8 @@ Svotao's add screen gets two new actions next to the meal menu: **message** and 
 **Add screen**
 - `Svotao/Features/FoodSearch/AddFoodSheet.swift`: searchable list over library, OFF and YAZIO (`MergedSearch`). The navigation title is the meal name. The top-leading "more" menu holds manual entry and recipes. The **bottom bar** has `mealMenu`, `.scanBarcode`, `.scanLabel` and `.describeMeal`, then a flexible spacer and the search field (`searchToolbarBehavior(.minimize)`).
 - It is opened by the add bubble in `Svotao/DesignSystem/SvotaoTabBar.swift` (via `Features/Diary/RootView.swift`) and by the meal-card "+" (`Features/Diary/MealCardView.swift`, `DiaryDayContent.swift`).
-- Barcode: `Features/BarcodeScan/BarcodeScanView.swift` (VisionKit `DataScannerViewController`: EAN-13/8, UPC-E, ITF-14), `BarcodeResultView.swift`, and `SvotaoKit/Sources/FoodLookup/BarcodeLookup.swift` (OFF and YAZIO in parallel, merged). When a barcode is not found, the label scan is offered.
-- Label: `Features/LabelScan/LabelScanFlow.swift`, `LabelScanView.swift` (DataScanner plus `PhotosPicker`), `LabelOCR.swift` (`RecognizeTextRequest`) and `LabelReviewView.swift`. The parser is `SvotaoKit/Sources/LabelParser/LabelParser.swift` (`ParsedLabel` with per-nutrient `confidence`) and `NutrientSynonyms.swift`.
+- Barcode: `Features/BarcodeScan/BarcodeScanView.swift` (`AVCaptureSession` metadata output: EAN-13/8, UPC-E, ITF-14), `BarcodeResultView.swift`, and `SvotaoKit/Sources/FoodLookup/BarcodeLookup.swift` (OFF and YAZIO in parallel, merged). When a barcode is not found, the label scan is offered.
+- Label: `Features/LabelScan/LabelScanFlow.swift`, `LabelScanView.swift` (live `AVCaptureSession` preview plus `PhotosPicker`), `LabelOCR.swift` (`RecognizeTextRequest`) and `LabelReviewView.swift`. The parser is `SvotaoKit/Sources/LabelParser/LabelParser.swift` (`ParsedLabel` with per-nutrient `confidence`) and `NutrientSynonyms.swift`.
 - There is no plate-photo route today.
 - Shortcuts: `Svotao/Intents/OpenScannerIntent.swift` (`ScanMode.label` / `.barcode`), consumed in `RootView`.
 - Logging: `Features/FoodSearch/LogFoodScreen.swift` (quantity, meal, live summary, "Registra"). Online picks are saved by `OnlineFoodSaver.swift`.
@@ -263,7 +263,7 @@ Probed at `https://bridge.example` with a few small requests. The bridge publish
 - `session_id` works and is an optional optimisation, but stateless calls survive bridge restarts and keep the app as the source of truth.
 
 **Camera routing: deterministic on device** (decision kept for the plan).
-1. Barcode detection on the live frames (VisionKit, as today) goes straight to the barcode route.
+1. Barcode detection on the live frames (`AVCaptureSession` metadata output, as today) goes straight to the barcode route.
 2. On the shutter: text recognition (`LabelOCR`) plus a label heuristic. The heuristic counts nutrient keywords from `NutrientSynonyms` ("energia", "kcal", "grassi", "carboidrati", "proteine", "per 100 g") and the density of numbers and units. If it passes and `LabelParser` gives kcal plus at least 3 macros, use the label route.
 3. Everything else goes to Claude.
 

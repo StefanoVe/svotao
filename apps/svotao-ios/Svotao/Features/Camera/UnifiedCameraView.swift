@@ -21,9 +21,9 @@ struct UnifiedCameraView: View {
     private let onNotRecognised: () -> Void
     private let onCancel: () -> Void
 
-    @State private var scanner = CameraScannerHandle()
+    @State private var camera = CameraHandle()
     @State private var cameraChecked = false
-    @State private var scannerUnavailable = false
+    @State private var cameraUnavailable = false
     @State private var isAnalysing = false
     @State private var notice: CameraNotice?
     @State private var pickerItem: PhotosPickerItem?
@@ -52,7 +52,7 @@ struct UnifiedCameraView: View {
     }
 
     private var cameraAvailable: Bool {
-        CameraScannerRepresentable.isAvailable && !scannerUnavailable
+        CameraSession.isAvailable && !cameraUnavailable
     }
 
     private var uiTestPhoto: Data? {
@@ -98,11 +98,11 @@ struct UnifiedCameraView: View {
         } else if uiTestPhoto != nil {
             Color.clear
         } else if cameraAvailable {
-            CameraScannerRepresentable(
-                handle: scanner,
+            CameraPreview(
+                handle: camera,
                 reportsLiveBarcodes: !forcedClaude,
                 onBarcode: onBarcode,
-                onUnavailable: { scannerUnavailable = true })
+                onUnavailable: { cameraUnavailable = true })
                 .ignoresSafeArea()
         } else {
             ContentUnavailableView {
@@ -234,9 +234,10 @@ struct UnifiedCameraView: View {
             await analyse(photo)
             return
         }
-        guard let image = try? await scanner.capturePhoto(),
-              let data = image.jpegData(compressionQuality: 1)
-        else {
+        isAnalysing = true
+        notice = nil
+        guard let data = try? await camera.capturePhoto() else {
+            isAnalysing = false
             notice = .unreadable
             return
         }
