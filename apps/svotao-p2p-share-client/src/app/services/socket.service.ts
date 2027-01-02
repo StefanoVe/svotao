@@ -17,7 +17,7 @@ export interface ISocketReadyData {
 })
 export class SocketService extends SocketConnectionHandlerService {
   private _webrtc = inject(WebRTCService);
-  private _iceCandidateSubscription: Subscription | null = null;
+  private _webrtcSubscription: Subscription | null = null;
 
   public socketData$ = new BehaviorSubject<ISocketReadyData>(
     <ISocketReadyData>{},
@@ -37,7 +37,7 @@ export class SocketService extends SocketConnectionHandlerService {
       this.socket.removeAllListeners();
       this.socket.disconnect();
     }
-    this._iceCandidateSubscription?.unsubscribe();
+    this._webrtcSubscription?.unsubscribe();
     const agent = this._buildAgent(userId);
     const user = JSON.stringify(headers || {});
     const agentJson = JSON.stringify(agent);
@@ -79,9 +79,10 @@ export class SocketService extends SocketConnectionHandlerService {
   }
 
   override appEvents(): void {
-    this._iceCandidateSubscription?.unsubscribe();
-    this._iceCandidateSubscription = this._webrtc.iceCandidates$.subscribe(
-      (candidate) => {
+    this._webrtcSubscription?.unsubscribe();
+    this._webrtcSubscription = new Subscription();
+    this._webrtcSubscription.add(
+      this._webrtc.iceCandidates$.subscribe((candidate) => {
         const to = this._webrtc.handshake?.to;
         if (!to) {
           console.warn(
@@ -96,7 +97,12 @@ export class SocketService extends SocketConnectionHandlerService {
             candidate,
             to,
           });
-      },
+      }),
+    );
+    this._webrtcSubscription.add(
+      this._webrtc.cancelled$.subscribe((peerId) =>
+        this._rejectTransfer(peerId),
+      ),
     );
 
     this.socket.on(
@@ -123,12 +129,26 @@ export class SocketService extends SocketConnectionHandlerService {
             (s) => s.id !== this.socketData$.value.userId,
           ),
         });
+        const peerId = this._webrtc.handshake?.to;
+        if (
+          peerId &&
+          this._webrtc.channel?.readyState !== 'open' &&
+          !data.sockets.some((s) => s.id === peerId)
+        )
+          this._webrtc.fail(
+            new Error('Peer disconnected. Please retry.'),
+            false,
+          );
       },
     );
 
     this.socket.on(
       EnumSocketIOAppEvents.RTCOffer,
       async (data: { offer: RTCSessionDescriptionInit; from: string }) => {
+        if (this._webrtc.handshake?.to !== data.from) {
+          this._rejectTransfer(data.from);
+          return;
+        }
         await this._handleSignal(data.from, async () => {
           if (this._webrtc.handshake?.direction !== 'inbound') return;
           this.rtcOffers$.next(data);
@@ -157,9 +177,7 @@ export class SocketService extends SocketConnectionHandlerService {
         file: SocketioRoom['socketData']['file'];
       }) => {
         if (this._webrtc.busy || !this._webrtc.publishedFile) {
-          this.socket.emit(EnumSocketIOAppEvents.TransferRejected, {
-            to: data.target,
-          });
+          this._rejectTransfer(data.target);
           return;
         }
         try {
@@ -192,10 +210,12 @@ export class SocketService extends SocketConnectionHandlerService {
     this.socket.on(
       EnumSocketIOAppEvents.TransferRejected,
       (data: { from: string }) => {
-        if (this._webrtc.handshake?.to === data.from)
-          this._webrtc.fail(
-            new Error('Peer is busy or the file is unavailable. Please retry.'),
-          );
+        if (this._webrtc.handshake?.to !== data.from) return;
+        const message =
+          this._webrtc.channel?.readyState === 'open'
+            ? 'Connection closed before the transfer completed'
+            : 'Peer is busy or the file is unavailable. Please retry.';
+        this._webrtc.fail(new Error(message), false);
       },
     );
 
@@ -221,8 +241,13 @@ export class SocketService extends SocketConnectionHandlerService {
 
   override disconnect(): void {
     this._webrtc.close();
-    this._iceCandidateSubscription?.unsubscribe();
+    this._webrtcSubscription?.unsubscribe();
     super.disconnect();
+  }
+
+  private _rejectTransfer(to: string): void {
+    if (this.socket.connected)
+      this.socket.emit(EnumSocketIOAppEvents.TransferRejected, { to });
   }
 
   public publishFileData(file: File | null): void {

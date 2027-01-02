@@ -28,6 +28,8 @@ class Peer {
   static instances: Peer[] = [];
   channel = new Channel();
   sctp = { maxMessageSize: 16 * 1024 };
+  remoteDescription: unknown = null;
+  addIceCandidate = jest.fn(async () => undefined);
   close = jest.fn();
   createDataChannel = () => this.channel;
   constructor() {
@@ -58,6 +60,7 @@ describe('WebRTC transfers', () => {
   let service: WebRTCService;
   let channel: Channel;
   let errors: string[];
+  let cancelled: string[];
   beforeEach(async () => {
     jest.useFakeTimers();
     Object.defineProperty(globalThis, 'RTCPeerConnection', {
@@ -85,7 +88,9 @@ describe('WebRTC transfers', () => {
     });
     service = TestBed.inject(WebRTCService);
     errors = [];
+    cancelled = [];
     service.error$.subscribe((error) => errors.push(error));
+    service.cancelled$.subscribe((peerId) => cancelled.push(peerId));
     await service.openPeerConnection(handshake);
     service.createDataChannel({
       sourceUser: 'sender',
@@ -117,11 +122,25 @@ describe('WebRTC transfers', () => {
     );
     expect(service.busy).toBe(true);
     expect(service.progress$.value?.percentage).toBeLessThan(100);
+    const peer = Peer.instances[Peer.instances.length - 1];
+    peer.remoteDescription = {};
+    peer.addIceCandidate.mockRejectedValueOnce(new Error('stale candidate'));
+    const warn = jest
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+    await expect(
+      service.addIceCandidate({ candidate: 'stale' }),
+    ).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalled();
+    expect(errors).toEqual([]);
+    expect(service.busy).toBe(true);
     channel.message(JSON.stringify({ type: 'ack', size: 100000 }));
     await transfer;
     expect(service.progress$.value?.percentage).toBe(100);
     expect(service.busy).toBe(false);
     expect(channel.close).toHaveBeenCalled();
+    expect(cancelled).toEqual([]);
+    expect(errors).toEqual([]);
   });
 
   it('supports empty files with explicit completion', async () => {
@@ -148,6 +167,7 @@ describe('WebRTC transfers', () => {
     service.close();
     await rejected;
     expect(channel.sent).toHaveLength(1);
+    expect(cancelled).toEqual(['receiver']);
   });
 
   it('resumes when the send buffer drains', async () => {
@@ -191,21 +211,36 @@ describe('WebRTC transfers', () => {
     expect(channel.binaryType).toBe('arraybuffer');
   });
 
-  it('accepts Blob and ArrayBuffer data, validates size and confirms reception', () => {
-    receive();
-    channel.message(new Blob([new Uint8Array([1])]));
-    channel.message(new Uint8Array([2, 3]).buffer);
-    channel.message(JSON.stringify({ type: 'end' }));
-    expect(errors).toEqual([]);
-    expect(URL.createObjectURL).toHaveBeenCalledWith(
-      expect.objectContaining({ size: 3 }),
-    );
-    expect(channel.sent).toContain(JSON.stringify({ type: 'ack', size: 3 }));
-    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
-    expect(service.progress$.value?.percentage).toBe(100);
-    channel.onclose?.();
-    expect(service.busy).toBe(false);
-  });
+  it.each([
+    ['the channel closes', () => channel.onclose?.()],
+    ['the channel errors', () => channel.onerror?.()],
+    [
+      'neither closes nor errors, and the session is freed at 4000 ms',
+      () => {
+        jest.advanceTimersByTime(3999);
+        expect(service.busy).toBe(true);
+        jest.advanceTimersByTime(1);
+      },
+    ],
+  ])(
+    'accepts Blob and ArrayBuffer data, validates size and confirms reception, then frees the session when %s',
+    (_, endSession) => {
+      receive();
+      channel.message(new Blob([new Uint8Array([1])]));
+      channel.message(new Uint8Array([2, 3]).buffer);
+      channel.message(JSON.stringify({ type: 'end' }));
+      expect(errors).toEqual([]);
+      expect(URL.createObjectURL).toHaveBeenCalledWith(
+        expect.objectContaining({ size: 3 }),
+      );
+      expect(channel.sent).toContain(JSON.stringify({ type: 'ack', size: 3 }));
+      expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+      expect(service.progress$.value?.percentage).toBe(100);
+      endSession();
+      expect(service.busy).toBe(false);
+      expect(errors).toEqual([]);
+    },
+  );
 
   it.each([
     [

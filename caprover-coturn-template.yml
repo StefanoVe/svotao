@@ -8,7 +8,7 @@ services:
       notExposeAsWebApp: 'true'
     ports:
       - 3478:3478
-      - 49160-49170:49160-49170
+      - 49160-49259:49160-49259
     command:
       - turnserver
       - -n
@@ -18,7 +18,7 @@ services:
       - --server-name=$$cap_turn_realm
       - --listening-port=3478
       - --min-port=49160
-      - --max-port=49170
+      - --max-port=49259
       - --fingerprint
       - --lt-cred-mech
       - --user=$$cap_turn_username:$$cap_turn_password
@@ -48,9 +48,9 @@ caproverOneClickApp:
   instructions:
     start: >-
       Deploy this as a One-Click App, then open TCP and UDP 3478 plus
-      TCP and UDP 49160-49170 on your VPS firewall/provider.
+      TCP and UDP 49160-49259 on your VPS firewall/provider.
     end: >-
       Set these environment variables on svotao-share-api:
-      TURN_URLS=turn:YOUR_TURN_HOST:3478?transport=tcp,
+      TURN_URLS=turn:YOUR_TURN_HOST:3478?transport=udp,turn:YOUR_TURN_HOST:3478?transport=tcp,
       TURN_USERNAME=<TURN Username>,
       TURN_CREDENTIAL=<TURN Password>.

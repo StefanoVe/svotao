@@ -10,6 +10,9 @@ interface IWebRTCHandshake {
   direction: 'inbound' | 'outbound';
   status?: 'offering' | 'answered';
 }
+const RECEIVER_RELEASE_DELAY_MS = 4000;
+const MAX_QUEUED_REMOTE_CANDIDATES = 256;
+
 interface FileMeta {
   name: string;
   size: number;
@@ -43,6 +46,7 @@ export class WebRTCService implements OnDestroy {
   public iceCandidates$ = new Subject<RTCIceCandidateInit>();
   public progress$ = new BehaviorSubject<IWebRTCProgress | null>(null);
   public error$ = new Subject<string>();
+  public cancelled$ = new Subject<string>();
   public get busy(): boolean {
     return this.handshake !== null;
   }
@@ -51,8 +55,9 @@ export class WebRTCService implements OnDestroy {
     await this._getRTCConfiguration();
   }
 
-  public fail(error: unknown): void {
-    this.close();
+  public fail(error: unknown, notifyPeer = true): void {
+    if (notifyPeer) this.close();
+    else this._release();
     this._zone.run(() =>
       this.error$.next(
         error instanceof Error ? error.message : 'Transfer failed',
@@ -61,6 +66,12 @@ export class WebRTCService implements OnDestroy {
   }
 
   public close(): void {
+    const peerId = this.handshake?.to;
+    this._release();
+    if (peerId) this.cancelled$.next(peerId);
+  }
+
+  private _release(): void {
     this._generation++;
     this._abort.abort();
     if (this._watchdog) clearInterval(this._watchdog);
@@ -97,7 +108,7 @@ export class WebRTCService implements OnDestroy {
 
   async openPeerConnection(handshake: IWebRTCHandshake) {
     if (this.busy) throw new Error('A transfer is already in progress');
-    this.close();
+    this._release();
     const generation = this._generation;
     this._abort = new AbortController();
     this.handshake = { ...handshake };
@@ -136,7 +147,7 @@ export class WebRTCService implements OnDestroy {
         };
       });
     } catch (error) {
-      if (generation === this._generation) this.close();
+      if (generation === this._generation) this._release();
       throw error;
     }
   }
@@ -208,18 +219,29 @@ export class WebRTCService implements OnDestroy {
   async addIceCandidate(candidate: RTCIceCandidateInit) {
     if (!this.busy) return;
     if (!this.peer?.remoteDescription) {
-      if (this._queuedRemoteCandidates.length >= 256)
-        throw new Error('Too many ICE candidates');
+      if (this._queuedRemoteCandidates.length >= MAX_QUEUED_REMOTE_CANDIDATES)
+        return;
       this._queuedRemoteCandidates.push(candidate);
       return;
     }
-    await this.peer.addIceCandidate(candidate);
+    await this._addRemoteCandidate(this.peer, candidate);
   }
 
   private async _flushQueuedRemoteCandidates(peer: RTCPeerConnection) {
     for (const candidate of this._queuedRemoteCandidates.splice(0)) {
       this._assertPeer(peer);
+      await this._addRemoteCandidate(peer, candidate);
+    }
+  }
+
+  private async _addRemoteCandidate(
+    peer: RTCPeerConnection,
+    candidate: RTCIceCandidateInit,
+  ) {
+    try {
       await peer.addIceCandidate(candidate);
+    } catch (error) {
+      console.warn('Ignoring ICE candidate that could not be added:', error);
     }
   }
 
@@ -388,11 +410,13 @@ export class WebRTCService implements OnDestroy {
             }
             chunks.length = batch.length = 0;
             complete = true;
+            const completedMeta = meta;
             if (ack)
               channel.send(JSON.stringify({ type: 'ack', size: received }));
-            this._setProgress(meta, 100);
+            this._setProgress(completedMeta, 100);
             this._resetProgress();
-            if (!ack) this._complete(meta);
+            if (!ack) this._complete(completedMeta);
+            else this._releaseAfterAck(completedMeta);
           } else throw new Error('Unknown transfer message');
           return;
         }
@@ -423,22 +447,28 @@ export class WebRTCService implements OnDestroy {
         this.fail(error);
       }
     };
-    channel.onclose = () => {
+    const handleChannelEnd = (failureMessage: string) => {
       chunks.length = batch.length = 0;
       if (senderAcknowledged) return;
       if (complete && meta) this._complete(meta);
-      else
-        this.fail(new Error('Connection closed before the transfer completed'));
+      else this.fail(new Error(failureMessage));
     };
-    channel.onerror = () => {
-      chunks.length = batch.length = 0;
-      this.fail(new Error('DataChannel error. Please retry.'));
-    };
+    channel.onclose = () =>
+      handleChannelEnd('Connection closed before the transfer completed');
+    channel.onerror = () =>
+      handleChannelEnd('DataChannel error. Please retry.');
+  }
+
+  private _releaseAfterAck(completedMeta: FileMeta) {
+    const generation = this._generation;
+    setTimeout(() => {
+      if (generation === this._generation) this._complete(completedMeta);
+    }, RECEIVER_RELEASE_DELAY_MS);
   }
 
   private _complete(meta: FileMeta) {
     const handshake = this.handshake ? { ...this.handshake } : null;
-    this.close();
+    this._release();
     if (handshake)
       this._zone.run(() =>
         this.progress$.next({ handshake, file: meta, percentage: 100 }),

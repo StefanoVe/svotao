@@ -94,7 +94,13 @@ describe('room signaling', () => {
     }
     for (const handler of Object.values(handlers))
       expect(() => handler(null)).not.toThrow();
-    expect(emit).not.toHaveBeenCalled();
+    expect(emit.mock.calls).toEqual(
+      ['foreign', '__proto__', 'constructor', 'user-id'].map((from) => [
+        Events.TransferRejected,
+        { from },
+      ]),
+    );
+    expect(to).not.toHaveBeenCalled();
   });
   it('rejects invalid descriptions and ICE candidates', () => {
     handlers[Events.AcceptFileRequest]({

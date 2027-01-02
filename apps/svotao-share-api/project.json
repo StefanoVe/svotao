@@ -28,11 +28,18 @@
         "development": {},
         "production": {
           "bundle": true,
+          "thirdParty": true,
           "generatePackageJson": false,
           "esbuildOptions": {
             "sourcemap": false,
             "outExtension": {
               ".js": ".js"
+            },
+            "define": {
+              "import.meta.url": "__selfUrl"
+            },
+            "banner": {
+              "js": "const __selfUrl = require('url').pathToFileURL(__filename).href;"
             }
           }
         }

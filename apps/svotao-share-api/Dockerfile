@@ -1,6 +1,6 @@
-FROM oven/bun:1.1.34
+FROM node:24-slim
 
 WORKDIR /usr/src/app
 COPY ./ /usr/src/app
 
-CMD ["bun", "main.js"]
+CMD ["node", "main.js"]
